@@ -8,6 +8,8 @@ The sixth seat is an extended-table variant; the printed base game supports two 
 
 Working documents: [current context](context.md), [execution checklist](plan.md), [project rules](agents.md), and [implementation evidence](docs/IMPLEMENTATION_EVIDENCE.md).
 
+The next experience program is defined in the [UI/UX improvement plan](docs/UI_UX_IMPROVEMENT_PLAN.md): persistent desktop table, readable mobile turns, shared card details, contextual rules, and clear decision/recovery states. Its [27 work packages](docs/ui-ux-backlog.csv) are planned; these improvements are not yet deployed.
+
 Run `npm ci`, then `npm test` for the 121 application checks, including long engine journeys and actual Worker/D1 integration. Run `npm run test:rules` for the 969 selected inherited card checks; nine reviewed prompt assertions are updated during bundling for corrected resource-removal choices. `npm run test:rules:all-contexts` also runs the documented, currently failing Turmoil-only test. Builds use Node 24 or later.
 
 - [Development and implementation plan](docs/DEVELOPMENT_PLAN.md) — agreed scope, milestones, estimates, risks, and release criteria.

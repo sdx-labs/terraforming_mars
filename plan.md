@@ -4,6 +4,18 @@ The detailed plan is [docs/DEVELOPMENT_PLAN.md](docs/DEVELOPMENT_PLAN.md). This 
 
 **Release status:** [Owner-private version 1 is live](https://mars-private-table.deep-boar-8280.chatgpt.site) from commit `91bb462`. The initial hosted create/action/resume goal is complete: a started solo Prelude game has an accepted-input journal at revision 12, and reopening its table link produced a fresh authenticated saved-game read followed by client polls at revision 12. The latest application run passed 121 checks. Visual choice comparison, fresh sign-in, device, capacity, restore, and six-person acceptance remain open. The exact Site-host network grant is already approved but still unapplied; the authorized Codex panel and native production tools completed resume verification without changing Cloud policy. Friend recipients are needed only for friend access. See [release evidence and precise limits](docs/RELEASE.md).
 
+## UI/UX improvement program
+
+The new [UI/UX plan](docs/UI_UX_IMPROVEMENT_PLAN.md) and [27-work-package backlog](docs/ui-ux-backlog.csv) answer Sean's request for a clean, intentional game-table experience with readable rules and decision-critical information visible together. The redesign is planned, not implemented or deployed.
+
+- [x] Audit current layout, cards/reference, turn flow, recovery, and accessibility from source; distinguish visual verification limits.
+- [x] Define desktop/tablet/phone layouts, card and object-help coverage, implementation dependencies, and measurable acceptance.
+- [ ] A: Validate representative fixtures, wireframes, and design tokens.
+- [ ] B: Implement the persistent table, shared cards, single board, action/payment flow, stable drafts, and accurate save states.
+- [ ] C: Implement contextual reference, complete structured descriptions, authoritative eligibility explanations, and objective comparison.
+- [ ] D: Complete setup/drafting, solo/results, lobby/recovery, responsive behavior, accessibility, and safe activity views.
+- [ ] E: Complete human/device/regression checks and publish a verified redesign to the existing private Site.
+
 ## M0 Prove engine and hosting
 
 - [x] Recover and expand the approved project plan.

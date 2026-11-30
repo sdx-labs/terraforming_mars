@@ -8,6 +8,8 @@ Implement and privately publish a complete Terraforming Mars game through ChatGP
 
 Sean's latest instruction: **the first multiplayer implementation must support six people**, not only a two-player milestone. Six seats must have independent identities, private hands, synchronized public state, legal turns, and persistent resume. Six-player play is an extended-table variant beyond the printed base game's player range; retain standard mechanics and explicitly test the extra seat.
 
+After the initial launch, Sean requested a comprehensive UI/UX improvement plan: a clean, intentionally designed game interface, the information needed for a turn visible together, and useful rules/descriptions for cards and other game objects. The planning deliverables are `docs/UI_UX_IMPROVEMENT_PLAN.md` and `docs/ui-ux-backlog.csv` (27 planned work packages). Three source-based reviews cover layout/accessibility, rules/reference content, and decision/recovery usability. The plan specifies a persistent tabletop, one interactive board, shared card components, contextual help, precise state messages, responsive layouts, and measured acceptance. It preserves six seats, solo, privacy, rules, and saved games. No redesign code or production changes were made; visual validation of the proposals remains open.
+
 ## Current implementation
 
 - Project: `/workspace/terraforming_mars`; GitHub origin `https://github.com/sdx-labs/terraforming_mars.git`, development branch `work`.
@@ -58,6 +60,8 @@ Inherited cards: all 268 registered test files are bundled and the selected gate
 The 268-entry register records imported engine status, inherited test status, and upstream metadata IDs. Original functional summaries are authored for all 268 definitions, checked against pinned behavior and metadata. A targeted independent rules/FAQ review corrected resource-removal wording, tag interactions, and specific card summaries. A separate physical-card index corroborates all 268 names/sets and 250 project/Prelude numbers; its printing is unidentified and corporation numbers are absent. Costs and tags match other static encodings whose independence or edition provenance is unverified. Keep full card/edition review open; see `docs/CARD_CATALOG_RECONCILIATION.md`. `docs/OPERATIONS.md` records the recovery model, upgrade guard, request budget, and hosted restore drill still required.
 
 ## Next working steps
+
+The next UI/UX program follows `docs/UI_UX_IMPROVEMENT_PLAN.md`: begin with representative fixtures and desktop/mobile wireframes, then implement one complete turn through the persistent layout, shared cards, board selection, payment, and recovery states. All 27 implementation/validation work packages are currently planned. The source audit is complete; it does not replace rendered or human usability testing. Existing release acceptance work remains below.
 
 1. Complete visual comparison on the existing solo table: reload and compare the seat and pending choice. Hosted creation/start, accepted gameplay persistence, and fresh saved-game resume are already verified through production and client-state evidence. Do not confuse those checks with visual inspection or synthetic identities with hosted sign-in.
 2. Browser-test the implemented UI once the managed preview relay recovers. Verify complete nested choices, stale-tab conflicts, identity switching, phone/tablet layouts, and six authenticated seats; do not treat server-rendered markup tests as browser QA.

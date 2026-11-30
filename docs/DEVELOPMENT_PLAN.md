@@ -1,6 +1,6 @@
 # Terraforming Mars development and implementation plan
 
-**Owner:** Sean · **Baseline:** November 30, 2026 · **Stage:** Owner-private version 1 deployed; hosted initial loading verified; live game creation and resume acceptance in progress.
+**Owner:** Sean · **Baseline:** November 30, 2026 · **Stage:** Owner-private version 1 deployed; initial hosted create/action/resume verified. Broader visual and six-person acceptance remains open. The next experience program is specified in [UI_UX_IMPROVEMENT_PLAN.md](UI_UX_IMPROVEMENT_PLAN.md), with its own planned backlog. This document retains the original development approach; current implementation and validation status are tracked in `../plan.md` and `../context.md`.
 
 Build a private, persistent Terraforming Mars table in ChatGPT Sites. Friends should be able to play together on game night, leave the table, and finish later from another device. The first release includes the base game, Corporate Era, Prelude, optional research drafting, and official solo modes. A complete game must work from corporation selection through final scoring without manual resource corrections.
 
@@ -60,7 +60,7 @@ Implementation contracts are in [Architecture](ARCHITECTURE.md). The ordered wor
 
 ## Card and rules completion workflow
 
-The [coverage register](card-coverage.csv) has one row per in-scope definition, its upstream source, and a matching existing upstream test path. All 268 source paths and test paths were found at the candidate revision. **Finding a test file does not establish correctness; no upstream or local game tests have run yet.** Printed card IDs remain blank until the edition audit.
+The [coverage register](card-coverage.csv) has one row per in-scope definition, its upstream source, and a matching existing upstream test path. All 268 source paths and test paths were found at the candidate revision. Finding a test file does not establish correctness. Subsequent implementation passed 121 application checks and 969 selected inherited checks within the limits recorded in [IMPLEMENTATION_EVIDENCE.md](IMPLEMENTATION_EVIDENCE.md). Independent edition/card review remains incomplete; see [CARD_CATALOG_RECONCILIATION.md](CARD_CATALOG_RECONCILIATION.md).
 
 For each entry, reconcile its printed ID, set eligibility, requirements, effective payment, effect choices, triggers, resource storage, and score behavior where applicable. Check the official rulebook and any applicable publisher clarification before accepting an upstream interpretation. Record a rules reference and a local regression case for disputed or adapted behavior. The community project describes its official-card compatibility as best effort, so its implementation is evidence rather than the final rules authority. [Maintainers’ correctness policy](https://github.com/terraforming-mars/terraforming-mars/wiki/About-game-correctness)
 

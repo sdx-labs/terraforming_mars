@@ -1,0 +1,252 @@
+# Terraforming Mars UI/UX improvement plan
+
+**Date:** November 30, 2026 · **Status:** Planning complete; redesign not implemented or published.
+
+Create a coherent, readable game table that lets a player understand the situation, compare options, and take a turn with minimal navigation. Sean's priorities are a polished interface that feels intentionally designed, clear rules and descriptions, and the information needed for a decision visible together.
+
+This plan applies to the existing [private Site](https://mars-private-table.deep-boar-8280.chatgpt.site). Preserve solo play, six independent multiplayer seats, base game/Corporate Era/Prelude, drafting, private hands, saved games, and owner-private access. The sixth seat remains identified as an extended-table variant. The initial hosted launch is complete; this is a separate experience-improvement program. The existing scope decisions do not need to be asked again.
+
+The audit below is based on the deployed implementation's source and existing verification records. No new visual browser or human usability test was performed for this plan. Geometry, interaction patterns, and copy can be identified from code; judgments about rendered balance and ease of use must be checked with the planned prototype and playtests.
+
+## Current issues and intended changes
+
+| Evidence in the current implementation | Player impact | Planned improvement |
+| --- | --- | --- |
+| Board, hand, tableaux, and history replace each other in `GameTable` ([App.tsx](../src/client/App.tsx)). | Comparing a card to the board or an opponent requires remembering information from another view. | Keep the board, resource ledger, hand dock, opponent summaries, and current decision together on desktop. |
+| The main board is read-only; a `space` prompt renders a second board in the decision column ([Prompt.tsx](../src/client/Prompt.tsx), [Board.tsx](../src/client/Board.tsx)). | Placement is separated from the main table and competes with a narrow form. | Use the main board for legal-target selection, with one shared selection state and a text alternative. |
+| The header is 92px tall, content has 32px padding, and several heading/panel layers precede the board; the decision panel becomes sticky only at 1600px ([styles.css](../src/client/styles.css)). | Valuable laptop space is spent on framing; the action and its context can separate during scrolling. | Compact game header, integrated tracks/resources, predictable panel bounds, and a persistent action footer. |
+| Six player cards wrap into multiple rows at smaller widths. | Opponent status consumes much of the vertical space before the game itself. | Six compact public-player rows on desktop; a concise accessible strip on small screens. |
+| Cards have separate renderers in `App.tsx` and `Prompt.tsx`. Descriptions are largely one paragraph. | Appearance and information vary between browsing and choosing; requirements and ongoing effects are harder to scan. | One card component family and structured card details shared by hand, offers, targets, and reference. |
+| The catalog supplies 13 rules notes, but `catalogueLookup` drops them ([state.ts](../src/client/state.ts), [rules-notes.json](../src/catalog/rules-notes.json)). | Existing explanations are unavailable during play. | Retain a typed catalog/reference store and expose contextual explanations plus a searchable rulebook. |
+| Action categories and projects use selects; unavailable choices mostly say “unavailable.” | Players cannot readily compare choices or understand what would make a card playable. | Grouped action list, selectable card rows, and exact reasons where supported by authoritative data. |
+| Payment shows cost and selected value, but adding metals can leave the initial M€ allocation in place until “Fill remaining M€” is used. | Accidental overpayment is easy to overlook. | Explicit allocation mode, remaining-cost calculation, before/after resources, and a clear overpayment warning. |
+| The primary decision button uses “Saving…” for every disabled condition. | Catalog loading, cooldown, pause, uncertain submission, and an actual save can appear identical. | Distinct state labels and actionable explanations. |
+| `Decision` is keyed by the entire prompt; a changed prompt remounts its local draft. | A changed choice can discard selections without a specific explanation. | Explicit draft-validity handling keyed to decision identity; explain invalidated selections and never silently submit them. |
+| There are useful consequence warnings, but chained choices lack a persistent parent-action summary. | A player may not know which effects are already saved or whether backing out is possible. | Show the current effect and committed-step boundary throughout resolution. |
+| Public players primarily show TR, hand count, and M€. Detailed resources/tableaux require navigation. | Interaction targets and award competition are harder to compare. | Compact opponent rows with an expandable public resource/tag inspector and objective comparison. |
+| An actor-wide uncertain request pauses polling, even when navigating toward another table; a waiting player may not see the host's pause notice. | Recovery can appear to concern the wrong table, and “waiting” can conceal a paused game. | Name the affected table/action, provide a return link, and show pause independently of whether the player has a prompt. |
+
+Keep existing strengths: original board geometry, keyboard-selectable targets, non-color seat marks, all 13 prompt types, server legality, private projections, public readiness, consequence warnings, revision checks, and exact-request retry.
+
+## Visual direction
+
+Use a restrained, functional Mars tabletop: graphite surfaces, clear ivory text, mineral-orange emphasis for the primary action, and original line illustrations for map features. Give the map and physical game concepts visual character through terrain, tile shapes, resource symbols, and card types. Use consistent borders and spacing to organize information.
+
+- Use one legible UI type family, with tabular numerals for resources, costs, TR, and scores. Body/card rules start at 16px; regularly used labels at 14px. Secondary metadata may be smaller only when it is not needed to act.
+- Establish a small token system for text, surfaces, borders, spacing, focus, selection, warnings, and player colors. Validate actual combinations for contrast before acceptance.
+- Use compact squared or lightly rounded surfaces, aligned numeric columns, and a clear hierarchy between the table, controls, and reference information.
+- Reserve animation for a short, meaningful change: selected tile, resource delta, or confirmed action. Respect reduced motion and allow turn sounds only as an opt-in preference.
+- Replace repeated decorative “mission,” “expedition,” and “crew” headings with precise game labels: “Your tables,” “Generation,” “Your turn,” “Starting cards,” and “Waiting for Alex.” Keep the product name and Mars identity consistent.
+- Use one original icon family. Every unfamiliar icon has a visible label or accessible explanation. Player colors also have consistent seat marks; reconcile the current differing blue/black abbreviations between board and summaries.
+- Hide account administration and credits in appropriate menus during a game; keep access to them obvious. A persistent full email address and large branding block should not compete with turn information.
+
+Design review will check alignment, hierarchy, information density, distinct interaction states, and consistent language. Actual gameplay screenshots, including long names and late-game hands, are the evidence for visual acceptance.
+
+## Information visible during play
+
+| Region | Always available on desktop | Detail on demand |
+| --- | --- | --- |
+| Table bar | Table name, generation/phase, who must act, saving/connection state | Settings, sharing instructions, account, pause/leave controls |
+| Global tracks | Oxygen, temperature, oceans, current values/maxima, and the next relevant threshold bonus | Full threshold explanations, completion/production sequence |
+| Your ledger | Six resource stocks and production values, TR, corporation | Resource explanations, modifiers, public/own scoring breakdown |
+| Mars | Full board, ownership, tile types, selected/legal placement state | Hex bonuses, adjacency income, named-space restrictions |
+| Your hand | Card count, visible compact card summaries, current selection | Full card text, filters, expanded hand and comparisons |
+| Current decision | Required choice, cost, chosen targets, relevant warning, primary action | Related rules, payment details, parent action and saved steps |
+| Other players | All six seats, identity/color mark, TR, readiness/pass state, public key counts | Public resources, production, tags, tableau, relevant objectives |
+| Activity/objectives | Last meaningful public event and claimed/funded state | Full safe history and objective comparison |
+
+“All needed information at once” means these summaries and the selected choice coexist. Long collections and full reference text have expandable views; the selected card, cost, resources, and relevant board context stay available while acting.
+
+### Desktop screen map
+
+```text
+┌─────────────────────────────────────────────────────────────────────────┐
+│ Table · Generation / phase · Who acts        Connection · Help · Menu  │
+├─────────────────────────────────────────────────────────────────────────┤
+│ Oxygen / temperature / oceans       Your TR · Six stocks + production │
+├──────────────┬──────────────────────────────────┬───────────────────────┤
+│ Six public   │                                  │ Current action        │
+│ player rows  │              MARS                │ Selected card / rule  │
+│              │    Legal target and selection    │ Cost / payment        │
+│ Objectives   │    Hex detail when inspected      │ Choices / consequences│
+│ Activity     │                                  │ Confirm / save state  │
+├──────────────┴──────────────────────────────────┴───────────────────────┤
+│ Your hand · Search / filters       Compact cards · Selected / playable │
+└─────────────────────────────────────────────────────────────────────────┘
+```
+
+At 1440×900 and 1366×768, target an approximately 48px table bar, 52–72px ledger/track band, 140–180px hand dock, and the remaining height for the central table. Start with a 160–190px player rail and 320–360px action region; adjust from rendered fixtures. The board scales within its space while selected-hex information remains readable outside the SVG. Do not shrink all text to force an arbitrary screenshot fit.
+
+For ordinary action turns, the primary action and six resource values must be visible without page scrolling. Long lists may scroll within clearly bounded panels; avoid nested scroll regions inside the same panel. A full-hand or reference expansion must preserve the pending selection and provide a clear return to the table.
+
+### Tablet, phone, and zoom
+
+- **Tablet landscape:** board plus action region, compact hand tray, and a collapsible public-player region. Collapse secondary history/objective detail first.
+- **Tablet portrait:** persistent compact status/resources with Board, Hand, and Players views; retain a compact current-choice summary and confirmation area across views. Comparison should not discard selections.
+- **Phone, starting at 390×844 and reflow down to 320 CSS px:** readable focused Board/Hand/Action views, persistent turn indicator and key resource summary, and a bottom current-choice bar that respects the safe area and on-screen keyboard. Tap a resource to expand the full ledger. The board can pan/zoom inside its own area, with an equivalent legal-space list; the page itself must not require horizontal scrolling.
+- **200% zoom and larger text:** reflow into the focused layout. Readability and complete controls take precedence over maintaining desktop columns.
+- Prefer 44px touch targets; meet WCAG 2.2 AA target-size requirements or their applicable exceptions. Do not depend on hover, drag, or color alone.
+- Match visual and DOM/focus order when regions move. Keep connection state visible on mobile. Give the temperature track its actual Celsius value through accessible text, and support entering, navigating, and leaving the board without tabbing through every hex individually.
+
+## Turn and decision redesign
+
+### Choose an action
+
+Offer a compact, grouped list of the actual server-provided choices: play a card, use an action card, standard projects, plant/heat conversion, milestones/awards, end turn, and pass where legal. Display relevant costs and short descriptions inline. Keep **End turn** and **Pass for this generation** separate, and explain the latter's lasting effect. Confirming a selected pass is sufficient; avoid requiring a second modal for every routine action.
+
+Use the exposed action state to explain the current turn. Do not hard-code a universal two-action countdown: a remaining player can continue when everyone else has passed. “Joined,” “choosing,” and “ready” describe known game state; none proves that a person is currently online.
+
+Hand cards should support selection directly when the current server prompt permits playing them. Browsing or inspecting a card must never submit it. Grouping and filtering must retain the original server option identity/index and exact response shape. Keyboard users must be able to inspect, select, and confirm without relying on a card drag.
+
+### Pay and review
+
+Show effective cost, eligible resources and their current values, allocated payment, remaining amount, and resulting stock. Explain the difference between purchasing a card into the hand and paying to play it. Default to a transparent M€ payment and offer “Use steel/titanium” with automatic M€ remainder in an explicit auto-balance mode; manual allocation remains available. Never silently choose a strategy that spends special resources.
+
+Warn about overpayment and no change, and identify any mandatory production loss, target, or known loss of resources. Include the selected card's requirements and immediate effect beside payment. Estimated outcomes must be labeled and limited to safe, deterministic information; chained effects and unknown card draws must not be presented as a complete predicted result.
+
+### Place and target
+
+Use the main board's server-provided legal-space list. Selecting a hex updates the shared action region with its coordinate/name, placement bonuses, and applicable known adjacency income. Confirm explicitly. Keep keyboard selection and a text list of legal spaces. Legal, selected, occupied, and unavailable states must be visually distinct without color alone.
+
+For resource removal or card targets, display the affected player's name, resource/card, amount, and relevant protection or optional-removal rule. Show voluntary own-target and partial-removal choices accurately. Do not infer a reason for an unavailable target from another player's hidden information.
+
+### Resolve chains
+
+Keep an action summary such as “Great Aquifer — choose another ocean space” while the server requests follow-up choices. Mark already accepted steps as saved. Do not invent a total step count when branching effects make it unknown.
+
+“Back” and “Clear selection” affect unsubmitted UI choices only. Once a decision has been accepted, returning to an earlier view cannot roll it back. A general undo feature is a separate rules/persistence project and is not part of this visual redesign. Preserve the exact prompt/receipt/revision contracts and saved adapter compatibility.
+
+### Setup, research, and drafting
+
+Use a dedicated selection workspace with the budget and required counts visible throughout. Corporation comparison shows starting funds, ongoing ability, initial action, and applicable restrictions; Prelude comparison shows effects and order-sensitive consequences. Separate selecting projects from purchasing them. Keep selected cards easy to find, and show counts and total purchase cost next to confirmation.
+
+Research uses the same card selection system. Drafting clearly distinguishes cards being offered, cards already picked, and the saved/waiting state. Show who still has required decisions, never other players' selections. Preserve the existing unplayable-Prelude warning and explain the 15 M€ replacement only when the actual rule condition applies.
+
+### Synchronization and recovery
+
+Define explicit interface states: loading table, loading reference, your choice, waiting, saving, saved, paused, reconnecting, uncertain request, temporarily limited, stale choice, access lost, incompatible save, and capacity reached.
+
+Use precise messages: “Saving your choice…”, “Checking whether your last choice was saved”, “Updates resume in 12 seconds”, or “This choice changed; review the new options.” Keep the last confirmed state visible with its stale status when safe. Do not treat a stale client view as permission to submit a new move. Preserve exact-request retry, actor-bound recovery, and private-state clearing on sign-out/access changes.
+
+Retain a draft across irrelevant public updates only when its decision identity and legal choices remain compatible. If the actual prompt changes, identify what was reset, explain why, and move focus to the new decision. Never resubmit changed input automatically. A return-to-game summary uses authorized history only and must not manufacture events absent from the server history.
+
+Design semantic decision identity explicitly: a revision-based `promptId` alone cannot determine whether an unsubmitted draft is still the same choice. Preserve per-option drafts while browsing compatible branches. For an uncertain command in Table A, navigating toward Table B must identify A as the affected table and provide “Return to Table A”; never redirect that request to B. Offer “Retry card reference” without discarding game choices, and keep “All tables” available when the selected table returns 403/404. Distinguish an uninitialized table list from a genuinely empty one.
+
+## Cards, objects, and rules reference
+
+### One card system
+
+Use shared `CardCompact`, `CardDetail`, and `CardChoice` presentations backed by the same content. Support every one of the **268 definitions**—215 projects, 35 Preludes, and 18 corporation definitions including beginner—and the seven registered standard projects. Preserve the enabled-set rules; a reference entry's existence does not make it playable in every preset.
+
+| Content | Card detail presentation |
+| --- | --- |
+| Identity | Name, card type, set, tags with labels, catalog identifier as secondary metadata |
+| Cost | Printed cost and current play cost where known; purchase price shown only in purchase contexts |
+| Requirements | Concise requirement text; met/unmet status only when authoritative and safely explainable |
+| Immediate effect | “When played” with resource, production, placement, or draw effects separated clearly |
+| Ongoing effect | Trigger and result, including timing and relevant limits |
+| Action | What may be done and its generation limit; available/used state when supplied by the server |
+| Scoring | VP rule, complete-group rounding, and current contribution only when authorized and supportable |
+| Stored resources | Resource type, count, eligible recipient restrictions, and why it matters |
+| Corporation/Prelude | Starting resources, special setup/first action, order-sensitive effects and restrictions |
+| Explanation | Short practical clarification, relevant glossary links, and source/review status in reference detail |
+
+Long descriptions may expand, but costs, requirements, actions, and consequential warnings must not be hidden behind a hover. Opening a card's explanation must not toggle its selection. Add search, stable sorting, and filters for name, tags, type, playability, and active actions; make active filters and empty results clear. Keep inspection distinct from game commands.
+
+Retain repeated tags explicitly, for example “Science ×2,” rather than collapsing them or using duplicate rendering keys. Display relevant zero-valued card resource counters consistently. Static reference search may browse the supported catalog, but must never imply that a card remains in the deck or is held by another player.
+
+### Reference coverage
+
+| Object/topic | Required explanation and entry point |
+| --- | --- |
+| M€, steel, titanium, plants, energy, heat | Stock versus production; payment eligibility/values; conversion actions and timing. Open from the resource ledger. |
+| Production and TR | M€ income includes TR; energy-to-heat and production order; negative M€ production floor; stock reductions versus production reductions. |
+| Tags and card types | All in-scope tags, event timing, wild-tag exceptions, automated effects versus active actions, requirements versus triggers. Open from a tag or card type. |
+| Board and tiles | Legal placement, oceans, cities, greenery, special tiles, reserved/named spaces, bonuses, ownership, adjacency and scoring. Open from the inspected hex/legend. |
+| Global tracks | Steps, maxima, threshold bonuses, TR gains, and game-ending sequence. Open from each track. |
+| Standard projects/conversions | Cost, effect, eligibility, repeatability, and available preset; explain Buffer Gas only where applicable. |
+| Milestones | Condition, current public progress, claim cost, claim limits, owner and awarded VP. |
+| Awards | Funding costs/order, funding versus winning, current public standings, endgame evaluation, ties and two-player scoring. Do not label a live leader a guaranteed winner. |
+| Turn sequence | One/two actions, end turn versus pass, research, drafting, production, first-player rotation, deferred decisions. |
+| Setup | Corporation/project/Prelude choices and payment order, beginner mode, preset restrictions. |
+| Solo | Terraform versus 63-TR objective, applicable 12/14-generation deadline, remaining generations, final-production/final-greenery limits. |
+| Scoring/endgame | TR, cards, greenery, city adjacency, milestones, awards, tiebreaks, solo objective outcome. Label live scores as provisional where appropriate. |
+| Six-player variant | Explain the additional seat and retained rules in settings/help, with no implication of an official printed six-player mode. |
+
+### How help works
+
+Provide three levels: a one-sentence explanation adjacent to an unfamiliar concept; an inspectable side panel with examples and related rules; and a searchable, versioned rules reference. All open by click/tap or keyboard, with hover as an optional shortcut. Preserve the current decision, return focus on close, and keep confirmation reachable. Search should recognize terms such as “money,” “M€,” “income,” “production,” “pass,” and card names. Use authored explanations and static reference content; runtime AI-generated rule answers are unnecessary.
+
+Use concrete examples in the reference: “A building card costing 17 M€ can be paid with 2 steel worth 2 M€ each plus 13 M€” and “If you have 3 energy before production and energy production 2, the old 3 energy becomes heat and you receive 2 new energy.” Scope examples to their normal values and show applicable modifiers separately. Card-held animals, microbes, and science are distinct from the six main resource stocks.
+
+Retain the 13 existing common notes immediately, assign stable topic IDs, and expand coverage deliberately. Introduce structured authored content alongside the existing summaries instead of trying to split prose automatically. Record a source locator, scope, review status, and content version for each reviewed topic/card. Use the publisher base/Prelude rulebooks and the already documented clarifications in [CARD_RULES_REVIEW.md](CARD_RULES_REVIEW.md); retain the edition/source limits in [CARD_CATALOG_RECONCILIATION.md](CARD_CATALOG_RECONCILIATION.md). The pinned engine describes actual behavior but is not independent proof of printed rules.
+
+When a source and implemented behavior disagree, record the discrepancy for rules review rather than hiding it in reassuring copy. Do not present unreviewed metadata identifiers as edition-certified printed card numbers. Preserve original explanations and approved assets; do not import card scans or copied publisher artwork as a styling shortcut.
+
+## Supporting screens
+
+- **Tables list:** prioritize “Your action,” active, waiting, and completed games; show generation, last saved activity, player count, and status only when the server exposes those safe summaries. Add a viewer-safe persisted summary contract for missing fields, populated from authoritative accepted state with compatible handling for older saves. Do not replay every game on each table-list poll. Keep create/resume obvious, with clear empty/loading/error states.
+- **Create/lobby:** keep six-player default and solo choice; explain each preset inline. Separate Site access from table-seat invitations in a short host checklist. Show who has joined and who must act next. Provide a copy-link fallback if clipboard access fails; do not imply an email invitation was sent when none was sent.
+- **Waiting:** identify the public participants still choosing; allow inspection of the board, hand, reference, and public tableaux. Avoid a large waiting panel occupying space needed for planning. Say “Your choice is saved” only following an acknowledged choice; otherwise describe the waiting state. Display a host pause to every seat, including players with no current prompt.
+- **Pause and leave:** distinguish pausing the whole game from closing the view. Confirm disruptive shared actions when useful; explain who can resume. Closing the page must not imply losing acknowledged moves.
+- **Results:** make solo success/failure or multiplayer winner/shared tie clear, show an explained score breakdown, and separate rematch/archive. Keep the active solo objective and deadline visible before this screen, including after reopening. Preserve the completed game as history.
+- **Preferences:** readable default density, optional compact mode, reduced motion, sound opt-in, and remembered local display preferences. Keep private gameplay drafts out of generic preference storage.
+
+## Implementation sequence
+
+The detailed, dependency-ordered work packages are in [ui-ux-backlog.csv](ui-ux-backlog.csv). `P0` establishes the core interaction, accessibility, and reliability foundations; `P1` completes the requested reference and lifecycle experience. Both are required to finish the full redesign program; `P2` is optional polish. Earlier coherent increments may be released with their remaining scope recorded. UX-26/27 gate the full redesign, so their P1 dependencies are intentional. All are planned, not completed features.
+
+| Stage | Deliverable | Exit condition |
+| --- | --- | --- |
+| A — Baseline and design | Representative private-safe fixture set, density/layout wireframes, tokens, content inventory | Desktop and phone concepts cover a real turn, opening selection, and late-game complexity; tradeoffs documented |
+| B — One complete turn | Typed catalog foundation, persistent table shell, shared hand/card presentation, one interactive board, action/payment flow, accurate save/recovery states | A card-play/payment/chained-placement journey works with keyboard and touch and retains context through a stale update or uncertain response |
+| C — Explain the game | Contextual reference, structured card details, target explanations, objective comparison | Every object type has useful help; all 268 cards and seven projects have a usable detail view and explicit review status |
+| D — Complete the journey | Setup/draft, solo/endgame, tables/lobby, waiting/recovery, responsive/accessibility refinements | Every supported prompt and lifecycle state has a usable path; no draft loss or hidden-information regression |
+| E — Validate and release | Human playtests, device/keyboard review, focused automated regression checks, existing-Site deployment | No critical/high usability or privacy defect; evidence recorded, saved games resume, audience and source provenance preserved |
+
+Prioritize the vertical slice over unrelated cosmetic screens. Implement a few complete states first, then apply the same components to the remaining flows. Effort bands in the backlog are relative sizing, not delivery promises: S is a bounded component/content task, M spans several coupled states, and L requires cross-component or server-projection work. Re-estimate after the first rendered slice; human review and available browser tooling affect elapsed time.
+
+### Technical boundaries
+
+- Split the current monolithic presentation into table layout, ledger, player roster, hand, card detail, action composer, contextual reference, and state banner components. Keep transport/retry ownership centralized.
+- Preserve catalog metadata and rules topics in a typed store. Separate immutable reference data from per-game values, legal options, and private information.
+- Add explicit safe view fields where required for action availability, unavailable reasons, action context, summary states, or objective comparisons. Never reconstruct hidden state or simulate the complete engine in the browser.
+- Keep current server option identities and response payloads intact while changing presentation. Additive view fields generally do not change replay semantics; changes to accepted-input meaning or prompt order require the existing adapter-compatibility process.
+- Make static help versioned with the deployed reference; avoid additional polling/replay calls for inspecting a card. Do not expose private hands through search indexing, history, analytics, or error reports.
+- Measure render and interaction performance with the late-game fixtures. Keep loading placeholders dimensionally stable; optimize long collections when measurements justify it without breaking keyboard/search access. Reference inspection should use loaded static data rather than a new game replay.
+- Clear personalized help/inspection state on account or access changes. Never put private choices or state snapshots in URLs. Add no gameplay analytics export by default; use consented observation and synthetic fixtures for usability evidence.
+- Preserve strong server legality, revision checks, accepted-decision journaling, exact retries, and existing source/hosting identity. This plan does not require a new framework, another backend, or broader Site access.
+
+## Validation and acceptance
+
+### Measurable experience targets
+
+1. At 1440×900 and 1366×768, an ordinary action turn shows globals, own resources/production, all six seat statuses, board, hand summary, selected choice, and confirmation without page scrolling. Setup and expanded collections have explicit alternate workspaces.
+2. A player can identify whose decision is required, their M€ stock and production, and the current cost within five seconds in a moderated test.
+3. A player can inspect a selected card's full rules or the meaning of any resource/tag within one activation, and return without losing the selection. A rulebook topic is findable within two navigational steps or a search.
+4. No unintended spend, pass, duplicate submission, or committed-choice rollback occurs in the acceptance scenarios. Known overpayment and consequential self-targeting are visible before confirmation.
+5. All 13 supported prompt types have keyboard and touch paths. Focus is visible and restored predictably; errors are associated with the relevant controls; polling does not flood screen-reader announcements.
+6. At 320/390px widths and 200% zoom, all turn tasks remain usable with no page-level horizontal overflow or hidden confirmation. Board pan/zoom has a text alternative.
+7. Card/reference data covers 268 definitions and seven standard projects with no empty essential descriptions, broken help links, or exposed raw engine presentation metadata. Independent content review status stays truthful.
+8. In a small formative test, at least four of five participants complete setup, one card payment, and one placement without facilitator intervention. Include both newer and experienced players; failures revise the design. This small sample is a usability gate, not a statistical claim about all players.
+
+### Required scenarios
+
+| Area | Representative checks |
+| --- | --- |
+| Normal turn | Select from hand, inspect requirements, allocate metals/M€, choose a target, confirm, see the saved outcome |
+| Setup | Two corporation offers, four Prelude offers, ten projects, affordability, changed corporation, no projects, and order-sensitive Prelude effects |
+| Complex effects | Great Aquifer's second ocean, resource distribution, self/partial/declined removal, mandatory production loss, protected card targets |
+| Six people | Simultaneous setup/research/draft readiness, long names, late-game hands/tableaux, public resource comparison, a sixth-seat objective winner |
+| Ending actions | End turn versus pass, last passer/production transition, used action cards, global maxima, final greenery |
+| Solo | Base/Prelude, terraform/TR objectives, deadline messaging, win/loss and late-objective boundaries |
+| Reliability | Two tabs, changed legal choice, lost response after commit, retry, navigation from an uncertain Table A to Table B, throttle countdown, pause for a waiting player, reload during a chain, missing catalog and in-place reference retry |
+| Access | Sign-out/account change clears private state; forwarded link and uninvited account cannot inspect private game data |
+| Devices/accessibility | Laptop/tablet/phone, touch and keyboard, screen reader, 200% zoom, reduced motion, non-color player/target identification |
+| Content | Effect/action distinction, purchase/play cost, TR/income, energy conversion, event/wild tags, awards/ties, optional removal versus mandatory costs |
+
+Use meaningful interaction tests for changed behavior, targeted server tests for new view fields, and the existing regression suites where affected. Record screenshots from real fixture states when authorized visual tooling is available. The prior 121 application checks and 969 selected inherited checks remain a baseline, not proof that a redesigned interface passes. Keep the known unsupported Turmoil exclusion documented.
+
+Deploy coherent increments to the same owner-private Site using the established exact-source/artifact workflow. Verify a saved pre-redesign game resumes before release acceptance; retain compatible schemas and recovery semantics. Do not mark visual or six-human acceptance complete from source inspection or API logs. The existing Cloud-host approval remains valid, but its unapplied setting is a tooling limit for direct Cloud browser QA, not a reason to restart planning or ask the same permission again.
+
+The next implementation step is **Stage A followed by the complete-turn vertical slice in Stage B**, using the existing solo game only for authorized private verification and synthetic fixtures for review artifacts. The planning deliverable is complete; all redesign implementation and validation work remains explicitly tracked in the backlog.

@@ -3,6 +3,7 @@
 Build the complete private Terraforming Mars game described in `plan.md` and `docs/DEVELOPMENT_PLAN.md`. Read `context.md` at the start of each work session and update it after meaningful changes, checks, or blockers.
 
 - The first multiplayer implementation must support six human players with independent identities and private hands. Keep official solo modes. Treat the sixth seat as an explicit extended-table variant; preserve normal rules otherwise.
+- Follow the UI/UX direction in `docs/UI_UX_IMPROVEMENT_PLAN.md`: a cohesive persistent table, one interactive board, shared readable card presentation, contextual rules, precise action/save states, and decision-critical information visible together. Keep source-audit findings distinct from visual/usability evidence; the redesign backlog is planned until implemented and validated.
 - Continue iteratively through the plan. Do not stop at a mockup or a two-player demo. Record tested behavior separately from assumptions and remaining work.
 - The server owns rules, randomness, state, membership, and turn validation. Never send full game saves, deck order, RNG state, or another player's private information to a client.
 - Persist every accepted decision and deduplicate commands. Test restart/resume, stale tabs, and concurrent submissions before claiming reliability.
