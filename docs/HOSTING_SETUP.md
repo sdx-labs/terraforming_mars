@@ -6,7 +6,7 @@ Checked November 30, 2026. The project already has the private, unpublished Site
 
 The Sites skill defines server-backed output as an ES module at `dist/server/index.js` with a default export containing `fetch`. Its source `.openai/hosting.json` must retain `project_id` and omit `static`. The supplied Worker starter build copies the manifest into `dist/.openai/hosting.json`; its artifact validator imports the emitted JavaScript through a data URL and asserts `typeof module.default.fetch === 'function'`.
 
-The current game already emits the required Worker entrypoint. Its artifact build should also copy the source manifest to `dist/.openai/hosting.json` before eventual packaging. This establishes only the minimum Worker layout, not hosted D1 readiness or proof of publication.
+The current game emits the required Worker entrypoint and its artifact build copies the source manifest to `dist/.openai/hosting.json`. This establishes only the minimum Worker layout, not hosted D1 readiness or proof of publication.
 
 The documented publication workflow pushes the exact source state through the Sites source helper, uses its returned commit SHA and archive, then calls the appropriate native save/deploy tool. The archive is build output, not the whole source checkout. Keep the GitHub repository and Sites source checkout separate. Credentials belong in session memory and stdin only.
 
@@ -19,7 +19,7 @@ The documented publication workflow pushes the exact source state through the Si
 - Sites applies hosted migrations before the Worker upload. Local preview data and hosted data are separate.
 - The documented local migration command uses `drizzle/0000_example.sql`, generated `dist/server/wrangler.json`, binding `DB`, and persistence directory `.wrangler/state`.
 
-The available references do **not** specify the exact non-null `d1` JSON object shape or the hosting build plugin's migration metadata layout. The accessible starter manifest has `"d1": null`. Do not guess a binding structure or claim the local test schema is a hosted migration package. The missing starter/Vite integration is needed to generate and verify that configuration, or an authoritative equivalent must be obtained.
+The available references do **not** specify the exact non-null `d1` JSON value format or the hosting build plugin's migration metadata layout. The accessible starter manifest has `"d1": null`; the references do not establish whether an enabled declaration is a string or an object. Do not guess a binding structure or claim the local test schema is a hosted migration package. The missing starter/Vite integration is needed to generate and verify that configuration, or an authoritative equivalent must be obtained.
 
 ## Starter and helper availability
 
@@ -50,6 +50,14 @@ On the later browser-availability check, `cua.getState()` successfully initializ
 ## Next action
 
 Continue the framework-independent engine, service, and React UI work. Before publication, recover the complete supplied Sites/Vinext integration or obtain an authoritative supported equivalent; then generate D1 migrations, build the full artifact, open the existing Sites source repository through its workflow, package exact committed source, and deploy privately. The unavailable helper has not prevented meaningful engine/UI progress, so it alone does not justify stopping the overarching goal.
+
+## Recheck after environment resume at `ffc47c9`
+
+The resumed environment is running and connected, with current configuration observations. Its executor skill catalog is still empty, and a bounded filesystem search found none of the missing Sites helpers or complete Vinext starter. Current tool discovery exposes the Sites native registration/source-credential/publication/database-read operations, but no helper-download or hosting-schema inspection operation.
+
+The storage reference is unchanged. One representative previously missing resource, `vite.config.ts`, was checked after resume and still could not be read. The other failed resources were not retried. A bounded official-documentation search found [OpenAI's Sparkboard showcase](https://developers.openai.com/showcase/idea-intake), which independently confirms logical DB binding, Drizzle schema/migrations, and inclusion of Worker/hosting/migration output in the artifact. That page provides neither an exact enabled `d1` JSON example nor downloadable integration source, so it does not close the packaging gap.
+
+The environment reports desktop capability as on-demand/unknown and only an SSH portal. This is not evidence that the failed preview relay recovered. No preview retry, credential request, publication, Site creation, or environment/network change was attempted in this recheck. The helper/D1 integration gap is unchanged; this is a verification of the existing limitation, not new implementation progress.
 
 ## Sources
 

@@ -41,3 +41,9 @@ Automated six-account tests use synthetic trusted-header identities. Complete en
 ## Keep UI progress independent of unavailable hosting tooling
 
 The current React interface is bundled into the tested Worker as hashed JS/CSS, using the supplied Worker starter's documented minimum artifact shape. This makes the application HTTP surface testable without inventing hosted D1 metadata or replacing the planned Sites integration. Keep publication pending until the supported hosting/migration workflow is available. Local preview, when available, must be launched and owned by `sites-preview`; its relay failure is an environment limitation, not grounds to change working application code or bypass networking controls.
+
+## Bound replay requests without changing game receipts
+
+Use a separate D1 `replay_budgets` table to admit at most 60 potentially expensive requests per account per UTC calendar minute. A conditional UPSERT handles concurrent Worker instances. Its window never moves backward when an older request arrives late. This is a fixed-window request limit, not a measured hosted CPU guarantee; unchanged-revision polls avoid both replay and budget consumption after authorization.
+
+Budget rejection precedes replay and does not modify the room, its revision, or its command receipts. The client honors the bounded retry interval and keeps the exact pending command on 429: an earlier attempt may already have committed. Do not replace that command with a newly generated ID. Account changes and authentication failures clear private state and pending recovery. The chosen initial limit and exempt routes are documented in `OPERATIONS.md`.

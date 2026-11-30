@@ -15,6 +15,8 @@ Every accepted command commits its new document, audience, receipt, and revision
 - One table supports one solo player or two through six human seats. Six is an extended-table variant.
 - Writes reject bodies over 16 KB. Complete recovery documents reject growth beyond 1,500,000 bytes before the database update; the prior save remains intact.
 - Changed-revision reads and decisions replay the accepted history. Unchanged-revision polls check membership and version compatibility, then return without replay. Measured local timings are evidence about this implementation, not a hosted CPU allowance.
+- `replay_budgets` atomically limits each authenticated account to 60 potentially expensive requests per UTC calendar minute, shared across its tables. Changed started-game reads, start, started-game commands, and retry recovery are covered; a request can perform more than one replay. The fixed window permits a burst across a minute boundary and is not a strict sliding-window or global CPU quota. Identity checks, catalogs, lobby reads, room lists, and authorized unchanged-revision polls do not consume this budget.
+- A limited request returns HTTP 429 and `Retry-After` (1–60 seconds) before replay. The client backs off and retains the exact pending command, since an earlier response may have been lost after commit. Authentication failures clear that recovery state. This threshold is an initial private-table operating policy; tune it only with hosted measurements and multiplayer experience.
 - Receipts grow the recovery record alongside accepted inputs. Submitted draft picks are locked to prevent repeated optional repicks from adding history without advancing play. Do not prune receipts or accepted history without a replacement deduplication/recovery design. See the long-game evidence for measured growth and remaining limits.
 - Log request outcome, error code, revision, duration, and byte counts if operational telemetry is added. Do not log request bodies, private projections, manifests, journals, identity headers, email addresses, or full engine errors.
 
@@ -39,6 +41,8 @@ Use the supported Sites database backup/export facility once available. Verify i
 5. Record the backup time, restored revision range, source/build identifiers, checks, recovery duration, and any lost interval. Establish retention and acceptable recovery objectives from actual platform capabilities before claiming them.
 
 The existing Worker restart test preserves a disk-backed local D1 database across Worker recreation. That proves process restart behavior; it does not prove restoration from a production backup.
+
+The `replay_budgets` table is operational throttle state, separate from game recovery. Restore the schema as well as `rooms`; decide how to reset expired budgets during an operational restore. Never mix throttle counter changes into game revisions or truncate accepted decisions to reduce load. Production migrations must create both tables before the corresponding Worker is deployed.
 
 ## Failure response
 

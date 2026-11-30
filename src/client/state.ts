@@ -21,7 +21,21 @@ export function roomIdFromHash(hash: string) {
 export class RequestError extends Error {
   status: number;
   code: string;
-  constructor(message: string, status = 0, code = 'connection') {super(message); this.status = status; this.code = code;}
+  retryAfterSeconds?: number;
+  constructor(message: string, status = 0, code = 'connection', retryAfterSeconds?: number) {super(message); this.status = status; this.code = code; this.retryAfterSeconds = retryAfterSeconds;}
+}
+
+export function parseRetryAfter(header: string | null): number {
+  if (header === null || !/^\d+$/.test(header.trim())) return 5;
+  return Math.max(1, Math.min(60, Number(header.trim())));
+}
+
+export function retainPendingAfter(error: RequestError): boolean {
+  return error.status === 0 || error.status === 429 || error.status >= 500;
+}
+
+export function requestDelay(cooldownUntil: number, normalDelay: number, now = Date.now()): number {
+  return Math.max(normalDelay, cooldownUntil - now, 0);
 }
 
 export function catalogueLookup(data: any) {
@@ -41,8 +55,9 @@ export async function requestJSON(endpoint: string, body?: unknown, signal?: Abo
     // Preserve those statuses so the app clears its previous private view.
     if (response.status === 401) throw new RequestError('Sign in again to access your private tables.', 401, 'sign_in_required');
     if (response.status === 403) throw new RequestError('This account no longer has access to this table.', 403, 'access_denied');
+    if (response.status === 429) throw new RequestError('Please wait before checking this table again.', 429, 'replay_rate_limited', parseRetryAfter(response.headers.get('retry-after')));
     throw new RequestError('The server response could not be read. Retry to check whether your decision was saved.');
   }
-  if (!response.ok) throw new RequestError(data.error?.message ?? 'The request could not be completed.', response.status, data.error?.code);
+  if (!response.ok) throw new RequestError(data.error?.message ?? 'The request could not be completed.', response.status, data.error?.code, response.status === 429 ? parseRetryAfter(response.headers.get('retry-after')) : undefined);
   return data;
 }

@@ -9,7 +9,8 @@ const securityHeaders = {
   'referrer-policy': 'same-origin',
   'vary': 'oai-authenticated-user-id, oai-authenticated-user-email',
 };
-function json(value: unknown, status = 200) {return Response.json(value, {status, headers: securityHeaders});}
+function json(value: unknown, status = 200, retryAfterSeconds?: number) {return Response.json(value, {status, headers: {...securityHeaders,
+  ...(retryAfterSeconds ? {'retry-after': String(retryAfterSeconds)} : {})}});}
 function identity(request: Request): Actor {
   // These headers are injected by Sites dispatch, not accepted from client JSON or cookies.
   const id = request.headers.get('oai-authenticated-user-id');
@@ -59,7 +60,7 @@ export default {
       if (match) return json(await commandRoom(store, actor, match[1], input));
       throw new ApiError(404, 'not_found', 'Route not found.');
     } catch (error) {
-      if (error instanceof ApiError) return json({error: {code: error.code, message: error.message}}, error.status);
+      if (error instanceof ApiError) return json({error: {code: error.code, message: error.message}}, error.status, error.retryAfterSeconds);
       // Keep payloads, identities and engine objects out of logs and responses.
       console.error('Unexpected table request failure.');
       return json({error: {code: 'internal_error', message: 'The request could not be completed. Your last saved decision is safe.'}}, 500);

@@ -36,6 +36,7 @@ The detailed plan is [docs/DEVELOPMENT_PLAN.md](docs/DEVELOPMENT_PLAN.md). This 
 ## M3 Complete base and Prelude coverage
 
 - [x] Review high-risk resource-removal rules, correct partial/self choices, and preserve all selected inherited tests with documented assertion updates.
+- [x] Corroborate all 268 card names/sets and 250 project/Prelude numbers against a separate physical-card index; record edition and provenance limits.
 - [ ] Reconcile all 268 card definitions and printed IDs.
 - [ ] Validate card families and exceptional interactions using inherited and independent checks.
 - [ ] Complete original readable card/board presentation and attribution.
@@ -53,6 +54,8 @@ The detailed plan is [docs/DEVELOPMENT_PLAN.md](docs/DEVELOPMENT_PLAN.md). This 
 
 - [x] Complete a six-seat 727-decision local game and test its 600-decision record through Worker/D1, including concurrent private reads and retry integrity.
 - [x] Add explicit rules-adapter compatibility checks that preserve incompatible saves.
+- [x] Enforce an atomic per-account replay budget with retry-safe client backoff, unchanged-poll exemption, and restart/concurrency checks.
+- [x] Audit and test private history across six-seat setup/research/drafting and selected hidden draws/discards versus public reveals.
 - [ ] Run complete multiplayer games including six people, plus solo win/loss boundaries.
 - [ ] Finish privacy, concurrency, restart, and load validation.
 - [ ] Record measured limits, migrations, restore, and maintenance procedure.

@@ -8,7 +8,7 @@ Six seats use Corporate Era, Prelude, and research drafting. The policy purchase
 
 The fixture accepts **727 decisions over 11 generations**, plays **130 project cards**, and exercises eight top-level prompt types: initial cards, card selection, space, project card, option groups, payment, player target, and amount. Its journal is **92,730 bytes**. No artificial repeated draft picks are used to inflate that main-game count.
 
-Every final seat view, including its private information and visible history, equals a fresh replay of the complete accepted journal. The latest combined application run measured **124.5 ms** for Node replay; isolated runs observed approximately **142–167 ms**. This is materially longer than the earlier 120-decision fixture, as expected for replaying more accepted inputs.
+Every final seat view, including its private information and visible history, equals a fresh replay of the complete accepted journal. The latest 106-test combined application run measured **200.9 ms** for Node replay; earlier runs observed approximately **125–167 ms**. Host load affects these measurements. The longer history takes materially more work than the earlier 120-decision fixture.
 
 ## Actual Worker and D1
 
@@ -24,15 +24,15 @@ Last measured local end-to-end wall times:
 
 | Operation | Measured wall time |
 | --- | ---: |
-| First account's full read | 193.7 ms |
-| Remaining five full reads | 82.9–98.1 ms |
-| Six concurrent full reads, burst one | 491.4 ms |
-| Six concurrent full reads, burst two | 753.4 ms |
-| Six concurrent full reads, burst three | 445.4 ms |
-| Authorized unchanged-revision poll | 10.5 ms |
-| Illegal decision, no commit | 94.0 ms |
-| Accepted decision | 72.4 ms |
-| Identical retry | 72.7 ms |
+| First account's full read | 221.8 ms |
+| Remaining five full reads | 87.7–152.9 ms |
+| Six concurrent full reads, burst one | 620.5 ms |
+| Six concurrent full reads, burst two | 641.4 ms |
+| Six concurrent full reads, burst three | 544.6 ms |
+| Authorized unchanged-revision poll | 14.2 ms |
+| Illegal decision, no commit | 117.9 ms |
+| Accepted decision | 109.7 ms |
+| Identical retry | 104.7 ms |
 
 These timings include local dispatch, D1 access, replay, projection, and response transfer/parsing. They are **not Worker CPU time**, and do not establish compliance with the selected Site's effective CPU quota. Isolate memory and hosted behavior remain unmeasured. Timing is diagnostic rather than a brittle hard-coded test threshold.
 
@@ -44,8 +44,8 @@ The application adapter now makes submitted research-draft picks final until the
 
 The regression test uses the actual Worker and D1 to submit **32 fresh HTTP commands** against that real checkpoint. All are rejected with status 422, and the revision and complete saved document remain byte-for-byte unchanged. The other five seats can submit their required picks, advancing the draft round. The previously locked seat then receives a legal new prompt and successfully submits its next pick. Exactly six legitimate decisions and six receipts are added; the 32 rejected repicks add none.
 
-The 1.5 MB document limit remains a capacity backstop. The draft lock removes this no-progress save-growth path; it does not bound request-driven CPU consumption. Before release, assess request limits for repeated full reads or invalid decisions and verify that normal long games stay comfortably below the save cap. Any journal coalescing or checkpoint optimization must preserve receipt semantics, hidden information, and exact pending-choice recovery and needs its own correctness tests.
+The 1.5 MB document limit remains a capacity backstop. The draft lock removes this no-progress save-growth path. A separate atomic D1 budget now limits potentially expensive requests to 60 per account per UTC calendar minute; the measurements above include that gate. Tests verify concurrent admission, window rollover, delayed older requests, account isolation, restart persistence, unchanged-poll exemption, and preserved exact retries after HTTP 429. The client honors retry delay without losing an uncertain command. This bounds request count, not CPU time or total traffic across accounts. Before release, validate the policy under hosted load and verify that normal long games stay comfortably below the save cap. Any journal coalescing or checkpoint optimization must preserve receipt semantics, hidden information, and exact pending-choice recovery and needs its own correctness tests.
 
 ## Limits of these checks
 
-The strategy exercises actual card effects and long histories but deliberately delays terraforming, and does not represent expert play or game balance. It does not replace all-card rule review, independent private-history auditing, device/browser testing, prolonged hosted load testing, migration/backup restoration, or real invited-user verification. All three long-game tests pass in the latest combined application run, including the draft-lock regression. Measurements come from `/tmp/mars-final-application.log` for that run; timings are not expected to reproduce exactly under different host load.
+The strategy exercises actual card effects and long histories but deliberately delays terraforming, and does not represent expert play or game balance. It does not replace all-card rule review, exhaustive private-history auditing, device/browser testing, prolonged hosted load testing, migration/backup restoration, or real invited-user verification. All three long-game tests pass in the latest combined application run, including the draft-lock regression. Measurements come from `/tmp/mars-current-full.log` for that run; timings are not expected to reproduce exactly under different host load.

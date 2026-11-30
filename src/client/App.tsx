@@ -5,7 +5,7 @@ import WaitingDecision from './WaitingDecision';
 import LobbyEditors, {SeatProfileEditor} from './LobbyEditors';
 import {settingsErrors} from './lobby-logic';
 import {initialResponse, responseErrors} from './prompt-logic';
-import {catalogueLookup, messageText, newerRoom, RequestError, requestJSON, roomIdFromHash} from './state';
+import {catalogueLookup, messageText, newerRoom, RequestError, requestDelay, requestJSON, retainPendingAfter, roomIdFromHash} from './state';
 
 type Catalog = Record<string, any>;
 type Pending = {endpoint: string; body: any};
@@ -166,19 +166,49 @@ export default function App() {
   const roomRef = useRef<any>(null);
   const [createOpen, setCreateOpen] = useState(false);
   const [error, setError] = useState('');
-  const [pending, setPending] = useState<Pending | null>(null);
+  const [pending, setPendingState] = useState<Pending | null>(null);
+  const pendingRef = useRef<Pending | null>(null);
+  const setPending = (operation: Pending | null) => {pendingRef.current = operation; setPendingState(operation);};
   const [busy, setBusy] = useState(false);
   const busyRef = useRef(false);
   const [acceptedCount, setAcceptedCount] = useState(0);
   const [syncState, setSyncState] = useState('Connecting');
   const actorRef = useRef<any>(null);
+  const cooldownRef = useRef(0);
+  const [cooldownUntil, setCooldownUntil] = useState(0);
+  const [cooldownSeconds, setCooldownSeconds] = useState(0);
 
   const receive = useCallback((incoming: any) => {
     setRoom((current: any) => {const next = newerRoom(current, incoming, selectedRef.current); roomRef.current = next; return next;});
   }, []);
   const go = (id: string | null) => {if (!busyRef.current) location.hash = id ? `/table/${id}` : '';};
-  const signedOut = () => {setActor(null); actorRef.current = null; setRoom(null); roomRef.current = null; setRooms([]); setPending(null);};
-  const report = (reason: unknown) => {const e = reason as RequestError; if (e.status === 401) signedOut(); if (e.status === 403) {setRoom(null); roomRef.current = null;} setError(e.message || 'The request could not be completed.');};
+  const clearRecovery = () => {
+    if (actorRef.current) try {sessionStorage.removeItem(`mars-pending:${actorRef.current.id}`);} catch {}
+    setPending(null); cooldownRef.current = 0; setCooldownUntil(0); setCooldownSeconds(0);
+  };
+  const signedOut = () => {clearRecovery(); setActor(null); actorRef.current = null; setRoom(null); roomRef.current = null; setRooms([]);};
+  const report = (reason: unknown) => {
+    const e = reason as RequestError;
+    if (e.status === 429) {
+      const until = Math.max(cooldownRef.current, Date.now() + (e.retryAfterSeconds ?? 5) * 1000);
+      cooldownRef.current = until; setCooldownUntil(until); setCooldownSeconds(Math.ceil(requestDelay(until, 0) / 1000));
+      setSyncState('Waiting before retry'); setError(''); return;
+    }
+    if (e.status === 401) signedOut();
+    if (e.status === 403) {clearRecovery(); setRoom(null); roomRef.current = null;}
+    setError(e.message || 'The request could not be completed.');
+  };
+
+  useEffect(() => {
+    if (!cooldownUntil) return;
+    let timer: ReturnType<typeof setTimeout>;
+    const tick = () => {
+      const remaining = requestDelay(cooldownUntil, 0);
+      setCooldownSeconds(Math.ceil(remaining / 1000));
+      if (remaining > 0) timer = setTimeout(tick, Math.min(remaining, 1000));
+    };
+    tick(); return () => clearTimeout(timer);
+  }, [cooldownUntil]);
 
   useEffect(() => {
     const change = () => {const id = roomIdFromHash(location.hash); selectedRef.current = id; setSelectedId(id); setRoom(null); roomRef.current = null; setCreateOpen(false); setError('');};
@@ -204,6 +234,10 @@ export default function App() {
       if (cancelled) return;
       const turn = ++sequence;
       if (document.hidden) {timer = setTimeout(poll, 5000); return;}
+      const delay = requestDelay(cooldownRef.current, 0);
+      if (delay > 0) {timer = setTimeout(poll, delay); return;}
+      // Resolve an uncertain write before spending another replay on background reads.
+      if (pendingRef.current) {timer = setTimeout(poll, 2500); return;}
       controller = new AbortController();
       try {
         if (selectedId) {
@@ -216,28 +250,28 @@ export default function App() {
         }
         if (!cancelled && turn === sequence) setSyncState('Saved and connected');
       } catch (reason) {
-        if (!cancelled && turn === sequence) {setSyncState('Reconnecting'); if ((reason as RequestError).status) report(reason);}
-      } finally {if (!cancelled && turn === sequence) timer = setTimeout(poll, selectedId ? 2500 : 10000);}
+        if (!cancelled && turn === sequence && actorRef.current?.id === actor.id) {setSyncState('Reconnecting'); if ((reason as RequestError).status) report(reason);}
+      } finally {if (!cancelled && turn === sequence) timer = setTimeout(poll, requestDelay(cooldownRef.current, selectedId ? 2500 : 10000));}
     };
     const focus = async () => {
       if (document.hidden) return;
-      ++sequence; clearTimeout(timer); controller?.abort();
+      const focusTurn = ++sequence; clearTimeout(timer); controller?.abort();
       try {
         const freshActor = await requestJSON('/api/me');
-        if (cancelled) return;
+        if (cancelled || focusTurn !== sequence) return;
         if (freshActor.id !== actorRef.current?.id) {
-          setRoom(null); roomRef.current = null; setRooms([]); setPending(null); setError('');
+          clearRecovery(); setRoom(null); roomRef.current = null; setRooms([]); setError('');
           actorRef.current = freshActor; setActor(freshActor); return;
         }
         void poll();
-      } catch (reason) {if (!cancelled) report(reason);}
+      } catch (reason) {if (!cancelled && focusTurn === sequence) {report(reason); if (![401,403].includes((reason as RequestError).status)) timer = setTimeout(poll, requestDelay(cooldownRef.current, selectedId ? 2500 : 10000));}}
     };
     void poll(); window.addEventListener('focus', focus); document.addEventListener('visibilitychange', focus);
     return () => {cancelled = true; clearTimeout(timer); controller?.abort(); window.removeEventListener('focus', focus); document.removeEventListener('visibilitychange', focus);};
   }, [actor?.id, selectedId, receive]);
 
   const transact = async (operation: Pending) => {
-    if (busyRef.current || !actorRef.current) return;
+    if (busyRef.current || !actorRef.current || requestDelay(cooldownRef.current, 0) > 0) return;
     const requestActor = actorRef.current.id;
     busyRef.current = true; setBusy(true); setPending(operation); setError('');
     try {sessionStorage.setItem(`mars-pending:${requestActor}`, JSON.stringify(operation));} catch {}
@@ -258,11 +292,12 @@ export default function App() {
       }
     } catch (reason) {
       const e = reason as RequestError;
-      if (e.status > 0 && e.status < 500) {
+      if (actorRef.current?.id !== requestActor) return;
+      if (!retainPendingAfter(e)) {
         try {sessionStorage.removeItem(`mars-pending:${requestActor}`);} catch {}
         setPending(null);
         if (e.status === 409 && selectedRef.current) {
-          try {const fresh = await requestJSON(`/api/rooms/${selectedRef.current}`); receive(fresh.room);} catch {}
+          try {const fresh = await requestJSON(`/api/rooms/${selectedRef.current}`); if (actorRef.current?.id === requestActor) receive(fresh.room);} catch (refreshError) {if (actorRef.current?.id === requestActor) report(refreshError); return;}
         }
       }
       report(reason);
@@ -275,12 +310,13 @@ export default function App() {
   };
 
   if (!authReady) return <div className="loading"><span className="planet" /><h1>Opening Mars Private Table</h1><p>Connecting to your saved games…</p></div>;
-  if (!actor) return <main className="sign-in"><div className="planet" /><p className="eyebrow">Mars Private Table</p><h1>A shared world.<br />Your own strategy.</h1><p>Terraform Mars with up to six friends, or take on a solo mission. Sign in to find your private tables and saved turns.</p><a className="primary button-link" href={`/signin-with-chatgpt?return_to=${encodeURIComponent('/' + location.hash)}`} target="_top">Sign in with ChatGPT</a></main>;
-  const disabled = busy || !!pending;
+  if (!actor) return <main className="sign-in"><div className="planet" /><p className="eyebrow">Mars Private Table</p><h1>A shared world.<br />Your own strategy.</h1><p>Terraform Mars with up to six players, or take on a solo mission. Sign in to find your private tables and saved turns.</p><a className="primary button-link" href={`/signin-with-chatgpt?return_to=${encodeURIComponent('/' + location.hash)}`} target="_top">Sign in with ChatGPT</a></main>;
+  const disabled = busy || !!pending || cooldownSeconds > 0;
   return <div className="app-shell"><a className="skip-link" href="#main-content" onClick={event => {event.preventDefault(); document.getElementById('main-content')?.focus();}}>Skip to game</a><header className="site-header"><button className="brand" disabled={busy} onClick={() => go(null)}><span className="planet small" aria-hidden="true" /><span>Mars<span className="brand-subtitle">Private Table</span></span></button><div className="header-right"><span className="sync-state" role="status">{syncState}</span><span className="account" title={actor.email}>{actor.email}</span><a href="/signout-with-chatgpt?return_to=/" target="_top">Sign out</a></div></header>
     <div className="content" id="main-content" tabIndex={-1}>
       {error && <div role="alert" className="error-banner"><span>{error}</span><button onClick={() => setError('')}>Dismiss</button></div>}
-      {pending && !busy && <div role="status" className="notice retry"><div><strong>Confirming your last request</strong><p>The connection may have ended after it was saved. Retry the same request to find out safely.</p></div><button className="primary" onClick={() => void transact(pending)}>Retry last request</button></div>}
+      {cooldownSeconds > 0 && <div role="status" className="notice"><strong>Please wait {cooldownSeconds} second{cooldownSeconds === 1 ? '' : 's'}</strong><p>Table updates are temporarily limited. Your saved game is safe.{pending ? ' Your exact request is kept for retry.' : ' Updates will resume automatically.'}</p></div>}
+      {pending && !busy && <div role="status" className="notice retry"><div><strong>Confirming your last request</strong><p>The connection may have ended after it was saved. Retry the same request to find out safely.</p></div><button className="primary" disabled={cooldownSeconds > 0} onClick={() => void transact(pending)}>{cooldownSeconds > 0 ? `Retry in ${cooldownSeconds}s` : 'Retry last request'}</button></div>}
       {catalogWarning && <p className="notice">Card reference text could not be loaded. Reload before making choices that need the full card description.</p>}
       {!selectedId && <><div className="page-heading"><div><p className="eyebrow">Mission control</p><h1>Your tables</h1><p className="muted">Gather your crew. Pick up where you left off.</p></div>{!createOpen && <button className="primary" disabled={disabled} onClick={() => setCreateOpen(true)}>Create a table</button>}</div>
         {createOpen ? <CreateTable busy={disabled} email={actor.email} cancel={() => setCreateOpen(false)} create={(data: any) => void transact({endpoint: '/api/rooms', body: {commandId: uid(), ...data}})} /> : <div className="room-grid">{rooms.map(saved => <button className="room-card" key={saved.id} disabled={busy} onClick={() => go(saved.id)}><span className="eyebrow">{saved.playerCount === 1 ? 'Solo mission' : `${saved.playerCount} player table`}</span><h2>{saved.title}</h2><p>{saved.status === 'lobby' ? `${saved.joinedCount} of ${saved.playerCount} joined` : saved.status}</p><span className="muted">{saved.isHost ? 'You are hosting' : saved.joined ? 'Your seat is saved' : 'You are invited'}</span></button>)}{!rooms.length && <div className="empty-table"><span className="orbit-icon" aria-hidden="true">◌</span><h2>Your first expedition starts here</h2><p>Create a six-person table or a solo mission. Invited tables appear here when the host adds your sign-in email.</p></div>}</div>}

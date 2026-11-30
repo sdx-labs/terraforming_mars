@@ -8,13 +8,14 @@ The sixth seat is an extended-table variant; the printed base game supports two 
 
 Working documents: [current context](context.md), [execution checklist](plan.md), [project rules](agents.md), and [implementation evidence](docs/IMPLEMENTATION_EVIDENCE.md).
 
-Run `npm ci`, then `npm test` for the 94 application checks, including long engine journeys and actual Worker/D1 integration. Run `npm run test:rules` for the 969 selected inherited card checks; nine reviewed prompt assertions are updated during bundling for corrected resource-removal choices. `npm run test:rules:all-contexts` also runs the documented, currently failing Turmoil-only test. Builds use Node 24 or later.
+Run `npm ci`, then `npm test` for the 106 application checks, including long engine journeys and actual Worker/D1 integration. Run `npm run test:rules` for the 969 selected inherited card checks; nine reviewed prompt assertions are updated during bundling for corrected resource-removal choices. `npm run test:rules:all-contexts` also runs the documented, currently failing Turmoil-only test. Builds use Node 24 or later.
 
 - [Development and implementation plan](docs/DEVELOPMENT_PLAN.md) — agreed scope, milestones, estimates, risks, and release criteria.
 - [Architecture](docs/ARCHITECTURE.md) — Sites hosting, authentication, rules engine, persistence, and multiplayer protocol.
 - [Implementation backlog](docs/implementation-backlog.csv) — ordered work packages, dependencies, owners, and acceptance evidence.
 - [Validation plan](docs/VALIDATION.md) — rules, privacy, reliability, device, and release tests.
 - [Card/rules review](docs/CARD_RULES_REVIEW.md) — independent references, corrections, exact inherited assertion updates, and remaining review limits.
+- [Catalog reconciliation](docs/CARD_CATALOG_RECONCILIATION.md) — all 268 names/sets and 250 project/Prelude numbers corroborated, with edition and source-independence limits.
 - [Long-game evidence](docs/LONG_GAME_EVIDENCE.md) — 727-decision six-player replay, actual Worker timings, and draft-growth protection.
 - [Operations and recovery](docs/OPERATIONS.md) — persistence/version behavior and the hosted restore drill still required.
 - [Card coverage register](docs/card-coverage.csv) — 268 in-scope definitions, source links, upstream IDs, and local test status. Independent rules and printed-ID review remain pending.

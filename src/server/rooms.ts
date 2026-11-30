@@ -23,7 +23,7 @@ type Room = {
 };
 
 export class ApiError extends Error {
-  constructor(public status: number, public code: string, message: string) {super(message);}
+  constructor(public status: number, public code: string, message: string, public retryAfterSeconds?: number) {super(message);}
 }
 function fail(status: number, code: string, message: string): never {throw new ApiError(status, code, message);}
 const commandIdPattern = /^[a-zA-Z0-9_-]{16,80}$/;
@@ -83,6 +83,10 @@ function encode(room: Room) {
 function ensureEngine(room: Room) {
   if (room.manifest && (room.manifest.engineVersion !== ENGINE_VERSION || room.manifest.adapterVersion !== ADAPTER_VERSION)) fail(503, 'saved_version_unavailable', 'This saved table needs its original rules adapter. Its saved decisions have been preserved.');
 }
+async function replayBudget(store: RoomStore, actor: Actor) {
+  const retryAfterSeconds = await store.consumeReplayBudget(actor.id);
+  if (retryAfterSeconds) throw new ApiError(429, 'replay_rate_limited', `Too many table requests. Wait ${retryAfterSeconds} seconds, then retry the same request. Your saved game is unchanged.`, retryAfterSeconds);
+}
 function summary(row: StoredRoom, room: Room, actor: Actor) {
   const seat = member(room, actor);
   return {
@@ -114,6 +118,7 @@ export async function readRoom(store: RoomStore, actor: Actor, id: string, known
   member(room, actor);
   ensureEngine(room);
   if (knownRevision === String(row.revision)) return null;
+  if (room.manifest) await replayBudget(store, actor);
   return view(row, room, actor);
 }
 
@@ -145,6 +150,7 @@ export async function createRoom(store: RoomStore, actor: Actor, raw: unknown, r
     const row = (await store.get(id))!;
     const existing = decode(row);
     if (existing.hostId !== actor.id || existing.creationHash !== room.creationHash) fail(409, 'command_id_reused', 'This command ID was already used.');
+    if (existing.manifest) await replayBudget(store, actor);
     return {duplicate: true, room: await view(row, existing, actor)};
   }
   return {duplicate: false, room: await view({id, revision: 0, document: encoded.document, updated_at: room.createdAt}, room, actor)};
@@ -159,6 +165,7 @@ export async function commandRoom(store: RoomStore, actor: Actor, id: string, ra
   const seat = member(room, actor);
   const hash = await fingerprint(input);
   ensureEngine(room);
+  if (room.manifest) await replayBudget(store, actor);
   const previous = room.receipts.find(r => r.actor === actor.id && r.id === input.commandId);
   if (previous) {
     if (previous.hash !== hash) fail(409, 'command_id_reused', 'The same command ID cannot be used for a different decision.');
@@ -238,6 +245,7 @@ export async function commandRoom(store: RoomStore, actor: Actor, id: string, ra
       if (room.hostId !== actor.id) fail(403, 'host_only', 'Only the host can start this table.');
       if (room.manifest) fail(409, 'already_started', 'This table has already started.');
       if (room.seats.some(s => s.userId === null)) fail(409, 'waiting_for_players', 'All invited players must join before the game starts.');
+      await replayBudget(store, actor);
       room.manifest = createManifest(room.seats, room.settings, id);
       game = await replayGame(room.manifest, []);
       break;

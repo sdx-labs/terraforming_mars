@@ -12,7 +12,8 @@ const runtime = new Miniflare({modules: true, scriptPath: path.resolve('dist/ser
   compatibilityDate: '2026-01-01', cf: false, host, port,
   d1Databases: {DB: 'mars-local-preview'}, d1Persist: path.resolve('.wrangler/preview-d1')});
 const db = await runtime.getD1Database('DB');
-const exists = await db.prepare("SELECT name FROM sqlite_master WHERE type = 'table' AND name = 'rooms'").first();
-if (!exists) await db.exec((await readFile('db/schema.sql', 'utf8')).replaceAll('\n', ' '));
+// Local preview initialization only; production schema changes use hosted
+// migrations. Preserve existing rooms when adding another development table.
+await db.exec((await readFile('db/schema.sql', 'utf8')).replaceAll('CREATE TABLE ', 'CREATE TABLE IF NOT EXISTS ').replaceAll('\n', ' '));
 console.log(`Worker preview ready at ${await runtime.ready}`);
 for (const signal of ['SIGINT', 'SIGTERM']) process.on(signal, async () => {await runtime.dispose(); process.exit(0);});

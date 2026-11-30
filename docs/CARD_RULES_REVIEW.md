@@ -74,7 +74,7 @@ node scripts/build-rules-tests.mjs --raw
 
 ## Remaining review limits
 
-- Printed IDs and the complete text of every card still need an edition-specific, independent card-by-card check. The catalog does not claim that this has happened.
+- Printed IDs and the complete text of every card still need an edition-specific, independent card-by-card check. The later [metadata reconciliation](CARD_CATALOG_RECONCILIATION.md) corroborates all 268 names and 250 project/Prelude numbers against a separate physical-card index, but its printing is unspecified. Cost/tag consistency checks use sources whose data independence is not established. These results do not close the review gate.
 - The later Prelude fizzle rule still needs direct primary-source confirmation; the current behavior is supported by the pinned engine and the accessible secondary quotation.
 - These changes do not validate a six-player balance variant. Six seats are an implementation capacity decision separate from the published player-count rules.
 - Expansion-specific interactions beyond the enabled base, Corporate Era, and Prelude set are not within this release's rules claim.
