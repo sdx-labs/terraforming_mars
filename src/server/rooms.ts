@@ -17,6 +17,7 @@ type Room = {
   receipts: Receipt[];
   paused: boolean;
   archived: boolean;
+  finished?: boolean;
 };
 
 export class ApiError extends Error {
@@ -77,7 +78,7 @@ function summary(row: StoredRoom, room: Room, actor: Actor) {
   return {
     id: row.id, title: room.title, revision: row.revision, updatedAt: row.updated_at,
     isHost: room.hostId === actor.id, joined: seat.userId === actor.id,
-    status: room.archived ? 'archived' : room.paused ? 'paused' : room.manifest ? 'playing' : 'lobby',
+    status: room.archived ? 'archived' : room.finished ? 'finished' : room.paused ? 'paused' : room.manifest ? 'playing' : 'lobby',
     playerCount: room.seats.length, joinedCount: room.seats.filter(s => s.userId !== null).length,
   };
 }
@@ -150,6 +151,13 @@ export async function commandRoom(store: RoomStore, actor: Actor, id: string, ra
     return {duplicate: true, acceptedRevision: previous.revision, room: await view(row, room, actor)};
   }
   if (input.expectedRevision !== row.revision) fail(409, 'stale_revision', 'The table changed. Refresh it before submitting your decision.');
+  if (input.type === 'rematch') {
+    if (room.hostId !== actor.id) fail(403, 'host_only', 'Only the host can create a rematch.');
+    if (!room.manifest || (await replayGame(room.manifest, room.journal)).phase !== 'end') fail(409, 'game_in_progress', 'Finish this game before creating a rematch.');
+    // Creation is idempotent in the new row; the finished table is never rewritten.
+    return createRoom(store, actor, {commandId: input.commandId, title: room.title,
+      name: seat.name, settings: room.settings, invites: room.seats.filter(s => s.id !== seat.id).map(s => ({name: s.name, email: s.email}))});
+  }
   if (room.archived) fail(409, 'archived', 'This table is archived.');
   let game: Awaited<ReturnType<typeof replayGame>> | undefined;
   switch (input.type) {
@@ -157,7 +165,45 @@ export async function commandRoom(store: RoomStore, actor: Actor, id: string, ra
       if (room.manifest) fail(409, 'already_started', 'This table has already started.');
       if (seat.userId !== null) fail(409, 'already_joined', 'You have already joined this table.');
       seat.userId = actor.id;
+      if (input.name !== undefined) seat.name = text(input.name, 'Your name', 40);
       break;
+    case 'profile':
+      if (room.manifest) fail(409, 'already_started', 'Names and colors are locked after starting.');
+      if (seat.userId !== actor.id) fail(409, 'not_joined', 'Join the table before editing your seat.');
+      seat.name = text(input.name, 'Your name', 40);
+      if (input.color !== undefined) {
+        if (!SEAT_COLORS.includes(input.color) || room.seats.some(s => s.id !== seat.id && s.color === input.color)) fail(400, 'color_unavailable', 'Choose an unused player color.');
+        seat.color = input.color;
+      }
+      break;
+    case 'settings':
+      if (room.hostId !== actor.id) fail(403, 'host_only', 'Only the host can change the rules.');
+      if (room.manifest) fail(409, 'already_started', 'Rules are locked after starting.');
+      room.settings = settingsFrom(input.settings);
+      try {createManifest(room.seats, room.settings, id);} catch (error) {fail(400, 'invalid_settings', (error as Error).message);}
+      break;
+    case 'invites': {
+      if (room.hostId !== actor.id) fail(403, 'host_only', 'Only the host can change invitations.');
+      if (room.manifest) fail(409, 'already_started', 'Seats are locked after starting.');
+      if (!Array.isArray(input.invites) || input.invites.length > 5) fail(400, 'invalid_seats', 'Invite up to five friends.');
+      const requested = input.invites.map((raw: unknown) => {
+        const item = object(raw);
+        return {name: text(item.name, 'Player name', 40), email: normalizedEmail(item.email)};
+      });
+      if (new Set([seat.email, ...requested.map(p => p.email)]).size !== requested.length + 1) fail(400, 'duplicate_email', 'Each seat needs a different email address.');
+      if (room.seats.some(s => s.id !== seat.id && s.userId !== null && !requested.some(p => p.email === s.email))) fail(409, 'occupied_seat', 'A joined player cannot be removed or reassigned.');
+      const retained = room.seats.filter(s => s.id === seat.id || requested.some(p => p.email === s.email));
+      const colors = new Set(retained.map(s => s.color));
+      room.seats = [seat, ...requested.map(p => {
+        const existing = retained.find(s => s.email === p.email);
+        if (existing) return {...existing, name: existing.userId === null ? p.name : existing.name};
+        const color = SEAT_COLORS.find(c => !colors.has(c))!;
+        colors.add(color);
+        return {...p, id: `p-${crypto.randomUUID()}`, userId: null, color, beginner: false};
+      })];
+      try {createManifest(room.seats, room.settings, id);} catch (error) {fail(400, 'invalid_settings', (error as Error).message);}
+      break;
+    }
     case 'start':
       if (room.hostId !== actor.id) fail(403, 'host_only', 'Only the host can start this table.');
       if (room.manifest) fail(409, 'already_started', 'This table has already started.');
@@ -175,6 +221,7 @@ export async function commandRoom(store: RoomStore, actor: Actor, id: string, ra
         fail(422, 'illegal_decision', 'That decision is not legal. Check the choices and payment, then try again.');
       }
       room.journal.push(command);
+      room.finished = game.phase === 'end';
       break;
     }
     case 'pause':

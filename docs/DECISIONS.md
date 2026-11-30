@@ -29,3 +29,7 @@ Upstream generates a random display name separately from its game RNG. Omit that
 ## Preserve the scope of test evidence
 
 Automated six-account tests use synthetic trusted-header identities. Complete engine simulations and replay comparisons are strong adapter evidence but are not human or hosted browser validation. Keep the exact Turmoil-only inherited-test exclusion visible and retain an all-contexts command that reproduces it. See `IMPLEMENTATION_EVIDENCE.md`.
+
+## Keep UI progress independent of unavailable hosting tooling
+
+The current React interface is bundled into the tested Worker as hashed JS/CSS, using the supplied Worker starter's documented minimum artifact shape. This makes the application HTTP surface testable without inventing hosted D1 metadata or replacing the planned Sites integration. Keep publication pending until the supported hosting/migration workflow is available. Local preview, when available, must be launched and owned by `sites-preview`; its relay failure is an environment limitation, not grounds to change working application code or bypass networking controls.

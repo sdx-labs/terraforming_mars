@@ -8,6 +8,7 @@
     "node": ">=24"
   },
   "scripts": {
+    "dev": "node scripts/dev.mjs",
     "build:engine": "node scripts/build-engine.mjs",
     "test": "npm run build:engine && npm run build && node --test tests/*.test.mjs",
     "test:rules": "node scripts/build-rules-tests.mjs && mocha --reporter dot --grep '^RegolithEaters Can act with reds, 3MC$' --invert dist/rules-tests.mjs",
@@ -15,7 +16,9 @@
     "build": "node scripts/build.mjs"
   },
   "dependencies": {
-    "mnemonist": "0.40.8"
+    "mnemonist": "0.40.8",
+    "react": "19.3.1",
+    "react-dom": "19.3.1"
   },
   "devDependencies": {
     "@types/node": "26.6.11",

@@ -79,6 +79,8 @@ export function projectGame(game: Game, seatId: string, revision: number) {
     production: {megacredits: p.megacreditProduction, steel: p.steelProduction, titanium: p.titaniumProduction, plants: p.plantProduction, energy: p.energyProduction, heat: p.heatProduction},
     terraformRating: p.terraformRating, tableau: p.tableau, tags: p.tags,
     actionsTakenThisRound: p.actionsTakenThisRound,
+    actionsThisGeneration: p.actionsThisGeneration,
+    steelValue: p.steelValue, titaniumValue: p.titaniumValue, cardCost: p.cardCost,
     score: game.phase === 'end' || p.color === player.color ? p.victoryPointsBreakdown : undefined,
   }));
   return {
@@ -98,6 +100,8 @@ export function projectGame(game: Game, seatId: string, revision: number) {
     offers: {corporations: model.dealtCorporationCards, preludes: model.dealtPreludeCards, projects: model.dealtProjectCards},
     draftedCards: model.draftedCards,
     pendingPreludes: model.preludeCardsInHand,
+    history: game.gameLog.filter(log => log.playerId === undefined || log.playerId === player.id)
+      .map(log => ({message: log.message, data: log.data, type: log.type})),
     decision: model.waitingFor ? {...model.waitingFor, optional: player.getWaitingFor()?.optional ?? false} : null,
   };
 }

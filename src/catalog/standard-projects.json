@@ -1,0 +1,9 @@
+{
+  "Aquifer": "Pay the displayed cost to place an ocean on an eligible ocean space.",
+  "City": "Pay the displayed cost to place a city and raise M€ production by 1.",
+  "Power Plant:SP": "Pay the displayed cost to raise energy production by 1.",
+  "Greenery": "Pay the displayed cost to place a greenery and resolve its oxygen increase.",
+  "Asteroid:SP": "Pay the displayed cost to warm Mars by 1 temperature step.",
+  "Sell Patents": "Discard chosen project cards from your hand and receive 1 M€ per card.",
+  "Buffer Gas": "In the solo TR challenge, pay the displayed cost to gain 1 TR."
+}

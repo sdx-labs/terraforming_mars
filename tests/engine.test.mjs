@@ -113,3 +113,18 @@ test('unsupported seat counts and impossible deal configurations fail before set
   assert.throws(() => createManifest(manifest.seats, {...manifest.settings, corporateEra: false, prelude: false}, 'g-test'), /distinct corporation/);
   assert.throws(() => createManifest([...manifest.seats.slice(0, 5), manifest.seats[0]], manifest.settings, 'g-test'), /unique/);
 });
+
+test('history includes public and own messages while removing other private messages and timestamps', async () => {
+  const game = await replayGame(fixture(), []);
+  for (const player of game.players) game.log('private marker ${0}', b => b.string(`secret-${player.id}`), {reservedFor: player});
+  game.log('A public marker');
+  for (const player of game.players) {
+    const history = projectGame(game, player.id, 1).history;
+    const encoded = JSON.stringify(history);
+    assert.ok(encoded.includes(`secret-${player.id}`));
+    assert.ok(encoded.includes('A public marker'));
+    for (const other of game.players.filter(p => p.id !== player.id)) assert.ok(!encoded.includes(`secret-${other.id}`));
+    assert.ok(!encoded.includes('timestamp'));
+    assert.ok(!encoded.includes('playerId'));
+  }
+});

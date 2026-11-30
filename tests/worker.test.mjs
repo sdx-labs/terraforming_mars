@@ -4,7 +4,7 @@ import {readFile, mkdtemp, rm} from 'node:fs/promises';
 import {tmpdir} from 'node:os';
 import path from 'node:path';
 import {Miniflare} from 'miniflare';
-import {minimalResponse} from './helpers.mjs';
+import {minimalResponse, findChoice, titleText} from './helpers.mjs';
 
 const base = 'https://mars.example';
 const actors = Array.from({length: 6}, (_, i) => ({id: `account-${i}`, email: `player${i}@example.com`}));
@@ -21,6 +21,7 @@ async function harness(t, persist = false) {
   t.after(async () => {await worker.dispose(); await rm(dir, {recursive: true, force: true});});
   return {
     db,
+    fetch: (...args) => worker.dispatchFetch(...args),
     async restart() {await worker.dispose(); worker = new Miniflare(options);},
     async request(actor, endpoint, body, extraHeaders = {}) {
       const headers = {...(actor ? {'oai-authenticated-user-id': actor.id, 'oai-authenticated-user-email': actor.email} : {}), ...extraHeaders};
@@ -160,4 +161,80 @@ test('Worker + D1: membership, host controls, prompt ownership, and request boun
   assert.equal((await h.request(actors[0], path, decision(pause.data.room))).data.error.code, 'paused');
   const resume = await h.request(actors[0], path, {commandId: uuid(), expectedRevision: pause.data.room.revision, type: 'pause', paused: false});
   assert.equal((await h.request(actors[0], path, decision(resume.data.room))).status, 200);
+});
+
+test('lobby changes preserve occupied seats and become immutable once the host starts', async t => {
+  const h = await harness(t);
+  let room = await sixPlayerRoom(h, {start: false});
+  const path = `/api/rooms/${room.id}`;
+  const send = async (actor, type, fields) => h.request(actor, path, {commandId: uuid(), expectedRevision: room.revision, type, ...fields});
+  const renamed = await send(actors[5], 'profile', {name: 'Sixth explorer'});
+  assert.equal(renamed.status, 200);
+  room = renamed.data.room;
+  assert.equal(room.seats[5].name, 'Sixth explorer');
+  assert.equal((await send(actors[5], 'profile', {name: 'Sixth explorer', color: room.seats[0].color})).status, 400);
+  const settings = await send(actors[0], 'settings', {settings: {prelude: true, corporateEra: true, drafting: true, soloTR: false}});
+  assert.equal(settings.status, 200);
+  room = settings.data.room;
+  assert.equal(room.settings.drafting, true);
+  assert.equal((await send(actors[0], 'invites', {invites: actors.slice(1,5).map(p => ({name: p.id, email: p.email}))})).data.error.code, 'occupied_seat');
+  const started = await send(actors[0], 'start', {});
+  room = started.data.room;
+  assert.equal((await send(actors[0], 'settings', {settings: {}})).status, 409);
+  assert.equal((await send(actors[5], 'profile', {name: 'New name'})).status, 409);
+  assert.equal((await send(actors[0], 'rematch', {})).data.error.code, 'game_in_progress');
+});
+
+test('finished solo tables can archive and rematch idempotently without rewriting the old game', async t => {
+  const h = await harness(t);
+  const created = await h.request(actors[0], '/api/rooms', {commandId: uuid(), title: 'Solo expedition', name: 'Explorer', invites: [], settings: {prelude: false, corporateEra: true, drafting: false, soloTR: false}});
+  let room = created.data.room;
+  const path = `/api/rooms/${room.id}`;
+  room = (await h.request(actors[0], path, {commandId: uuid(), expectedRevision: room.revision, type: 'start'})).data.room;
+  for (let n = 0; n < 100 && room.table.game.phase !== 'end'; n++) {
+    const prompt = room.table.decision;
+    const pass = findChoice(prompt, p => p.type === 'option' && titleText(p.title) === 'Pass for this generation');
+    const result = await h.request(actors[0], path, decision(room, pass ?? minimalResponse(prompt)));
+    assert.equal(result.status, 200, JSON.stringify(result.data));
+    room = result.data.room;
+  }
+  assert.equal(room.status, 'finished');
+  assert.equal(room.table.game.soloWin, false);
+  room = (await h.request(actors[0], path, {commandId: uuid(), expectedRevision: room.revision, type: 'archive'})).data.room;
+  assert.equal(room.status, 'archived');
+  const before = await h.db.prepare('SELECT document, revision FROM rooms WHERE id = ?').bind(room.id).first();
+  const command = {commandId: uuid(), expectedRevision: room.revision, type: 'rematch'};
+  const fresh = await h.request(actors[0], path, command);
+  assert.equal(fresh.status, 200);
+  assert.notEqual(fresh.data.room.id, room.id);
+  assert.equal(fresh.data.room.status, 'lobby');
+  assert.equal(fresh.data.room.table, null);
+  const retry = await h.request(actors[0], path, command);
+  assert.equal(retry.data.duplicate, true);
+  assert.equal(retry.data.room.id, fresh.data.room.id);
+  const after = await h.db.prepare('SELECT document, revision FROM rooms WHERE id = ?').bind(room.id).first();
+  assert.deepEqual(after, before);
+});
+
+test('the same Worker serves the UI assets and an authenticated immutable card catalog', async t => {
+  const h = await harness(t);
+  const response = await h.fetch(base + '/');
+  assert.equal(response.status, 200);
+  const html = await response.text();
+  assert.ok(html.includes('<div id="root"></div>'));
+  assert.equal(response.headers.get('cache-control'), 'no-store');
+  assert.ok(response.headers.get('content-security-policy').includes("script-src 'self'"));
+  const scripts = [...html.matchAll(/(?:src|href)="(\/assets\/[^"]+)"/g)].map(match => match[1]);
+  assert.equal(scripts.length, 2);
+  for (const path of scripts) {
+    const asset = await h.fetch(base + path);
+    assert.equal(asset.status, 200);
+    assert.ok(asset.headers.get('cache-control').includes('immutable'));
+    assert.ok((await asset.text()).length > 100);
+  }
+  assert.equal((await h.fetch(base + '/missing-file.js')).status, 404);
+  assert.equal((await h.request(null, '/api/catalog')).status, 401);
+  const catalog = (await h.request(actors[0], '/api/catalog')).data;
+  assert.equal(catalog.cards.length, 268);
+  assert.equal(new Set(catalog.cards.map(c => c.name)).size, 268);
 });

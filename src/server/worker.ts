@@ -1,5 +1,6 @@
 import {ApiError, commandRoom, createRoom, listRooms, normalizedEmail, readRoom, type Actor} from './rooms';
 import {RoomStore, type DatabaseBinding} from './store';
+import {publicCatalog, siteResponse} from './site';
 
 type Env = {DB: DatabaseBinding};
 const securityHeaders = {
@@ -39,9 +40,10 @@ export default {
   async fetch(request: Request, env: Env): Promise<Response> {
     try {
       const url = new URL(request.url);
-      if (!url.pathname.startsWith('/api/')) return new Response('Terraforming Mars table interface is under construction.', {status: 503, headers: securityHeaders});
+      if (!url.pathname.startsWith('/api/')) return siteResponse(request);
       const actor = identity(request);
       if (request.method === 'GET' && url.pathname === '/api/me') return json(actor);
+      if (request.method === 'GET' && url.pathname === '/api/catalog') return json(publicCatalog());
       if (!env.DB) throw new ApiError(503, 'storage_unavailable', 'The table database is not available.');
       const store = new RoomStore(env.DB);
       if (request.method === 'GET' && url.pathname === '/api/rooms') return json({rooms: await listRooms(store, actor)});

@@ -18,8 +18,8 @@ The detailed plan is [docs/DEVELOPMENT_PLAN.md](docs/DEVELOPMENT_PLAN.md). This 
 
 - [x] Create identity-bound rooms, invitations, and six distinct seats (Worker/D1 tests; hosted identity verification pending).
 - [x] Implement public and per-seat view models without hidden-data leaks (setup and request-boundary tests; broader history audit pending).
-- [ ] Build a board, hand, prompt UI, and all six player summaries.
-- [ ] Implement legal command submission and synchronized revision updates.
+- [x] Build a board, hand, prompt UI, and all six player summaries (bundle and real-model render checks pass; browser QA pending).
+- [x] Implement legal command submission and synchronized revision updates (service/client logic tests pass; browser journeys pending).
 - [ ] Persist and resume each player's pending decisions across devices.
 - [ ] Verify six independently authenticated players and an unauthorized visitor.
 

@@ -2,7 +2,7 @@
 
 A persistent online table for Sean and friends, delivered through ChatGPT Sites. The first release covers the original game with Corporate Era and Prelude, private games for 2–6 players, and official solo play.
 
-**Current stage:** Six-player engine and persistent service implemented and tested. The playable interface and hosted integration are next. A private, unpublished Site is registered; no playable Site has been deployed.
+**Current stage:** Six-player engine, persistent service, and React interface implemented with automated checks. Browser QA and hosted integration remain pending. A private, unpublished Site is registered; no playable Site has been deployed.
 
 The sixth seat is an extended-table variant; the printed base game supports two to five people. The first multiplayer implementation supports all six seats from the beginning.
 
@@ -18,6 +18,6 @@ Run `npm ci`, then `npm test` for engine journeys and actual Worker/D1 integrati
 - [Upstream candidate](docs/upstream-baseline.json) — exact revision considered for reuse.
 - [Original approved build plan](docs/reference/ORIGINAL_BUILD_PLAN.md) — historical source, preserved from the earlier project chat. Its open questions are resolved in the development plan.
 
-Continue M0's Sites integration check and M1's six-player interface. Keep the selected game rules and source revision fixed for each saved game.
+Continue M0's Sites integration check and M1's browser validation. Keep the selected game rules and source revision fixed for each saved game.
 
 Project repository: [sdx-labs/terraforming_mars](https://github.com/sdx-labs/terraforming_mars).

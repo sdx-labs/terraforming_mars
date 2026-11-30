@@ -1,0 +1,42 @@
+export type Message = string | {message?: string; data?: Array<{type?: number; value: string}>};
+export function messageText(value: Message | undefined, players: Array<{color: string; name: string}> = []): string {
+  if (typeof value === 'string') return value;
+  if (!value) return '';
+  return (value.message ?? '').replace(/\$\{(\d+)\}/g, (_, index) => {
+    const item = value.data?.[Number(index)];
+    return players.find(p => p.color === item?.value)?.name ?? item?.value ?? '';
+  }).replace(/:r:mc:/g, ' M€').replace(/:r:(\w+):/g, ' $1').replace(/:cr:(\w+):/g, ' $1');
+}
+
+export function newerRoom(current: any, incoming: any, selectedId: string | null) {
+  if (!incoming || incoming.id !== selectedId) return current;
+  if (current?.id === incoming.id && incoming.revision < current.revision) return current;
+  return incoming;
+}
+
+export function roomIdFromHash(hash: string) {
+  return /^#\/table\/(g-[a-zA-Z0-9_-]{16,80})$/.exec(hash)?.[1] ?? null;
+}
+
+export class RequestError extends Error {
+  status: number;
+  code: string;
+  constructor(message: string, status = 0, code = 'connection') {super(message); this.status = status; this.code = code;}
+}
+
+export function catalogueLookup(data: any) {
+  return Object.fromEntries([...(data.cards ?? []), ...(data.standardProjects ?? [])].map((card: any) => [card.name, {...card, startingMegaCredits: card.startingMoney ?? card.startingMegaCredits}]));
+}
+
+export async function requestJSON(endpoint: string, body?: unknown, signal?: AbortSignal) {
+  let response: Response;
+  try {
+    response = await fetch(endpoint, {method: body === undefined ? 'GET' : 'POST', credentials: 'same-origin', cache: 'no-store',
+      signal, headers: body === undefined ? {} : {'content-type': 'application/json'}, ...(body === undefined ? {} : {body: JSON.stringify(body)})});
+  } catch {throw new RequestError('Connection interrupted. Your last saved turn is safe.');}
+  if (response.status === 204) return null;
+  let data: any;
+  try {data = await response.json();} catch {throw new RequestError('The server response could not be read. Retry to check whether your decision was saved.');}
+  if (!response.ok) throw new RequestError(data.error?.message ?? 'The request could not be completed.', response.status, data.error?.code);
+  return data;
+}

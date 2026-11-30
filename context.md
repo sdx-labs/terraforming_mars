@@ -16,7 +16,9 @@ Sean's latest instruction: **the first multiplayer implementation must support s
 - Recovery authority is a strong-random initial manifest plus ordered accepted typed inputs. Replaying reconstructs in-flight callbacks, including Great Aquifer's second ocean. Upstream raw snapshots discard deferred actions; do not substitute them for the journal.
 - `src/server/` binds seats to Sites-provided user IDs after invitation-email matching. Six seats join independently. The host starts the table; decisions, pause/resume, and completed-game archive use revision checks and receipts.
 - One D1 row holds the complete room recovery record. A single conditional SQL update commits state, membership, receipts, and revision together. No runtime schema creation. `db/schema.sql` currently supplies tests only and needs a supported hosted migration package.
-- No playable frontend yet. The root Worker route intentionally returns an under-construction response. Do not publish this as the completed game.
+- `src/client/` now implements the React table: six-seat lobby and solo creation, original SVG Tharsis board, private card choices/hand, all 13 supported prompt types, payments/targets, public players, history, scoring, pause/archive/rematch, polling, and actor-bound lost-response retry. Browser QA remains unverified.
+- The same Worker now serves hashed embedded JS/CSS, HTML, and an authenticated immutable catalog containing 268 original functional summaries plus seven standard projects. Public source metadata is stripped. `scripts/build.mjs` copies the hosting manifest to `dist/.openai/hosting.json`; hosted D1 configuration is still unresolved.
+- Backend lobby commands support profile, settings, and invitation edits before start, with occupied-seat protection. UI exposes profile changes; settings/invitation edit controls remain to be added.
 
 ## Sites state
 
@@ -24,23 +26,25 @@ Sean's latest instruction: **the first multiplayer implementation must support s
 - Expected origin (not live): `https://mars-private-table.deep-boar-8280.chatgpt.site`.
 - `get_site` confirmed owner-only custom access and `external_visitor_invites_enabled: true`. No invitations sent; no sharing changes.
 - Source credentials were kept in tool-session memory only. Refresh them with the existing Site ID when needed. Preserve the GitHub remote and use a separate Sites deployment checkout.
-- Documented Sites setup/build/source helpers were not found. Attempts to read executable Vinext template files through cloud skill resources also failed; README/capability resources are accessible. `sites-preview` exists, but no preview has been started. Follow the supported Sites workflow; this limitation does not block independent engine/service work.
+- Documented Sites setup/build/source helpers were not found. Attempts to read executable Vinext template files through cloud skill resources also failed; README/capability resources are accessible. The actual managed `sites-preview` launch failed with `relay could not open browser port 4173: timed out waiting for relay readiness`; status then reported stopped. No browser was opened. Do not replace preview infrastructure or retry without evidence of recovery. `scripts/dev.mjs` runs the built Worker with local D1 when launched by the preview daemon, with no mock identity injection. See `docs/HOSTING_SETUP.md` for the supported-format evidence and remaining gaps.
 
 ## Verification and limits
 
 Commands: `npm test` (builds both artifacts before tests), `npm run test:rules`, and `npm run test:rules:all-contexts`.
 
-Application suite: 18 checks comprising six engine adapter tests, six game journeys, and six actual Worker/D1 integration tests. Tests cover six-seat privacy, dealing, turns, pending decisions, full-game/drafting replay, solo loss deadlines, request boundaries, concurrent saves, retries, and disk-backed Worker restart. The six-player Prelude simulation ends after 120 accepted decisions over four generations; drafting uses 174. Replays observed around 25–50 ms locally; these are simple strategies, not a hosted or long-game performance claim.
+Application checks: 56 checks passed in the full `npm test` run; two additional real-model React render checks then passed separately. Build passed after the final UI changes. These cover six-seat privacy and turns, pending-choice recovery, complete game/drafting replay, Worker/D1 concurrency and restart, all 2–6-player seat counts, independently calculated scoring and award ties, solo win/loss boundaries, card catalog completeness, prompt/payment validation, client revision guards, real starting-card rendering, and accessible board target markup. The six-player simulation uses 120 decisions (174 with drafting); these simple fixtures do not establish long-game or hosted limits.
+
+The root Worker no longer returns a placeholder. HTTP tests verify the HTML, hashed JS/CSS, security headers, and authenticated catalog. Full browser interaction, actual hosted sign-in, and six human sessions are still unverified.
 
 Inherited cards: all 268 registered test files are bundled; 969 checks passed and one failed in the first all-contexts run. The exact `RegolithEaters Can act with reds, 3MC` case enables unsupported Turmoil and overwrites a pending prompt in its helper. `test:rules` excludes that case; `test:rules:all-contexts` preserves it and currently fails. Do not claim every inherited context passes. No upstream source/test was edited.
 
-The 268-entry register records imported engine status, inherited test status, and upstream metadata IDs. Independent rule/printed-ID verification and original readable card presentation remain pending. See `docs/IMPLEMENTATION_EVIDENCE.md` for evidence and limitations.
+The 268-entry register records imported engine status, inherited test status, and upstream metadata IDs. Original functional summaries are authored for all 268 definitions, checked against pinned behavior and metadata. Independent rulebook/printed-ID verification remains pending. See `docs/IMPLEMENTATION_EVIDENCE.md` for evidence and limitations.
 
 ## Next working steps
 
 1. Resolve supported Sites/Vinext setup and D1 migration packaging without disturbing the verified engine/service boundary. The custom Worker bundle is an integration harness, not a decision to discard the planned Sites frontend integration.
-2. Build the six-seat lobby and complete game UI: SVG board, six public player summaries, private hand/offers, nested prompts, payments/targets, polling, and deliberate conflict recovery. Preserve optional draft repicks so people can wait for others.
-3. Add public-safe history, membership/settings changes before start, rematch, original readable card presentation, and solo/results screens.
+2. Browser-test the implemented UI once the managed preview relay recovers. Verify complete nested choices, stale-tab conflicts, identity switching, phone/tablet layouts, and six authenticated seats; do not treat server-rendered markup tests as browser QA.
+3. Expose the existing pre-start settings/invitation editing commands in the lobby; finish beginner-corporation preset handling, comprehensive per-card/printed-ID review, and long-game replay/load checks. History, rematch, solo/results, and original card summaries are now implemented.
 4. Validate all supported prompt/card families, independent scoring and solo-win fixtures, realistic longer games, and all seat counts through six.
 5. Complete browser/device/accessibility checks, hosted identity/D1 checks, private publication, and an actual invited-friend join/resume flow before completing the goal.
 

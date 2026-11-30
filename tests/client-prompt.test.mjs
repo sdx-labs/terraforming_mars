@@ -1,0 +1,70 @@
+import test from 'node:test';
+import assert from 'node:assert/strict';
+import {initialResponse, responseErrors, emptyPayment, paymentFields, paymentTotal, messageText, PAYMENT_KEYS} from '../src/client/prompt-logic.ts';
+
+const table = {color: 'purple', players: [{color: 'purple', name: 'Sixth player', resources: {megacredits: 30, steel: 5, titanium: 5, heat: 10}, steelValue: 3, titaniumValue: 4}]};
+const catalog = {Building: {tags: ['building']}, Space: {tags: ['space']}, Plant: {tags: ['plant']}, Generic: {tags: []}};
+const prompt = {type: 'projectCard', cards: [{name: 'Building', calculatedCost: 9}, {name: 'Space', calculatedCost: 8}, {name: 'Plant', calculatedCost: 6}, {name: 'Generic', calculatedCost: 5}], microbes: 3, paymentOptions: {heat: true}};
+
+test('project payments include the exact complete key set and actual material values', () => {
+  const initial = initialResponse(prompt, table, catalog);
+  assert.deepEqual(Object.keys(initial.payment).sort(), [...PAYMENT_KEYS].sort());
+  const steel = {type: 'projectCard', card: 'Building', payment: {...emptyPayment(), steel: 3}};
+  assert.equal(paymentTotal(prompt, steel, table, catalog), 9);
+  assert.deepEqual(responseErrors(prompt, steel, table, catalog), []);
+  const titanium = {type: 'projectCard', card: 'Space', payment: {...emptyPayment(), titanium: 2}};
+  assert.equal(paymentTotal(prompt, titanium, table, catalog), 8);
+  assert.deepEqual(responseErrors(prompt, titanium, table, catalog), []);
+});
+
+test('project tags, corporation heat, card microbes, and reserves bound payment choices', () => {
+  const wrongMetal = {type: 'projectCard', card: 'Generic', payment: {...emptyPayment(), steel: 3}};
+  assert.ok(responseErrors(prompt, wrongMetal, table, catalog).some(e => e.includes('cannot pay')));
+  const microbe = {type: 'projectCard', card: 'Plant', payment: {...emptyPayment(), microbes: 3}};
+  assert.deepEqual(responseErrors(prompt, microbe, table, catalog), []);
+  const heat = {type: 'projectCard', card: 'Generic', payment: {...emptyPayment(), heat: 5}};
+  assert.deepEqual(responseErrors(prompt, heat, table, catalog), []);
+  const reservePrompt = {...prompt, cards: [{name: 'Building', calculatedCost: 9, reserveUnits: {steel: 3}}]};
+  assert.equal(paymentFields(reservePrompt, reservePrompt.cards[0], table, catalog).find(f => f.key === 'steel').available, 2);
+  assert.ok(responseErrors(reservePrompt, {type: 'projectCard', card: 'Building', payment: {...emptyPayment(), steel: 3}}, table, catalog).length > 0);
+});
+
+test('standard projects do not inherit regular-card metal payment tags', () => {
+  const standard = {...prompt, cards: [{name: 'Building', calculatedCost: 9, standardProjectCanPayWith: {}}]};
+  assert.ok(!paymentFields(standard, standard.cards[0], table, catalog).some(f => f.key === 'steel'));
+  const allowed = {...standard.cards[0], standardProjectCanPayWith: {steel: true}};
+  assert.ok(paymentFields(standard, allowed, table, catalog).some(f => f.key === 'steel'));
+});
+
+test('initial cards and nested options require explicit valid choices and check corporation funds', () => {
+  const cards = (names, min, max) => ({type: 'card', min, max, cards: names.map(name => ({name}))});
+  const setup = {type: 'initialCards', options: [cards(['Corp'], 1, 1), cards(['A', 'B', 'C'], 2, 2), cards(['Project1', 'Project2'], 0, 2)]};
+  const initial = initialResponse(setup);
+  assert.ok(responseErrors(setup, initial).length > 0);
+  const selected = {type: 'initialCards', responses: [{type: 'card', cards: ['Corp']}, {type: 'card', cards: ['A', 'B']}, {type: 'card', cards: ['Project1', 'Project2']}]};
+  assert.ok(responseErrors(setup, selected, table, {Corp: {startingMegaCredits: 5}}).some(e => e.includes('cannot afford')));
+  assert.deepEqual(responseErrors(setup, selected, table, {Corp: {startingMegaCredits: 6}}), []);
+  const or = {type: 'or', options: [setup, {type: 'option'}]};
+  assert.deepEqual(responseErrors(or, {type: 'or', index: 1, response: {type: 'option'}}), []);
+});
+
+test('disabled cards and invalid numeric, space, player and resource choices are rejected', () => {
+  assert.ok(responseErrors({type: 'card', min: 1, max: 1, cards: [{name: 'A', isDisabled: true}]}, {type: 'card', cards: ['A']}).length);
+  assert.ok(responseErrors({type: 'amount', min: 0, max: 3}, {type: 'amount', amount: 1.5}).length);
+  assert.ok(responseErrors({type: 'space', spaces: ['04']}, {type: 'space', spaceId: '03'}).length);
+  assert.ok(responseErrors({type: 'player', players: ['purple']}, {type: 'player', player: 'red'}).length);
+  assert.ok(responseErrors({type: 'resource', include: ['heat']}, {type: 'resource', resource: 'steel'}).length);
+});
+
+test('production loss allows negative money production only down to minus five', () => {
+  const p = {type: 'productionToLose', payProduction: {cost: 2, units: {megacredits: -3, steel: 0, titanium: 0, plants: 0, energy: 0, heat: 0}}};
+  const response = initialResponse(p);
+  response.units.megacredits = 2;
+  assert.deepEqual(responseErrors(p, response), []);
+  assert.ok(responseErrors({...p, payProduction: {...p.payProduction, units: {...p.payProduction.units, megacredits: -4}}}, response).length);
+});
+
+test('structured messages substitute player names without rendering markup', () => {
+  assert.equal(messageText({message: 'Pass the rest to ${0}', data: [{type: 2, value: 'purple'}]}, table), 'Pass the rest to Sixth player');
+  assert.equal(messageText('<script>literal</script>'), '<script>literal</script>');
+});
