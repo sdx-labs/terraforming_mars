@@ -67,4 +67,4 @@ A bounded comparison against the pinned official Sites auth addon found no concr
 4. Complete phone/tablet, nested payment/placement, identity switching, concurrent-tab, and accessibility checks. Fix observed issues before calling the interface accepted.
 5. Measure hosted replay limits and execute the isolated recovery drill in `OPERATIONS.md`. Keep independent card/edition reconciliation open within its documented limits.
 
-The friend-email question and a request for an owner solo create/start/decision/reload check are pending. The deployment did not fabricate test identities or create production game records. Keep the overall implementation goal active while these acceptance steps remain outstanding.
+The friend-email question and a request for an owner solo create/start/decision/reload check are pending. The deployment did not fabricate test identities or create production game records. After three continuations without further acceptance progress, automatic work is paused as blocked pending that test, recovered browser access, or relevant user input. The goal is not complete; the deployed Site remains online and private.
