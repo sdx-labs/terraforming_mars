@@ -2,6 +2,8 @@
 
 The detailed plan is [docs/DEVELOPMENT_PLAN.md](docs/DEVELOPMENT_PLAN.md). This checklist tracks execution and supersedes its original two-/five-player milestone limits with Sean's **six-player first implementation** requirement.
 
+**Release status:** Blocked on restoration of the supported Sites source/build integration and authoritative D1 migration packaging. The local implementation is committed and 113 application checks pass; the Site is unpublished. Browser, hosted identity/storage, device, capacity, restore, and invited-friend acceptance remain open. See [resumption steps](docs/HOSTING_SETUP.md).
+
 ## M0 Prove engine and hosting
 
 - [x] Recover and expand the approved project plan.
