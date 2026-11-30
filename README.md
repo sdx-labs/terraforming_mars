@@ -2,7 +2,7 @@
 
 A persistent online table for Sean and friends, delivered through ChatGPT Sites. The first release covers the original game with Corporate Era and Prelude, private games for 2–6 players, and official solo play.
 
-**Current stage:** [Private Site version 1 is live](https://mars-private-table.deep-boar-8280.chatgpt.site). Native production evidence confirms a started solo Prelude game with at least one accepted game decision saved in D1 at revision 12, authenticated saved-table retrieval, and subsequent successful commands. The build includes six-player tables and solo play; the latest application run passed 121 checks. Access remains owner-only. Visual reload recovery, device checks, and six-person acceptance remain open. See [release evidence and next checks](docs/RELEASE.md).
+**Current stage:** [Private Site version 1 is live](https://mars-private-table.deep-boar-8280.chatgpt.site), and the initial hosted create/action/resume flow is verified. A started solo Prelude game has at least one accepted decision saved in D1 at revision 12; reopening its table link fetched the saved game afresh and synchronized the client at that revision. The build includes six-player tables and solo play; the latest application run passed 121 checks. Access remains owner-only. Visual choice comparison, device checks, and six-person acceptance remain open. See [release evidence and next checks](docs/RELEASE.md).
 
 The sixth seat is an extended-table variant; the printed base game supports two to five people. The first multiplayer implementation supports all six seats from the beginning.
 

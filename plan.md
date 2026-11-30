@@ -2,7 +2,7 @@
 
 The detailed plan is [docs/DEVELOPMENT_PLAN.md](docs/DEVELOPMENT_PLAN.md). This checklist tracks execution and supersedes its original two-/five-player milestone limits with Sean's **six-player first implementation** requirement.
 
-**Release status:** [Owner-private version 1 is live](https://mars-private-table.deep-boar-8280.chatgpt.site) from commit `91bb462`. Native production evidence now confirms a started solo Prelude game with at least one accepted game decision persisted at revision 12, authenticated saved-table retrieval, and subsequent successful commands. The latest application run passed 121 checks. The user resumed the goal, and this meaningful progress supersedes the earlier pause. Visual reload continuity after a decision, fresh sign-in, device, capacity, restore, and six-person acceptance remain open. The exact Site-host network grant is already approved; its failed application still limits direct Cloud browser inspection, while native verification remains available. Friend recipients are needed only for friend access. See [release evidence and precise limits](docs/RELEASE.md).
+**Release status:** [Owner-private version 1 is live](https://mars-private-table.deep-boar-8280.chatgpt.site) from commit `91bb462`. The initial hosted create/action/resume goal is complete: a started solo Prelude game has an accepted-input journal at revision 12, and reopening its table link produced a fresh authenticated saved-game read followed by client polls at revision 12. The latest application run passed 121 checks. Visual choice comparison, fresh sign-in, device, capacity, restore, and six-person acceptance remain open. The exact Site-host network grant is already approved but still unapplied; the authorized Codex panel and native production tools completed resume verification without changing Cloud policy. Friend recipients are needed only for friend access. See [release evidence and precise limits](docs/RELEASE.md).
 
 ## M0 Prove engine and hosting
 
@@ -67,6 +67,7 @@ The detailed plan is [docs/DEVELOPMENT_PLAN.md](docs/DEVELOPMENT_PLAN.md). This 
 - [x] Package and deploy through Sites with the agreed private audience (version 1; source provenance and live D1 tables verified).
 - [x] Verify hosted authenticated initial page/API loading and database-backed table-list reads through native production logs.
 - [x] Confirm a real started solo Prelude table with at least one accepted game decision persisted in hosted D1, authenticated saved-table retrieval, and successful subsequent commands (native evidence; revision 12).
+- [x] Reopen the existing saved table through its supported link and verify a fresh authenticated GET after the saved gameplay, followed by client polls at the exact persisted revision 12.
 - [ ] After a hosted decision, visually verify a reload restores the same seat, revision, and pending choice; a matching-revision 204 poll is insufficient.
 - [ ] Verify an invited friend can use the deployed site and resume their seat.
 - [x] Record released version, evidence, remaining issues, and next work in `context.md` and `docs/RELEASE.md`.

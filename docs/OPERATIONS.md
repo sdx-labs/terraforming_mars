@@ -1,6 +1,6 @@
 # Persistence, upgrades, and recovery
 
-Current status: owner-private Site version 1 is live with D1 binding `DB`, `rooms`, and `replay_budgets`. Native production evidence confirms a started solo Prelude game with at least one accepted game decision saved at revision 12, authenticated saved-table retrieval, and successful subsequent commands. Local persistence/migration/restart checks pass. Visual reload recovery, hosted cold-start recovery, backup/export commands, retention, and restoration/rollback behavior remain unverified; see `RELEASE.md`. Do not promise recoverability from a production backup until the drill below passes.
+Current status: owner-private Site version 1 is live with D1 binding `DB`, `rooms`, and `replay_budgets`. Native production evidence confirms accepted gameplay saved at revision 12 and, afterward, a fresh saved-game read through the table link followed by client polls at the same revision. The initial create/action/resume flow is verified. Local persistence/migration/restart checks pass. Visual choice comparison, hosted cold-start recovery, backup/export commands, retention, and restoration/rollback behavior remain unverified; see `RELEASE.md`. Do not promise recoverability from a production backup until the drill below passes.
 
 ## Recovery record
 
