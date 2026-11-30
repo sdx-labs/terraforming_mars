@@ -2,6 +2,9 @@ import React, {useEffect, useRef, useState} from 'react';
 import Board from './Board';
 import Prompt from './Prompt';
 import WaitingDecision from './WaitingDecision';
+import TableManagement from './TableManagement';
+import {useWorkspaceLayout, WorkspaceControls, WorkspaceDividers, WorkspacePanel} from './Workspace';
+import {PANEL_IDS} from './table-layout';
 import Card, {TagList} from './Card';
 import {useReference} from './reference-context';
 import {initialResponse, LABELS, UNIT_KEYS, messageText} from './prompt-logic';
@@ -56,12 +59,13 @@ function Results({room,command,disabled}:any) {
     {solo&&<p>{room.settings.soloTR?'Reach 63 TR':'Complete oxygen, temperature and all nine oceans'} by generation {table.game.lastSoloGeneration}. Final greenery contributes to score, not a late objective win.</p>}
     <div className="table-scroll"><table><thead><tr>{['Player','Total','TR','Cards','Greenery','Cities','Milestones','Awards','M€'].map(h=><th key={h}>{h}</th>)}</tr></thead><tbody>{players.map((p:any)=><tr key={p.color}><th>{p.name}</th>{[p.score.total,p.score.terraformRating,p.score.victoryPoints,p.score.greenery,p.score.city,p.score.milestones,p.score.awards,p.resources.megacredits].map((n,i)=><td key={i}>{n}</td>)}</tr>)}</tbody></table></div>
     {!solo&&<p>Equal VP totals are separated by remaining M€. A tie after that is shared.</p>}
-    {room.isHost&&<div className="result-actions"><button type="button" className="primary" disabled={disabled} onClick={()=>command('rematch')}>New game with these players</button>{room.status!=='archived'&&<button type="button" disabled={disabled} onClick={()=>command('archive')}>Archive game</button>}</div>}
+    {room.isHost&&<div className="result-actions"><button type="button" className="primary" disabled={disabled} onClick={()=>command('rematch')}>New game with these players</button></div>}
   </section>;
 }
 
-export default function GameTable({room,catalog,disabled,blocked='',command,acceptedCount}:any) {
+export default function GameTable({room,catalog,disabled,managementDisabled=disabled,blocked='',command,acceptedCount}:any) {
   const table=room.table,prompt=table.decision,help=useReference();
+  const workspace=useWorkspaceLayout();
   const own=table.players.find((p:any)=>p.color===table.color);
   const epoch=`${room.id}:${table.seatId}:${table.game.phase}:${table.decisionSequence??acceptedCount}`;
   const signature=JSON.stringify(prompt);
@@ -83,18 +87,14 @@ export default function GameTable({room,catalog,disabled,blocked='',command,acce
   const errors=draftErrors(prompt,value,table,catalog);
   const selecting=prompt&&value?currentChoice(prompt,value):null;
   const setup=prompt?.type==='initialCards';
-  const paused=room.status==='paused';
-  const actionBlocked=paused?'Table paused':blocked||(disabled?'Please wait':'');
+  const canArrange=!setup&&table.game.phase!=='end';
+  const archived=room.status==='archived';
+  const paused=room.status==='paused'||archived;
+  const actionBlocked=archived?'Game archived':paused?'Table paused':blocked||(disabled?'Please wait':'');
   const hand=table.hand.filter((c:any)=>`${c.name} ${catalog[c.name]?.tags?.join(' ')}`.toLowerCase().includes(handQuery.toLowerCase()));
   const publicPlayer=table.players.find((p:any)=>p.color===inspectPlayer)??own;
   const showBoard=(path:number[])=>{setSpacePath(path);setView('board');setMobileView('board');};
-  return <div className={`table-surface mobile-${mobileView} ${setup?'is-setup':''} ${table.game.phase==='end'?'is-finished':''}`}>
-    <header className="table-heading"><h1>{room.title}</h1><div className="table-tools"><span>{table.players.length===6?'6-player variant':table.players.length===1?'Solo':`${table.players.length} players`} · {room.settings.prelude?'Prelude':'Base'}</span><button type="button" onClick={help.browse}>Rules & cards</button>{room.isHost&&table.game.phase!=='end'&&<button type="button" disabled={disabled} onClick={()=>command('pause',{paused:!paused})}>{paused?'Resume table':'Pause table'}</button>}</div></header>
-    <Tracks table={table} soloTR={room.settings.soloTR}/>
-    <section className="own-ledger" aria-label="Your economy"><button type="button" className="tr-value" onClick={()=>help.topic('tr')}><strong>{own.terraformRating}</strong> TR</button><ResourceStrip player={own}/></section>
-    <nav className="mobile-table-nav" aria-label="Game workspace">{[['action','Decision'],['board','Mars'],['hand',`Hand (${table.hand.length})`],['players','Players']].map(([key,label])=><button type="button" key={key} aria-pressed={mobileView===key} onClick={()=>setMobileView(key)}>{label}</button>)}</nav>
-    <PlayerRail table={table} onInspect={color=>{setInspectPlayer(color);setView('players');setMobileView('board');}}/>
-    <main className="board-workspace" id="mars-workspace">
+  const panels={players:(<PlayerRail table={table} onInspect={color=>{setInspectPlayer(color);setView('players');setMobileView('board');}}/>),board:(<main className="board-workspace" id="mars-workspace">
       <nav className="table-view-nav" aria-label="Table information">{[['board','Mars'],['players','Public tableaux'],['objectives','Objectives'],['history','Activity']].map(([id,label])=><button type="button" key={id} aria-pressed={view===id} className={view===id?'selected':''} onClick={()=>setView(id)}>{label}</button>)}</nav>
       {table.game.phase==='end'?<Results room={room} command={command} disabled={disabled}/>:<>
         {view==='board'&&<Board spaces={table.game.spaces} players={table.players} allowed={disabled||paused?[]:placement?.prompt.spaces??[]} selected={placement?.value.spaceId} onSelect={placement&&!disabled&&!paused?spaceId=>update(setSpace(value,placement.path,spaceId)):undefined}/>}
@@ -102,9 +102,8 @@ export default function GameTable({room,catalog,disabled,blocked='',command,acce
         {view==='objectives'&&<section className="table-detail"><Objectives table={table}/></section>}
         {view==='history'&&<section className="table-detail"><h2>Table activity</h2>{table.history.length?<ol className="history">{[...table.history].reverse().map((e:any,i:number)=><li key={i}>{historyText(e,table.players)}</li>)}</ol>:<p>Activity will appear after the first choices.</p>}</section>}
       </>}
-    </main>
-    <aside className="action-region" aria-label="Your decision">
-      {paused&&<p className="notice" role="status">Table paused by the host. Saved choices are preserved.</p>}
+    </main>),action:(<aside className="action-region" aria-label="Your decision">
+      {paused&&<p className="notice" role="status">{archived?'This game is archived. Its progress is saved; the host can restore it from Manage game.':'Table paused by the host. Saved choices are preserved.'}</p>}
       {!prompt?<WaitingDecision table={table}/>:<>
         <div className="decision-title"><span className="private-label">Your private choice</span><h2 ref={heading} tabIndex={-1}>{prompt.type==='initialCards'?'Choose your starting cards':messageText(prompt.title,table)||'Choose an action'}</h2></div>
         <form className="decision-form" onSubmit={event=>{event.preventDefault();if(!errors.length&&!disabled&&!paused)command('decision',{response:value,promptId:table.promptId});}}>
@@ -118,10 +117,18 @@ export default function GameTable({room,catalog,disabled,blocked='',command,acce
           </div>
         </form>
       </>}
-    </aside>
-    <section className="hand-dock" aria-label="Your private hand"><header><h2>Your hand <span>{table.hand.length}</span></h2><span className="private-label">Private</span><label><span className="visually-hidden">Filter your hand</span><input type="search" placeholder="Find a card or tag" value={handQuery} onChange={e=>setHandQuery(e.target.value)}/></label></header>
-      <div className="hand-cards">{hand.map((card:any)=>{const picked=selectProject(prompt,value,card.name,table,catalog);return <Card key={card.name} card={card} catalog={catalog} compact selected={selecting?.value.card===card.name} disabled={disabled||paused} select={picked?()=>{update(picked);setMobileView('action');}:undefined}/>;})}{!hand.length&&<p className="muted">{table.hand.length?'No cards match this filter.':'No project cards in hand yet.'}</p>}</div>
-    </section>
-    <div className="mobile-choice-bar"><span>{paused?'Table paused':prompt?placement?.value.spaceId?`Space selected · review to confirm`:messageText(prompt.title,table)||'Your decision is ready':'Waiting for the table'}</span><button type="button" onClick={()=>setMobileView('action')}>Review choice</button></div>
+    </aside>),hand:(<section className="hand-dock" aria-label="Your private hand"><header><h2>Your hand <span>{table.hand.length}</span></h2><span className="private-label">Private</span><label><span className="visually-hidden">Filter your hand</span><input type="search" placeholder="Find a card or tag" value={handQuery} onChange={e=>setHandQuery(e.target.value)}/></label></header>
+      <div className="hand-cards">{hand.map((card:any)=>{const picked=selectProject(prompt,value,card.name,table,catalog);return <Card key={card.name} card={card} catalog={catalog} compact={!canArrange||workspace.slot('hand')==='hand'} selected={selecting?.value.card===card.name} disabled={disabled||paused} select={picked?()=>{update(picked);setMobileView('action');}:undefined}/>;})}{!hand.length&&<p className="muted">{table.hand.length?'No cards match this filter.':'No project cards in hand yet.'}</p>}</div>
+    </section>)};
+  return <div ref={workspace.ref} style={canArrange?workspace.style:undefined} className={`table-surface ${canArrange?'custom-layout':''} mobile-${mobileView} ${setup?'is-setup':''} ${table.game.phase==='end'?'is-finished':''}`}>
+    <header className="table-heading"><h1>{room.title}</h1><div className="table-tools"><span>{table.players.length===6?'6-player variant':table.players.length===1?'Solo':`${table.players.length} players`} · {room.settings.prelude?'Prelude':'Base'}</span><button type="button" onClick={help.browse}>Rules & cards</button>{canArrange&&<WorkspaceControls workspace={workspace}/>}<TableManagement room={room} disabled={managementDisabled} command={command}/></div></header>
+    <Tracks table={table} soloTR={room.settings.soloTR}/>
+    <section className="own-ledger" aria-label="Your economy"><button type="button" className="tr-value" onClick={()=>help.topic('tr')}><strong>{own.terraformRating}</strong> TR</button><ResourceStrip player={own}/></section>
+    <nav className="mobile-table-nav" aria-label="Game workspace">{[['action','Decision'],['board','Mars'],['hand',`Hand (${table.hand.length})`],['players','Players']].map(([key,label])=><button type="button" key={key} aria-pressed={mobileView===key} onClick={()=>setMobileView(key)}>{label}</button>)}</nav>
+    {(canArrange?workspace.layout.order:PANEL_IDS).map(id=><WorkspacePanel key={id} id={id} workspace={workspace} editable={canArrange}>{panels[id]}</WorkspacePanel>)}
+    {canArrange&&<WorkspaceDividers workspace={workspace}/>}
+    <span className="visually-hidden" role="status">{workspace.notice}</span>
+
+    <div className="mobile-choice-bar"><span>{archived?'Game archived':paused?'Table paused':prompt?placement?.value.spaceId?`Space selected · review to confirm`:messageText(prompt.title,table)||'Your decision is ready':'Waiting for the table'}</span><button type="button" onClick={()=>setMobileView('action')}>Review choice</button></div>
   </div>;
 }

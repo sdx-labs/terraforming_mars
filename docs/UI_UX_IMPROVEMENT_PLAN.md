@@ -8,6 +8,10 @@ This plan applies to the existing [private Site](https://mars-private-table.deep
 
 The baseline audit below describes version 1 before the redesign. It is based on that implementation’s source and existing verification records. No new visual browser or human usability test was performed for this plan. Geometry, interaction patterns, and copy can be identified from code; judgments about rendered balance and ease of use must be checked with the planned prototype and playtests.
 
+## Added user requirements
+
+Sean requested two additions during implementation: games must be archivable or deletable before completion, and the hand, players, map and decision panels must be resizable and movable. The next increment implements host-only archive/restore/delete controls at any phase, separate active/archive lists, and desktop dividers plus drag-to-swap panel positions. Keyboard position menus and resize controls provide equivalent actions; layout preferences contain no private game data. Deletion requires a typed table name and the revision reviewed by the host. These requirements extend UX-20 and add UX-28; visual/human acceptance remains separate from local checks.
+
 ## Current issues and intended changes
 
 | Evidence in the current implementation | Player impact | Planned improvement |

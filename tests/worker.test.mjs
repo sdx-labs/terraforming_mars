@@ -149,6 +149,112 @@ test('Worker + D1: persisted decisions and private seat survive a Worker restart
   assert.equal((await h.request(outsider, `/api/rooms/${room.id}`)).status, 403);
 });
 
+test('hosts can archive and restore unfinished lobbies and active games without changing progress', async t => {
+  const h = await harness(t);
+  let room = await sixPlayerRoom(h, {start: false});
+  const path = `/api/rooms/${room.id}`;
+  const send = (actor, type) => h.request(actor, path, {commandId: uuid(), expectedRevision: room.revision, type});
+  assert.equal((await send(actors[1], 'archive')).status, 403);
+  room = (await send(actors[0], 'archive')).data.room;
+  assert.equal(room.status, 'archived');
+  assert.equal(room.table, null);
+  assert.equal((await send(actors[0], 'start')).data.error.code, 'archived');
+  assert.deepEqual((await h.request(actors[0], '/api/rooms')).data.rooms, []);
+  assert.equal((await h.request(actors[1], '/api/rooms?archived=true')).data.rooms[0].id, room.id);
+  assert.equal((await send(actors[1], 'restore')).status, 403);
+  room = (await send(actors[0], 'restore')).data.room;
+  assert.equal(room.status, 'lobby');
+  room = (await send(actors[0], 'start')).data.room;
+  room = (await h.request(actors[0], path, decision(room))).data.room;
+  const before = JSON.parse((await h.db.prepare('SELECT document FROM rooms WHERE id = ?').bind(room.id).first()).document);
+  const beforeOther = (await h.request(actors[1], path)).data.room;
+  const archive = {commandId: uuid(), expectedRevision: room.revision, type: 'archive'};
+  room = (await h.request(actors[0], path, archive)).data.room;
+  assert.equal(room.status, 'archived');
+  assert.equal((await h.request(actors[0], path, archive)).data.duplicate, true);
+  const blocked = (await h.request(actors[1], path)).data.room;
+  assert.equal((await h.request(actors[1], path, decision(blocked))).data.error.code, 'archived');
+  room = (await send(actors[0], 'restore')).data.room;
+  assert.equal(room.status, 'playing');
+  const restored = JSON.parse((await h.db.prepare('SELECT document FROM rooms WHERE id = ?').bind(room.id).first()).document);
+  for (const key of ['manifest', 'journal', 'seats', 'settings', 'paused']) assert.deepEqual(restored[key], before[key]);
+  const restoredOther = (await h.request(actors[1], path)).data.room;
+  for (const key of ['decision', 'offers', 'hand', 'decisionSequence']) assert.deepEqual(restoredOther.table[key], beforeOther.table[key]);
+  assert.equal((await h.request(actors[0], '/api/rooms')).data.rooms[0].id, room.id);
+  assert.deepEqual((await h.request(actors[0], '/api/rooms?archived=true')).data.rooms, []);
+  room=(await h.request(actors[0],path,{commandId:uuid(),expectedRevision:room.revision,type:'pause',paused:true})).data.room;
+  room=(await send(actors[0],'archive')).data.room;
+  room=(await send(actors[0],'restore')).data.room;
+  assert.equal(room.status,'paused','Restoring must retain the prior pause state');
+});
+
+test('deletion requires host identity, exact title and current revision; its retry survives restart', async t => {
+  const h = await harness(t, true);
+  let room = await sixPlayerRoom(h);
+  const path = `/api/rooms/${room.id}`;
+  const command = {commandId: uuid(), expectedRevision: room.revision, type: 'delete', confirmTitle: room.title};
+  assert.equal((await h.request(actors[1], path, command)).status, 403);
+  assert.equal((await h.request(outsider, path, command)).status, 403);
+  assert.equal((await h.request(actors[0], path, {...command, confirmTitle: ''})).data.error.code, 'delete_confirmation');
+  const pause = {commandId: uuid(), expectedRevision: room.revision, type: 'pause', paused: true};
+  room = (await h.request(actors[0], path, pause)).data.room;
+  assert.equal((await h.request(actors[0], path, command)).data.error.code, 'stale_revision');
+  assert.equal((await h.request(actors[0], path, {...command, commandId: pause.commandId, expectedRevision: room.revision})).data.error.code, 'command_id_reused');
+  command.expectedRevision = room.revision;
+  const results = await Promise.all([h.request(actors[0], path, command), h.request(actors[0], path, command)]);
+  assert.ok(results.every(result => result.status === 200 && result.data.deleted));
+  assert.equal(results.filter(result => result.data.duplicate === false).length, 1);
+  const row = await h.db.prepare('SELECT document, audience, revision FROM rooms WHERE id = ?').bind(room.id).first();
+  const record = JSON.parse(row.document);
+  assert.equal(record.version, 2, 'Older servers must reject the deletion receipt before reading it as a game');
+  assert.deepEqual(Object.keys(record).sort(), ['deleted', 'deletion', 'version']);
+  assert.deepEqual(Object.keys(record.deletion), ['hash']);
+  assert.match(record.deletion.hash, /^[a-f0-9]{64}$/);
+  assert.equal(row.audience, '[]');
+  assert.equal(row.revision, room.revision + 1);
+  for (const actor of actors) {
+    assert.equal((await h.request(actor, path)).status, 404);
+    assert.equal((await h.request(actor, `${path}?revision=${row.revision}`)).status, 404);
+    assert.deepEqual((await h.request(actor, '/api/rooms')).data.rooms, []);
+    assert.deepEqual((await h.request(actor, '/api/rooms?archived=true')).data.rooms, []);
+  }
+  await h.restart();
+  assert.deepEqual((await h.request(actors[0], path, command)).data, {deleted: true, roomId: room.id, duplicate: true, acceptedRevision: row.revision});
+  assert.equal((await h.request(actors[1], path, command)).status, 404);
+  assert.equal((await h.request(actors[0], path, {...command, confirmTitle: 'Different'})).status, 404);
+  assert.equal((await h.request(actors[0], path, {...command, type: 'restore'})).status, 404);
+});
+
+test('deletion covers unfinished and archived games and old create requests cannot recreate them', async t => {
+  const h = await harness(t);
+  for (const state of ['lobby', 'playing', 'archived']) {
+    const create = {commandId: uuid(), title: `Unfinished ${state}`, name: 'Explorer', invites: [], settings: {prelude: true, corporateEra: true}};
+    let room = (await h.request(actors[0], '/api/rooms', create)).data.room;
+    const path = `/api/rooms/${room.id}`;
+    if(state!=='lobby')room=(await h.request(actors[0],path,{commandId:uuid(),expectedRevision:room.revision,type:'start'})).data.room;
+    if(state==='archived')room=(await h.request(actors[0],path,{commandId:uuid(),expectedRevision:room.revision,type:'archive'})).data.room;
+    const deleted=await h.request(actors[0],path,{commandId:uuid(),expectedRevision:room.revision,type:'delete',confirmTitle:room.title});
+    assert.equal(deleted.status,200,state);assert.equal(deleted.data.deleted,true);
+    assert.equal((await h.request(actors[0],'/api/rooms',create)).status,404);
+    assert.equal((await h.request(actors[0],path)).status,404);
+  }
+});
+
+test('a concurrent decision and deletion cannot both commit or resurrect game data', async t => {
+  const h = await harness(t);
+  const room = await sixPlayerRoom(h);
+  const path = `/api/rooms/${room.id}`;
+  const remove = {commandId:uuid(),expectedRevision:room.revision,type:'delete',confirmTitle:room.title};
+  const results=await Promise.all([h.request(actors[0],path,decision(room)),h.request(actors[0],path,remove)]);
+  assert.equal(results.filter(result=>result.status===200).length,1);
+  assert.ok(results.some(result=>[404,409].includes(result.status)));
+  const row=await h.db.prepare('SELECT document,revision FROM rooms WHERE id = ?').bind(room.id).first();
+  assert.equal(row.revision,room.revision+1);
+  const saved=JSON.parse(row.document);
+  if(results[1].status===200){assert.equal(saved.deleted,true);assert.equal(saved.journal,undefined);}
+  else{assert.equal(saved.journal.length,1);assert.equal(saved.deleted,undefined);}
+});
+
 test('Worker + D1: membership, host controls, prompt ownership, and request boundaries are enforced', async t => {
   const h = await harness(t);
   const room = await sixPlayerRoom(h);
@@ -244,6 +350,12 @@ test('rematch retries survive archiving the old table and preserve the original 
   assert.equal(origin.sourceRoomId, room.id);
   assert.match(origin.commandHash, /^[0-9a-f]{64}$/);
   assert.ok(!JSON.stringify(recovered.data.room).includes('rematchOrigin'));
+  const reusedDelete=await h.request(actors[0],path,{...command,expectedRevision:room.revision,type:'delete',confirmTitle:room.title});
+  assert.equal(reusedDelete.data.error.code,'command_id_reused');
+  const removed=await h.request(actors[0],path,{commandId:uuid(),expectedRevision:room.revision,type:'delete',confirmTitle:room.title});
+  assert.equal(removed.status,200);assert.equal(removed.data.deleted,true);
+  assert.equal((await h.request(actors[0],path)).status,404);
+  assert.equal((await h.request(actors[0],`/api/rooms/${fresh.data.room.id}`)).status,200,'Deleting the original must leave its rematch alone');
 });
 
 test('the same Worker serves the UI assets and an authenticated immutable card catalog', async t => {

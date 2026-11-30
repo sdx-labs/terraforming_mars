@@ -1,4 +1,4 @@
-import test, {after} from 'node:test';
+import test, {after, beforeEach} from 'node:test';
 import assert from 'node:assert/strict';
 import {readFile} from 'node:fs/promises';
 import {build} from 'esbuild';
@@ -7,9 +7,10 @@ import React, {act} from 'react';
 import {replayGame, projectGame} from '../dist/engine.mjs';
 import {fixture} from './helpers.mjs';
 import {catalogueLookup} from '../src/client/state.ts';
+import {LAYOUT_KEY, PANEL_IDS} from '../src/client/table-layout.ts';
 
 const dom=new JSDOM('<!doctype html><html><body></body></html>',{url:'https://mars.example/',pretendToBeVisual:true});
-for(const key of ['window','document','HTMLElement','HTMLInputElement','HTMLSelectElement','Element','Node','Event','MouseEvent','KeyboardEvent','navigator','sessionStorage','location','history']) Object.defineProperty(globalThis,key,{configurable:true,value:dom.window[key],writable:true});
+for(const key of ['window','document','HTMLElement','HTMLInputElement','HTMLSelectElement','Element','Node','Event','MouseEvent','KeyboardEvent','navigator','sessionStorage','localStorage','location','history']) Object.defineProperty(globalThis,key,{configurable:true,value:dom.window[key],writable:true});
 globalThis.IS_REACT_ACT_ENVIRONMENT=true;
 const {createRoot}=await import('react-dom/client');
 await build({entryPoints:['src/client/GameTable.tsx','src/client/Reference.tsx','src/client/App.tsx'],outdir:'dist/test-interaction',bundle:true,splitting:true,format:'esm',platform:'node',packages:'external',jsx:'automatic',loader:{'.css':'empty'}});
@@ -39,6 +40,7 @@ function button(container,text){return [...container.querySelectorAll('button')]
 function gameElement(current,command=()=>{},extra={}){return React.createElement(Reference,{catalog,notes:rawCatalog.rulesNotes},React.createElement(GameTable,{room:current,catalog,command,disabled:false,acceptedCount:0,...extra}));}
 const spaces=original.game.spaces.filter(s=>s.spaceType==='ocean').slice(0,3).map(s=>s.id);
 after(()=>dom.window.close());
+beforeEach(()=>localStorage.clear());
 
 test('one main map supplies both nested placement choices without submitting until confirmation',async t=>{
  const prompt={type:'and',title:'Place two oceans',options:[{type:'space',title:'First ocean',spaces},{type:'space',title:'Second ocean',spaces}]};
@@ -129,11 +131,11 @@ test('keyboard map navigation moves the single tab stop among legal targets',asy
  await act(async()=>{target.focus();target.dispatchEvent(new dom.window.KeyboardEvent('keydown',{key:'ArrowRight',bubbles:true}));});
  assert.equal(document.activeElement.dataset.spaceId,spaces[1]);
  await act(async()=>document.activeElement.dispatchEvent(new dom.window.KeyboardEvent('keydown',{key:'Enter',bubbles:true})));
- assert.equal(container.querySelector('select').value,spaces[1]);
+ assert.equal(container.querySelector('.prompt-space select').value,spaces[1]);
  assert.equal(container.querySelectorAll('[data-space-id][tabindex="0"]').length,1);
 });
 
-test('catalog retry restores the actual App and access loss clears contextual private details',async t=>{
+for(const deniedStatus of [403,404])test(`catalog retry restores the actual App and HTTP ${deniedStatus} clears contextual private details`,async t=>{
  const old=globalThis.fetch;t.after(()=>{globalThis.fetch=old;history.replaceState(null,'','/');sessionStorage.clear();});
  const current=room({type:'card',title:'Choose a project',min:1,max:1,cards:[{name:'Mining Area'}]});
  history.replaceState(null,'',`/#/table/${current.id}`);
@@ -141,7 +143,7 @@ test('catalog retry restores the actual App and access loss clears contextual pr
  globalThis.fetch=async url=>{
   if(url==='/api/me')return Response.json({id:'owner',email:'owner@example.com'});
   if(url==='/api/catalog'){catalogs++;return catalogs===1?new Response('unavailable',{status:503}):Response.json(rawCatalog);}
-  if(String(url).startsWith(`/api/rooms/${current.id}`))return denied?Response.json({error:{code:'access_denied',message:'Access ended'}},{status:403}):Response.json({room:current});
+  if(String(url).startsWith(`/api/rooms/${current.id}`))return denied?Response.json({error:{code:'access_denied',message:'Access ended'}},{status:deniedStatus}):Response.json({room:current});
   if(url==='/api/rooms')return Response.json({rooms:[]});
   throw new Error('Unexpected request');
  };
@@ -181,4 +183,129 @@ test('an uncertain request stays bound to its original table while another table
  assert.equal(container.querySelector('.table-heading h1').textContent,b.title);
  assert.equal(container.querySelector('.retry'),null);
  assert.equal(sessionStorage.getItem('mars-pending:owner'),null);
+});
+
+test('an unfinished game can be archived and restored from the host controls',async t=>{
+ const saved=[],current=room({type:'option',title:'Choose an action'});
+ const {container,render}=await mounted(t,gameElement(current,(...args)=>saved.push(args)));
+ await click(container.querySelector('.table-management summary'));
+ await click(button(container,'Archive game'));
+ assert.equal(saved.length,0);assert.match(container.querySelector('[role="dialog"]').textContent,/even if it has not finished/);
+ await click(button(container,'Cancel'));assert.equal(saved.length,0);
+ await click(button(container,'Archive game'));await click(button(container,'Confirm archive'));
+ assert.deepEqual(saved,[['archive',{expectedRevision:1}]]);
+ await render(gameElement({...current,status:'archived',revision:2},(...args)=>saved.push(args)));
+ assert.equal(container.querySelector('.confirm').disabled,true);
+ assert.equal(container.querySelector('.confirm').textContent,'Game archived');
+ assert.match(container.textContent,/progress is saved/);
+ await click(button(container,'Restore game'));assert.deepEqual(saved[1],['restore']);
+});
+
+test('delete requires the exact name, stops on a newer revision, and is absent for guests',async t=>{
+ const saved=[],current=room({type:'option',title:'Choose'});
+ const {container,render}=await mounted(t,gameElement(current,(...args)=>saved.push(args)));
+ await click(container.querySelector('.table-management summary'));await click(button(container,'Delete game'));
+ assert.equal(button(container,'Delete permanently').disabled,true);
+ await input(container.querySelector('.table-management-review input'),'wrong');
+ assert.equal(button(container,'Delete permanently').disabled,true);
+ await input(container.querySelector('.table-management-review input'),current.title);
+ assert.equal(button(container,'Delete permanently').disabled,false);
+ await render(gameElement({...current,revision:2},(...args)=>saved.push(args)));
+ assert.equal(button(container,'Delete permanently').disabled,true);assert.match(container.textContent,/table changed while you were reviewing/);
+ await click(button(container,'Cancel'));await click(button(container,'Delete game'));
+ await input(container.querySelector('.table-management-review input'),current.title);
+ await click(button(container,'Delete permanently'));
+ assert.deepEqual(saved,[['delete',{expectedRevision:2,confirmTitle:current.title}]]);
+ await render(gameElement({...current,isHost:false}));
+ assert.equal(container.querySelector('.table-management'),null);
+});
+
+test('the actual App separates archived games and retries a lost delete response before returning to the list',async t=>{
+ const old=globalThis.fetch;t.after(()=>{globalThis.fetch=old;history.replaceState(null,'','/');sessionStorage.clear();});
+ history.replaceState(null,'','/');
+ const active=room({type:'option',title:'Choose'}),archived=room({type:'option',title:'Choose'},{id:'g-archived-table-12345',title:'Old test game',status:'archived'});
+ const writes=[];let removed=false;
+ globalThis.fetch=async(url,options)=>{
+  if(url==='/api/me')return Response.json({id:'owner',email:'owner@example.com'});
+  if(url==='/api/catalog')return Response.json(rawCatalog);
+  if(url==='/api/rooms')return Response.json({rooms:[active]});
+  if(url==='/api/rooms?archived=true')return Response.json({rooms:removed?[]:[archived]});
+  if(String(url).startsWith(`/api/rooms/${archived.id}`)){
+    if(options.method==='POST'){writes.push(JSON.parse(options.body));removed=true;if(writes.length===1)throw new Error('Response lost after deletion');return Response.json({deleted:true,roomId:archived.id,duplicate:true});}
+    return Response.json({room:archived});
+  }
+  throw new Error('Unexpected request');
+ };
+ const {container}=await mounted(t,React.createElement(App));
+ await act(async()=>{await new Promise(resolve=>setTimeout(resolve,20));});
+ assert.equal(container.querySelector('.room-card h2').textContent,active.title);
+ await click(button(container,'Archived games'));
+ assert.equal(container.querySelectorAll('.room-card').length,1);
+ assert.equal(container.querySelector('.room-card h2').textContent,archived.title);
+ await act(async()=>{history.replaceState(null,'',`/#/table/${archived.id}`);window.dispatchEvent(new Event('hashchange'));await new Promise(resolve=>setTimeout(resolve,20));});
+ await click(container.querySelector('.table-management summary'));await click(button(container,'Delete game'));
+ await input(container.querySelector('.table-management-review input'),archived.title);await click(button(container,'Delete permanently'));
+ assert.equal(writes.length,1);assert.equal(writes[0].type,'delete');assert.equal(writes[0].confirmTitle,archived.title);
+ assert.ok(sessionStorage.getItem('mars-pending:owner'));
+ await click(button(container,'Retry last request'));
+ assert.equal(writes.length,2);assert.deepEqual(writes[1],writes[0]);
+ assert.equal(location.hash,'');assert.equal(container.querySelector('.table-surface'),null);assert.equal(container.querySelector('[role="dialog"]'),null);
+ assert.equal(container.querySelector('.room-card'),null);assert.match(container.textContent,/No archived games/);
+ assert.equal(sessionStorage.getItem('mars-pending:owner'),null);
+});
+
+async function eventOn(element,type,values={}){
+ assert.ok(element);
+ await act(async()=>{const event=new dom.window.Event(type,{bubbles:true,cancelable:true});for(const [key,value] of Object.entries(values))Object.defineProperty(event,key,{value});element.dispatchEvent(event);});
+}
+
+test('pointer and keyboard dividers resize panels while preserving an edited payment',async t=>{
+ const saved=[],current=room({type:'projectCard',title:'Play a project',cards:[{name:'Mining Area',calculatedCost:17}]});
+ const {container}=await mounted(t,gameElement(current,(...args)=>saved.push(args)));
+ const field=name=>[...container.querySelectorAll('.prompt-counter')].find(l=>l.textContent.startsWith(name))?.querySelector('input');
+ await input(field('Steel'),2);
+ const left=container.querySelector('.divider-left'),right=container.querySelector('.divider-right'),bottom=container.querySelector('.divider-bottom');
+ const before=Number(left.getAttribute('aria-valuenow'));
+ await eventOn(left,'keydown',{key:'ArrowRight'});
+ assert.equal(Number(left.getAttribute('aria-valuenow')),before+16);
+ await eventOn(left,'pointerdown',{button:0,pointerId:1,clientX:300,clientY:300});
+ await eventOn(left,'pointermove',{pointerId:1,clientX:340,clientY:300});await eventOn(left,'pointerup',{pointerId:1});
+ assert.equal(Number(left.getAttribute('aria-valuenow')),before+56);
+ const rightBefore=Number(right.getAttribute('aria-valuenow'));
+ await eventOn(right,'pointerdown',{button:0,pointerId:2,clientX:600,clientY:300});
+ await eventOn(right,'pointermove',{pointerId:2,clientX:550,clientY:300});await eventOn(right,'pointerup',{pointerId:2});
+ assert.equal(Number(right.getAttribute('aria-valuenow')),rightBefore+50);
+ const bottomBefore=Number(bottom.getAttribute('aria-valuenow'));
+ await eventOn(bottom,'pointerdown',{button:0,pointerId:3,clientX:300,clientY:600});
+ await eventOn(bottom,'pointermove',{pointerId:3,clientX:300,clientY:550});await eventOn(bottom,'pointerup',{pointerId:3});
+ assert.equal(Number(bottom.getAttribute('aria-valuenow')),bottomBefore+50);
+ assert.equal(field('Steel').value,'2');assert.equal(field('M€').value,'13');assert.equal(saved.length,0);
+ assert.deepEqual(Object.keys(JSON.parse(localStorage.getItem(LAYOUT_KEY))).sort(),['bottom','left','order','right']);
+ assert.ok(!localStorage.getItem(LAYOUT_KEY).includes('Mining Area'));
+ await click(container.querySelector('.confirm'));assert.equal(saved[0][1].response.payment.steel,2);
+});
+
+test('dragging and position menus reorder actual panels, preserve choices, and reset without submitting',async t=>{
+ const saved=[],current=room({type:'card',title:'Choose a card',min:1,max:1,cards:[{name:'Fish'}]});
+ const {container}=await mounted(t,gameElement(current,(...args)=>saved.push(args)));
+ const radio=container.querySelector('.prompt-card input'),map=container.querySelector('svg.board-svg');
+ await click(radio);
+ await input(container.querySelector('.hand-dock input'),'Mining');
+ const transfer={effectAllowed:'',dropEffect:'',setData(){}};
+ await eventOn(container.querySelector('[data-panel="hand"] .panel-grip'),'dragstart',{dataTransfer:transfer});
+ await eventOn(container.querySelector('[data-panel="board"]'),'dragover',{dataTransfer:transfer});
+ await eventOn(container.querySelector('[data-panel="board"]'),'drop',{dataTransfer:transfer});
+ assert.equal(container.querySelector('[data-panel="hand"]').dataset.slot,'board');
+ assert.deepEqual([...container.querySelectorAll('.workspace-panel')].map(p=>p.dataset.panel),['players','hand','action','board']);
+ assert.equal(container.querySelector('svg.board-svg'),map);assert.equal(radio.checked,true);assert.equal(container.querySelector('.hand-dock input').value,'Mining');
+ assert.ok(container.querySelector('.hand-dock .card-description'));
+ const position=container.querySelector('[data-panel="action"] .panel-position');
+ position.value='players';await eventOn(position,'change');
+ assert.equal(container.querySelector('[data-panel="action"]').dataset.slot,'players');assert.equal(document.activeElement,position);
+ assert.equal(radio.checked,true);assert.equal(saved.length,0);
+ const restored=await mounted(t,gameElement(current));
+ assert.deepEqual([...restored.container.querySelectorAll('.workspace-panel')].map(p=>p.dataset.panel),['action','hand','players','board']);
+ await click(container.querySelector('.workspace-controls summary'));await click(button(container,'Reset layout'));
+ assert.deepEqual([...container.querySelectorAll('.workspace-panel')].map(p=>p.dataset.panel),[...PANEL_IDS]);
+ assert.equal(radio.checked,true);assert.equal(saved.length,0);
 });

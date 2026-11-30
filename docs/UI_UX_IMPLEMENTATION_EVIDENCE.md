@@ -2,7 +2,21 @@
 
 November 30, 2026. This record follows the [UI/UX plan](UI_UX_IMPROVEMENT_PLAN.md). The complete program remains in progress; its first functional increment covers the table, reference, payments and recovery. This increment is live as **version 2**, from source `0373e780c7a02f93bd5020ab646092c16149e086`. Native deployment and source provenance are confirmed in [RELEASE.md](RELEASE.md); owner-only access is preserved.
 
-## Implemented behavior
+## Next increment: game management and adjustable panels
+
+The next increment implements Sean's additional requests. Hosts can archive or delete a table before it starts, while playing/paused, or after completion. Archive moves it to a separate list and blocks moves; restore preserves every saved input and the previous pause state. Delete requires typing the exact table name and confirming the revision shown when the review opened. A later table change disables confirmation. The host controls are under Manage game in both the lobby and game view. No production game was removed to test these features.
+
+Deletion replaces the live recovery record with a minimal hash-only retry receipt and clears its audience. All seats lose the table; only the identical authenticated delete retry succeeds again. The receipt uses format version 2 so older servers reject it before treating it as a game. This does not change a surviving game's rules adapter, accepted inputs or database schema. Deleted games are not restorable from the app. [Operations](OPERATIONS.md) explains the receipt and backup/restore implications.
+
+Desktop workspaces have three dividers: left width, right width and bottom height. Pointer dragging and arrow keys resize within usable bounds. Drag a dotted panel handle onto another panel to swap positions; the per-panel position menu provides the same keyboard operation. Hand cards show their full summaries when the hand occupies a main slot. DOM order follows the panel positions, keyed panel identity preserves drafts and filters, and keyboard relocation returns focus to the moved selector. Layout → Reset layout restores defaults. Setup/results use dedicated layouts; phones retain their focused view tabs.
+
+Only four panel IDs and three dimensions are stored under `mars-table-layout:v1` in device local storage. The preference contains no game ID, account, card, resource or decision data. Invalid preferences are discarded or bounded. Changing viewport size fits the configured dimensions to the available desktop area.
+
+New local checks cover unfinished lobby/active-game archive/restore, pause preservation, host-only mutation, exact-title and stale-delete rejection, duplicate deletion after Worker restart, removal of game payload/audience, prevention of old-request resurrection, concurrent delete/decision races, and independence of rematches. UI checks cover archive/delete review, HTTP 404 private-state clearing, separate lists, retry after a lost delete response, pointer/keyboard resizing without changing a payment, drag/menu relocation without losing selections, preference reload, reset, and corrupted/bounded layout values. The complete application run passes **145 tests**. The final 20-case layout/interaction subset also passed before the integrated run.
+
+These are Worker/D1 and DOM/event assertions. They do not establish rendered divider hit areas, drag ergonomics, phone reflow, contrast, screen-reader experience or a six-human playtest. The existing preview/network limitations remain; no browser was opened. Structured card content and authoritative action context remain on the original plan after these user-requested additions.
+
+## Version 2 implemented behavior
 
 - `GameTable.tsx` keeps the desktop board, hand dock, six-seat roster, global tracks, own resources and decision region together. Long choices have their own scroll area and confirmation footer. Setup uses a wider comparison area. Phone views switch between decision, map, hand and players without replacing the draft state.
 - There is one map during table placement. Nested space choices select their own response path on that map, with a text selector retained. Every public space can be inspected. Arrow keys, Home and End move a single focus stop through legal targets; Enter/Space selects and confirmation submits.
@@ -15,7 +29,7 @@ November 30, 2026. This record follows the [UI/UX plan](UI_UX_IMPROVEMENT_PLAN.m
 
 No card rules, RNG, accepted-input meanings, saved manifests or database schemas changed. Adapter version stays **2**. `decisionSequence` is computed from the existing journal when reading an authorized view; it requires no migration and reveals no other player's input. The pinned vendor tree is unchanged.
 
-## Local interaction evidence
+## Version 2 local interaction evidence
 
 The final `npm test` run rebuilt the engine and Site artifacts and passed **132 of 132 application tests**. Eleven are the new interaction cases below. The latest targeted interaction/long-game/Worker run also passed all 25 checks. No inherited engine source changed; the previously recorded 969-rule selected gate was not rerun for this UI increment.
 

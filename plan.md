@@ -2,18 +2,18 @@
 
 The detailed plan is [docs/DEVELOPMENT_PLAN.md](docs/DEVELOPMENT_PLAN.md). This checklist tracks execution and supersedes its original two-/five-player milestone limits with Sean's **six-player first implementation** requirement.
 
-**Release status:** [Owner-private version 2 is live](https://mars-private-table.deep-boar-8280.chatgpt.site) from commit `0373e78`, with the first UI/UX increment. The initial hosted create/action/resume goal was completed on version 1: a started solo Prelude game has an accepted-input journal at revision 12, and reopening its table link produced a fresh authenticated saved-game read followed by client polls at revision 12. The latest application run passed 132 checks. Visual choice comparison, fresh sign-in, device, capacity, restore, and six-person acceptance remain open. The exact Site-host network grant is already approved but still unapplied; the authorized Codex panel and native production tools completed resume verification without changing Cloud policy. Friend recipients are needed only for friend access. See [release evidence and precise limits](docs/RELEASE.md).
+**Release status:** [Owner-private version 2 is live](https://mars-private-table.deep-boar-8280.chatgpt.site) from commit `0373e78`, with the first UI/UX increment. The initial hosted create/action/resume goal was completed on version 1: a started solo Prelude game has an accepted-input journal at revision 12, and reopening its table link produced a fresh authenticated saved-game read followed by client polls at revision 12. The latest application run passed 145 checks. Visual choice comparison, fresh sign-in, device, capacity, restore, and six-person acceptance remain open. The exact Site-host network grant is already approved but still unapplied; the authorized Codex panel and native production tools completed resume verification without changing Cloud policy. Friend recipients are needed only for friend access. See [release evidence and precise limits](docs/RELEASE.md).
 
 ## UI/UX improvement program
 
-The new [UI/UX plan](docs/UI_UX_IMPROVEMENT_PLAN.md) and [27-work-package backlog](docs/ui-ux-backlog.csv) answer Sean's request for a clean, intentional game-table experience with readable rules and decision-critical information visible together. The first redesign increment is published as version 2 after 132 passing application checks. [Implementation evidence](docs/UI_UX_IMPLEMENTATION_EVIDENCE.md) and the backlog distinguish verified interactions from unfinished content and visual/human acceptance.
+The new [UI/UX plan](docs/UI_UX_IMPROVEMENT_PLAN.md) and [28-work-package backlog](docs/ui-ux-backlog.csv) answer Sean's request for a clean, intentional game-table experience with readable rules and decision-critical information visible together. The first redesign increment is published as version 2 after 132 passing application checks. [Implementation evidence](docs/UI_UX_IMPLEMENTATION_EVIDENCE.md) and the backlog distinguish verified interactions from unfinished content and visual/human acceptance.
 
 - [x] Audit current layout, cards/reference, turn flow, recovery, and accessibility from source; distinguish visual verification limits.
 - [x] Define desktop/tablet/phone layouts, card and object-help coverage, implementation dependencies, and measurable acceptance.
 - [ ] A: Validate representative fixtures, wireframes, and design tokens.
 - [ ] B: Complete the persistent table increment. Shared cards, one placement board, explicit payments, stable drafts and recovery states are implemented; grouping, chained-action context and visual acceptance remain.
 - [ ] C: Implement contextual reference, complete structured descriptions, authoritative eligibility explanations, and objective comparison.
-- [ ] D: Complete setup/drafting, solo/results, lobby/recovery, responsive behavior, accessibility, and safe activity views.
+- [ ] D: Complete setup/drafting, solo/results, lobby/recovery, responsive behavior, accessibility, and safe activity views. User-requested archive/restore/delete at any phase and adjustable desktop panels now pass local checks; visual acceptance remains open.
 - [ ] E: Complete human/device acceptance of the full redesign. The first increment is published privately as version 2; visual/hosted-save comparison and six-person validation remain.
 
 ## M0 Prove engine and hosting

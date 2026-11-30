@@ -65,7 +65,8 @@ async function fingerprint(value: unknown) {
   return Array.from(new Uint8Array(digest), byte => byte.toString(16).padStart(2, '0')).join('');
 }
 function decode(row: StoredRoom): Room {
-  const room = JSON.parse(row.document) as Room;
+  const room = JSON.parse(row.document);
+  if (room.deleted === true) fail(404, 'not_found', 'Table not found. It may have been deleted by its host.');
   if (room.version !== 1) fail(503, 'version_unavailable', 'This table needs a newer server version.');
   return room;
 }
@@ -111,8 +112,8 @@ async function view(row: StoredRoom, room: Room, actor: Actor, game?: Awaited<Re
   };
 }
 
-export async function listRooms(store: RoomStore, actor: Actor) {
-  const rows = await store.list(actor.id, actor.email);
+export async function listRooms(store: RoomStore, actor: Actor, archived = false) {
+  const rows = await store.list(actor.id, actor.email, archived);
   return rows.map(row => summary(row, decode(row), actor));
 }
 
@@ -166,9 +167,33 @@ export async function commandRoom(store: RoomStore, actor: Actor, id: string, ra
   if (typeof input.commandId !== 'string' || !commandIdPattern.test(input.commandId) || !Number.isSafeInteger(input.expectedRevision) || input.expectedRevision < 0) fail(400, 'invalid_command', 'A unique command ID and table revision are required.');
   const row = await store.get(id);
   if (!row) fail(404, 'not_found', 'Table not found.');
+  const deletionHash = input.type === 'delete' ? await fingerprint({actorId: actor.id, command: input}) : null;
+  const saved = JSON.parse(row.document);
+  if (saved.deleted === true) {
+    if (deletionHash && saved.deletion?.hash === deletionHash) return {deleted: true, roomId: id, duplicate: true, acceptedRevision: row.revision};
+    fail(404, 'not_found', 'Table not found. It may have been deleted by its host.');
+  }
   const room = decode(row);
   const seat = member(room, actor);
   const hash = await fingerprint(input);
+  if (input.type === 'delete') {
+    if (room.hostId !== actor.id) fail(403, 'host_only', 'Only the host can delete this table.');
+    if (room.receipts.some(r => r.actor === actor.id && r.id === input.commandId)) fail(409, 'command_id_reused', 'Use a new command ID to delete this table.');
+    if (await store.get(`g-${input.commandId}`)) fail(409, 'command_id_reused', 'Use a new command ID to delete this table.');
+    if (input.expectedRevision !== row.revision) fail(409, 'stale_revision', 'The table changed. Review it again before deleting.');
+    if (input.confirmTitle !== room.title) fail(400, 'delete_confirmation', 'Type the exact table name to confirm deletion.');
+    // Retain only an irreversible retry receipt. No game, players, invitations,
+    // title, manifest, cards or journal survive in the live application record.
+    // Older servers reject this receipt format before attempting to replay it.
+    const document = JSON.stringify({version: 2, deleted: true, deletion: {hash: deletionHash}});
+    const committed = await store.compareAndSwap(id, row.revision, document, '[]', new Date().toISOString());
+    if (!committed) {
+      const latest = await store.get(id);
+      if (latest && JSON.parse(latest.document).deletion?.hash === deletionHash) return {deleted: true, roomId: id, duplicate: true, acceptedRevision: latest.revision};
+      fail(409, 'stale_revision', 'The table changed. Review it again before deleting.');
+    }
+    return {deleted: true, roomId: id, duplicate: false, acceptedRevision: row.revision + 1};
+  }
   ensureEngine(room);
   if (room.manifest) await replayBudget(store, actor);
   const previous = room.receipts.find(r => r.actor === actor.id && r.id === input.commandId);
@@ -197,7 +222,7 @@ export async function commandRoom(store: RoomStore, actor: Actor, id: string, ra
       name: seat.name, beginner: seat.beginner, settings: room.settings, invites: room.seats.filter(s => s.id !== seat.id).map(s => ({name: s.name, email: s.email, beginner: s.beginner}))}, {sourceRoomId: id, commandHash: hash});
   }
   if (input.expectedRevision !== row.revision) fail(409, 'stale_revision', 'The table changed. Refresh it before submitting your decision.');
-  if (room.archived) fail(409, 'archived', 'This table is archived.');
+  if (room.archived && input.type !== 'restore') fail(409, 'archived', 'This table is archived. Ask its host to restore it before playing.');
   let game: Awaited<ReturnType<typeof replayGame>> | undefined;
   switch (input.type) {
     case 'join':
@@ -274,8 +299,12 @@ export async function commandRoom(store: RoomStore, actor: Actor, id: string, ra
       break;
     case 'archive':
       if (room.hostId !== actor.id) fail(403, 'host_only', 'Only the host can archive this table.');
-      if (room.manifest && (await replayGame(room.manifest, room.journal)).phase !== 'end') fail(409, 'game_in_progress', 'Finish the game before archiving it.');
       room.archived = true;
+      break;
+    case 'restore':
+      if (room.hostId !== actor.id) fail(403, 'host_only', 'Only the host can restore this table.');
+      if (!room.archived) fail(409, 'not_archived', 'This table is already active.');
+      room.archived = false;
       break;
     default: fail(400, 'invalid_command', 'Unknown table command.');
   }

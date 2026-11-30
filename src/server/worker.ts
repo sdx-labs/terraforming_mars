@@ -47,7 +47,7 @@ export default {
       if (request.method === 'GET' && url.pathname === '/api/catalog') return json(publicCatalog());
       if (!env.DB) throw new ApiError(503, 'storage_unavailable', 'The table database is not available.');
       const store = new RoomStore(env.DB);
-      if (request.method === 'GET' && url.pathname === '/api/rooms') return json({rooms: await listRooms(store, actor)});
+      if (request.method === 'GET' && url.pathname === '/api/rooms') return json({rooms: await listRooms(store, actor, url.searchParams.get('archived') === 'true')});
       const match = /^\/api\/rooms\/(g-[a-zA-Z0-9_-]{16,80})$/.exec(url.pathname);
       if (request.method === 'GET' && match) {
         const room = await readRoom(store, actor, match[1], url.searchParams.get('revision'));

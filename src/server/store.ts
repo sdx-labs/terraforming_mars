@@ -29,10 +29,12 @@ export class RoomStore {
     return this.db.prepare('SELECT id, revision, document, updated_at FROM rooms WHERE id = ?').bind(id).first<StoredRoom>();
   }
 
-  async list(userId: string, email: string) {
+  async list(userId: string, email: string, archived = false) {
     const result = await this.db.prepare(`SELECT id, revision, document, updated_at FROM rooms
       WHERE EXISTS (SELECT 1 FROM json_each(rooms.audience) WHERE value = ? OR value = ?)
-      ORDER BY updated_at DESC LIMIT 100`).bind(`user:${userId}`, `email:${email}`).all<StoredRoom>();
+      AND COALESCE(json_extract(document, '$.deleted'), 0) = 0
+      AND COALESCE(json_extract(document, '$.archived'), 0) = ?
+      ORDER BY updated_at DESC LIMIT 100`).bind(`user:${userId}`, `email:${email}`, archived ? 1 : 0).all<StoredRoom>();
     return result.results;
   }
 
