@@ -1,8 +1,8 @@
 # UI/UX implementation evidence
 
-November 30, 2026. This record follows the [UI/UX plan](UI_UX_IMPROVEMENT_PLAN.md). Version 2 delivered the first table/reference/recovery increment; **version 3** adds game management and adjustable panels from source `455900e009edb099eade7ade4d200679fa9e0386`. Native deployment and exact source provenance are confirmed in [RELEASE.md](RELEASE.md), with owner-only access preserved. The complete program remains in progress.
+November 30, 2026. This record follows the [UI/UX plan](UI_UX_IMPROVEMENT_PLAN.md). Version 2 delivered the first table/reference/recovery increment; version 3 added game management and adjustable panels; **version 4** adds structured card explanations from source `416cbd501efd70e785d66952edbeb8ef9542ffb3`. Native deployment and exact source provenance are confirmed in [RELEASE.md](RELEASE.md), with owner-only access preserved. The complete program remains in progress.
 
-## Next increment: structured card explanations
+## Version 4: structured card explanations
 
 All 268 card definitions and seven standard projects now contain explicitly authored sections. The 473 sections distinguish requirements, starting setup, first actions, effects when played, reusable actions, ongoing effects and scoring. Shared card content renders those labels in offers, expanded hands, public tableaux, targets and reference detail. Compact cards retain the short requirement line. Full detail avoids repeating requirements, starting money and numeric VP when the section already explains them; stored resource counts, including zero, remain visible.
 
@@ -26,7 +26,7 @@ Only four panel IDs and three dimensions are stored under `mars-table-layout:v1`
 
 New local checks cover unfinished lobby/active-game archive/restore, pause preservation, host-only mutation, exact-title and stale-delete rejection, duplicate deletion after Worker restart, removal of game payload/audience, prevention of old-request resurrection, concurrent delete/decision races, and independence of rematches. UI checks cover archive/delete review, HTTP 404 private-state clearing, separate lists, retry after a lost delete response, pointer/keyboard resizing without changing a payment, drag/menu relocation without losing selections, preference reload, reset, and corrupted/bounded layout values. The complete application run passes **145 tests**. The final 20-case layout/interaction subset also passed before the integrated run.
 
-These are Worker/D1 and DOM/event assertions. They do not establish rendered divider hit areas, drag ergonomics, phone reflow, contrast, screen-reader experience or a six-human playtest. The existing preview/network limitations remain; no browser was opened. Structured card content proceeds in the next increment above; authoritative action context remains on the original plan.
+These are Worker/D1 and DOM/event assertions. They do not establish rendered divider hit areas, drag ergonomics, phone reflow, contrast, screen-reader experience or a six-human playtest. The existing preview/network limitations remain; no browser was opened. Structured card content is now published in version 4 above; authoritative action context remains on the original plan.
 
 ## Version 2 implemented behavior
 

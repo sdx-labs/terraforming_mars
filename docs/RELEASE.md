@@ -1,6 +1,25 @@
 # Private Site release record
 
-**Current release: version 3**, deployed successfully on November 30, 2026, at 6:42:59 p.m. EST (23:42:59 UTC). It adds game management at any phase and adjustable desktop panels. Earlier release provenance and hosted evidence are retained below.
+**Current release: version 4**, deployed successfully on November 30, 2026, at 6:56:27 p.m. EST (23:56:27 UTC). It adds structured card explanations to the existing table, game-management and adjustable-panel interface. Earlier release provenance and hosted evidence are retained below.
+
+## Version 4: structured card explanations
+
+| Item | Verified value |
+| --- | --- |
+| Source commit | `416cbd501efd70e785d66952edbeb8ef9542ffb3` |
+| Saved version | `appgprj_6b0d9e90cdfc819189d70e26ce2587ce~appgver_56acb8c73cf48191b90ff2295672878c` |
+| Deployment | `appgdep_6b0e0d255bf48191b471589ff6e163ca` |
+| Result | `succeeded` |
+| Local archive | `/workspace/terraforming-mars-ui-release-v4.tar` |
+| Archive SHA-256 | `d974804d31c4d0fa53ec93b73a723c726284010a5a2ad652796990b00ff392eb` |
+| Game rules adapter / schema | `2` / unchanged |
+| Static catalog format | `2`, with the previous full description field retained |
+
+All 268 cards and seven standard projects have explicit sections for requirements, setup/first actions, play effects, reusable actions, ongoing effects and scoring as applicable. The shared choice/detail component uses them and suppresses repeated requirement, starting-fund and VP facts. Search uses the description generated from the same sections. [Catalog reconciliation](CARD_CATALOG_RECONCILIATION.md) records the seven equivalent wording/segmentation edits and the still-open independent edition review.
+
+The source was fast-forwarded into the separate clean deployment checkout, built there, pushed without force and read back from remote `main` as the exact SHA above. Native deployment succeeded, `get_site_version` confirms version 4 with that source and nine normalized archive files, and `get_site` confirms active status with one owner, zero external visitors and no groups. No audience change, production-game command or browser opening was performed.
+
+The focused catalog/render/interaction run passed 29 checks; the final full application run passed **147/147**. Rules, saved inputs, database migrations, panel behavior and game-management behavior are unchanged. The selected inherited rules baseline remains 969 previously verified checks; it was not rerun for this content/UI change. DOM assertions establish section consistency and inspection behavior, not rendered device or assistive-technology acceptance. The broader UI/UX program remains active.
 
 ## Version 3: unfinished game management and adjustable panels
 
