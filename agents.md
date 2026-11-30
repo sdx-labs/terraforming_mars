@@ -9,6 +9,7 @@ Build the complete private Terraforming Mars game described in `plan.md` and `do
 - Pin upstream dependencies and preserve applicable licenses and attribution. Keep generated artwork or third-party assets out until their provenance is established.
 - Keep the pinned vendor tree immutable. Document local rule corrections and narrow inherited-test assertion overlays; retain raw failure reproduction and independent behavior checks. Increment adapter compatibility when changing saved-input meaning or prompt order.
 - Keep the GitHub development repository and the Sites publication repository distinct. Never overwrite project remotes to deploy.
+- Preserve the official Sites artifact contract documented in `docs/SITES_BUILD_INTEGRATION.md`; append immutable generated migrations and never create schemas in request handlers. Keep source credentials in memory and hidden stdin, scoped to the exact returned repository.
 - Use the Sites workflow and preserve private access. Do not add an external paid server or broaden the audience without the concrete tradeoff required by the plan.
 - Run checks appropriate to changed behavior, then update `context.md` and the checklist in `plan.md`. Keep command output and evidence concise.
 - Commit coherent, verified increments when useful. Do not claim an unrun check passed or an unpublished URL is live.

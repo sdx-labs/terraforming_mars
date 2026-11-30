@@ -1,6 +1,14 @@
 # Sites setup evidence
 
-Checked November 30, 2026. The project already has the private, unpublished Site ID `appgprj_6b0d9e90cdfc819189d70e26ce2587ce` in `.openai/hosting.json`. Reuse it. This investigation did not create a Site, deploy, change sharing, obtain credentials, or start a preview.
+Updated November 30, 2026. Reuse private Site `appgprj_6b0d9e90cdfc819189d70e26ce2587ce` from `.openai/hosting.json`.
+
+## Current launch status
+
+The prior D1/build-contract blocker is resolved. The official public [`openai/sites`](https://github.com/openai/sites) repository and its published initializer/build plugin establish `"d1": "DB"` plus copying generated `drizzle/**` into `dist/.openai/drizzle/**`. The existing Worker build now implements that contract, with generated schema-only migrations for both tables and passing actual-D1 migration/restart/retry checks. See [the pinned source and integration evidence](SITES_BUILD_INTEGRATION.md).
+
+The supplied Git workflow helper is still absent. A credential-free request to the exact returned Site Git endpoint established a Basic authentication challenge. `scripts/sites-source-access.py`, a narrow replacement for the absent installed helper, accepted the issued credential through hidden stdin, scoped its in-memory Git authorization header to that exact URL, disabled credential persistence/redirects, and successfully ran read-only `git ls-remote --heads`. It returned no branches, establishing authenticated access to the empty Site source repository. No credential was written to disk, printed, or included in a command argument. The owner-private audience is unchanged. Exact committed source upload and private publication follow release checks.
+
+The sections below preserve the earlier investigation. Statements there about an unknown D1 value or unverified source authentication describe that earlier state, not current blockers. The managed preview relay failure is still an outstanding verification limit.
 
 ## Available supported contract
 

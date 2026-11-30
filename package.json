@@ -13,7 +13,8 @@
     "test": "npm run build:engine && npm run build && node --test tests/*.test.mjs",
     "test:rules": "node scripts/build-rules-tests.mjs && mocha --reporter dot --grep '^RegolithEaters Can act with reds, 3MC$' --invert dist/rules-tests.mjs",
     "test:rules:all-contexts": "node scripts/build-rules-tests.mjs && mocha --reporter dot dist/rules-tests.mjs",
-    "build": "node scripts/build.mjs"
+    "build": "node scripts/build.mjs",
+    "db:generate": "drizzle-kit generate"
   },
   "dependencies": {
     "mnemonist": "0.40.8",
@@ -24,6 +25,8 @@
     "@types/node": "26.6.11",
     "chai": "6.3.0",
     "chai-as-promised": "8.0.2",
+    "drizzle-kit": "0.31.10",
+    "drizzle-orm": "0.45.2",
     "esbuild": "0.28.2",
     "miniflare": "4.20260730.0",
     "mocha": "12.0.3",

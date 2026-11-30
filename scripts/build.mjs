@@ -1,5 +1,5 @@
 import {build} from 'esbuild';
-import {mkdir, writeFile, readFile, copyFile} from 'node:fs/promises';
+import {mkdir, writeFile, readFile, copyFile, cp, rm} from 'node:fs/promises';
 import {createHash} from 'node:crypto';
 import {engineBuildOptions, root} from './engine-build-options.mjs';
 
@@ -27,6 +27,11 @@ const assetPlugin = {name: 'embedded-site-assets', setup(build) {
 }};
 const result = await build({...engineBuildOptions, plugins: [...engineBuildOptions.plugins, assetPlugin], entryPoints: [`${root}/src/server/worker.ts`], outfile: `${root}/dist/server/index.js`, metafile: true});
 await writeFile(`${root}/dist/worker-meta.json`, JSON.stringify(result.metafile));
+// Match @openai/sites-vite-plugin's artifact contract. Replace the whole
+// directory so removed migration metadata cannot survive an earlier build.
+await rm(`${root}/dist/.openai`, {recursive: true, force: true});
 await mkdir(`${root}/dist/.openai`, {recursive: true});
 await copyFile(`${root}/.openai/hosting.json`, `${root}/dist/.openai/hosting.json`);
+// This application always uses D1; a missing generated migration is a build error.
+await cp(`${root}/drizzle`, `${root}/dist/.openai/drizzle`, {recursive: true});
 console.log(`Built table Worker (${Object.keys(result.metafile.inputs).length} bundled modules).`);

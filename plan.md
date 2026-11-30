@@ -2,7 +2,7 @@
 
 The detailed plan is [docs/DEVELOPMENT_PLAN.md](docs/DEVELOPMENT_PLAN.md). This checklist tracks execution and supersedes its original two-/five-player milestone limits with Sean's **six-player first implementation** requirement.
 
-**Release status:** Blocked on restoration of the supported Sites source/build integration and authoritative D1 migration packaging. The local implementation is committed and 113 application checks pass; the Site is unpublished. Browser, hosted identity/storage, device, capacity, restore, and invited-friend acceptance remain open. See [resumption steps](docs/HOSTING_SETUP.md).
+**Release status:** Active launch work. The official public Sites source now establishes the D1/artifact contract; generated migrations pass actual local D1 checks, and authenticated read-only access to the empty Site source repository succeeds. The Site is still unpublished. Browser, hosted identity/storage, device, capacity, restore, and invited-friend acceptance remain open. See [hosting status](docs/HOSTING_SETUP.md).
 
 ## M0 Prove engine and hosting
 
@@ -14,7 +14,7 @@ The detailed plan is [docs/DEVELOPMENT_PLAN.md](docs/DEVELOPMENT_PLAN.md). This 
 - [x] Run the engine in a Worker-compatible harness.
 - [x] Prove serialization and continuation at a pending decision.
 - [x] Prove atomic persistence, retry deduplication, and conflicts.
-- [ ] Establish a supported Sites build and inspect private access capability.
+- [x] Establish the published Sites Worker/D1 build contract and inspect owner-private access capability (hosted deployment verification remains below).
 
 ## M1 Six-player persistent table
 
