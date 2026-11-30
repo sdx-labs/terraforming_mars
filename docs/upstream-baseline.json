@@ -1,0 +1,45 @@
+{
+  "source_repository": "https://github.com/terraforming-mars/terraforming-mars",
+  "candidate_commit": "ba63d01e40ce2b328d182d1fb20b1f44d52b1d9e",
+  "review_date": "2026-11-30",
+  "adoption_status": "imported_worker_and_six_player_tests_passed",
+  "files": [
+    {
+      "path": "README.md",
+      "blob_sha": "7b71bc06632247e48fa5e904823455c7429f49c5"
+    },
+    {
+      "path": "package.json",
+      "blob_sha": "db4c4030ad40031448bd205e7366e5102181a11f"
+    },
+    {
+      "path": "src/server/Game.ts",
+      "blob_sha": "624ed09c0fb1fe105f11225fc6e8a360cff7402d"
+    },
+    {
+      "path": "src/server/cards/prelude/PreludeCardManifest.ts",
+      "blob_sha": "018f584df32429efa224ce46a836f8b6034b6c44"
+    },
+    {
+      "path": "src/server/cards/StandardCardManifests.ts",
+      "blob_sha": "9cdacacc8d30d7c86146f9b28abc7fa46dc2e9a5"
+    },
+    {
+      "path": "src/server/SerializedGame.ts",
+      "blob_sha": "6016e9341a3665436e4057755adcc50b69d4ed3c"
+    },
+    {
+      "path": "src/common/cards/CardName.ts",
+      "blob_sha": "10d5674b01cf536b2eddc5b9e92ea92ccdd9ad63"
+    }
+  ],
+  "inventory": {
+    "definitions": 268,
+    "projects": 215,
+    "corporations_excluding_beginner": 17,
+    "beginner_corporation": 1,
+    "preludes": 35
+  },
+  "existing_test_paths_found": 268,
+  "note": "Pinned GPLv3 source and tests imported without artwork or source edits. Worker/D1 and six-player replay checks pass. Inherited card suite: 969 checks pass; exact Turmoil-only case excluded and retained in all-contexts runner. Independent rules/printed-ID review and hosted/browser validation remain pending."
+}

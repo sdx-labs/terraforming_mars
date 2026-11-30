@@ -1,0 +1,60 @@
+# Implementation plan
+
+The detailed plan is [docs/DEVELOPMENT_PLAN.md](docs/DEVELOPMENT_PLAN.md). This checklist tracks execution and supersedes its original two-/five-player milestone limits with Sean's **six-player first implementation** requirement.
+
+## M0 Prove engine and hosting
+
+- [x] Recover and expand the approved project plan.
+- [x] Establish `context.md`, `plan.md`, `agents.md`, and conventional `AGENTS.md`.
+- [x] Verify the pinned upstream candidate and six-seat support.
+- [x] Record code/asset reuse approach and isolate runtime dependencies.
+- [x] Run a representative rules sample and six-player setup/turn test.
+- [x] Run the engine in a Worker-compatible harness.
+- [x] Prove serialization and continuation at a pending decision.
+- [x] Prove atomic persistence, retry deduplication, and conflicts.
+- [ ] Establish a supported Sites build and inspect private access capability.
+
+## M1 Six-player persistent table
+
+- [x] Create identity-bound rooms, invitations, and six distinct seats (Worker/D1 tests; hosted identity verification pending).
+- [x] Implement public and per-seat view models without hidden-data leaks (setup and request-boundary tests; broader history audit pending).
+- [ ] Build a board, hand, prompt UI, and all six player summaries.
+- [ ] Implement legal command submission and synchronized revision updates.
+- [ ] Persist and resume each player's pending decisions across devices.
+- [ ] Verify six independently authenticated players and an unauthorized visitor.
+
+## M2 Complete game flow
+
+- [ ] Lock supported presets and card eligibility.
+- [ ] Complete corporations, starting projects, Prelude setup, research, and optional drafting.
+- [ ] Complete one-/two-action turns, pass, production, and generation transitions.
+- [ ] Render all selected input types, payments, targets, and chained effects.
+- [ ] Complete board placement, standard projects, milestones, awards, and private-safe history.
+
+## M3 Complete base and Prelude coverage
+
+- [ ] Reconcile all 268 card definitions and printed IDs.
+- [ ] Validate card families and exceptional interactions using inherited and independent checks.
+- [ ] Complete original readable card/board presentation and attribution.
+- [ ] Complete final greenery and scoring; reconcile independent score fixtures.
+- [ ] Enforce manifest and prompt coverage gates.
+
+## M4 Solo and device completion
+
+- [ ] Complete base and Prelude solo, terraform and TR objectives.
+- [ ] Complete phone/tablet turns and accessibility checks.
+- [ ] Complete pause, archive, and rematch without leaking or rewriting history.
+- [ ] Verify supported presets and all multiplayer seat counts through six.
+
+## M5 Release
+
+- [ ] Run complete multiplayer games including six people, plus solo win/loss boundaries.
+- [ ] Finish privacy, concurrency, restart, and load validation.
+- [ ] Record measured limits, migrations, restore, and maintenance procedure.
+- [ ] Package and deploy through Sites with the agreed private audience.
+- [ ] Verify an invited friend can use the deployed site and resume their seat.
+- [ ] Record released version, evidence, remaining issues, and next work in `context.md`.
+
+Do not mark an item complete based only on code existing. Record the validation evidence and its limits.
+
+The current evidence is in [docs/IMPLEMENTATION_EVIDENCE.md](docs/IMPLEMENTATION_EVIDENCE.md). Completed engine simulations do not complete browser or human playtest gates.

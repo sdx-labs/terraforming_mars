@@ -1,0 +1,33 @@
+import {IPlayer} from '../../IPlayer';
+import {CardName} from '../../../common/cards/CardName';
+import {CardRenderer} from '../render/CardRenderer';
+import {StandardProjectCard} from '../StandardProjectCard';
+
+export class AirScrappingStandardProject extends StandardProjectCard {
+  constructor(properties = {
+    name: CardName.AIR_SCRAPPING_STANDARD_PROJECT,
+    cost: 15,
+    tr: {venus: 1},
+    metadata: {
+      cardNumber: 'SP1',
+      renderData: CardRenderer.builder((b) =>
+        b.standardProject('Spend 15 M€ to raise Venus 1 step.', (eb) => {
+          eb.megacredits(15).startAction.venus(1);
+        }),
+      ),
+    },
+  }) {
+    super(properties);
+  }
+
+  protected override bespokeCanAct(player: IPlayer): boolean {
+    if (player.game.getVenusScaleLevel() >= player.game.max.venus) {
+      this.addWarning('maxvenus');
+    }
+    return true;
+  }
+
+  actionEssence(player: IPlayer): void {
+    player.game.increaseVenusScaleLevel(player, 1);
+  }
+}

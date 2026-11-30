@@ -1,0 +1,30 @@
+{
+  "name": "mars-private-table",
+  "version": "0.1.0",
+  "private": true,
+  "type": "module",
+  "license": "GPL-3.0-only",
+  "engines": {
+    "node": ">=24"
+  },
+  "scripts": {
+    "build:engine": "node scripts/build-engine.mjs",
+    "test": "npm run build:engine && npm run build && node --test tests/*.test.mjs",
+    "test:rules": "node scripts/build-rules-tests.mjs && mocha --reporter dot --grep '^RegolithEaters Can act with reds, 3MC$' --invert dist/rules-tests.mjs",
+    "test:rules:all-contexts": "node scripts/build-rules-tests.mjs && mocha --reporter dot dist/rules-tests.mjs",
+    "build": "node scripts/build.mjs"
+  },
+  "dependencies": {
+    "mnemonist": "0.40.8"
+  },
+  "devDependencies": {
+    "@types/node": "26.6.11",
+    "chai": "6.3.0",
+    "chai-as-promised": "8.0.2",
+    "esbuild": "0.28.2",
+    "miniflare": "4.20260730.0",
+    "mocha": "12.0.3",
+    "tsx": "4.23.15",
+    "typescript": "7.0.2"
+  }
+}

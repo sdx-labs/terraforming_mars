@@ -1,0 +1,22 @@
+import {expect} from 'chai';
+import {VolcanicEruptions} from '../../src/server/turmoil/globalEvents/VolcanicEruptions';
+import {Kelvinists} from '../../src/server/turmoil/parties/Kelvinists';
+import {testGame} from '../TestingUtils';
+
+describe('VolcanicEruptions', () => {
+  it('resolve play', () => {
+    const card = new VolcanicEruptions();
+    const [game, player, player2] = testGame(2, {expansions: {turmoil: true}});
+    const turmoil = game.turmoil!;
+    turmoil.chairman = player2;
+    turmoil.dominantParty = new Kelvinists();
+    turmoil.dominantParty.partyLeader = player2;
+    turmoil.dominantParty.delegates.add(player2);
+    turmoil.dominantParty.delegates.add(player2);
+
+    card.resolve(game);
+    expect(player.production.heat).to.eq(0);
+    expect(player2.production.heat).to.eq(3);
+    expect(game.getTemperature()).to.eq(-26);
+  });
+});

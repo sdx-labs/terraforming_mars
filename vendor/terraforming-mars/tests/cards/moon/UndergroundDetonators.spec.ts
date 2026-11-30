@@ -1,0 +1,41 @@
+import {IGame} from '../../../src/server/IGame';
+import {testGame} from '../../TestGame';
+import {TestPlayer} from '../../TestPlayer';
+import {UndergroundDetonators} from '../../../src/server/cards/moon/UndergroundDetonators';
+import {expect} from 'chai';
+import {MoonExpansion} from '../../../src/server/moon/MoonExpansion';
+import {MoonData} from '../../../src/server/moon/MoonData';
+
+describe('UndergroundDetonators', () => {
+  let game: IGame;
+  let player: TestPlayer;
+  let card: UndergroundDetonators;
+  let moonData: MoonData;
+
+  beforeEach(() => {
+    [game, player] = testGame(1, {expansions: {moon: true}});
+    card = new UndergroundDetonators();
+    moonData = MoonExpansion.moonData(game);
+  });
+
+  it('can play', () => {
+    player.cardsInHand = [card];
+    player.megaCredits = card.cost;
+    expect(player.getPlayableCards()).does.include(card);
+  });
+
+  it('play', () => {
+    player.steel = 0;
+    player.titanium = 0;
+    moonData.miningRate = 0;
+    expect(player.terraformRating).eq(14);
+
+    card.play(player);
+
+    expect(player.titanium).eq(1);
+    expect(player.steel).eq(1);
+    expect(moonData.miningRate).eq(1);
+    expect(player.terraformRating).eq(15);
+  });
+});
+

@@ -1,0 +1,12 @@
+node_modules/
+dist/
+outputs/
+.env
+.env.*
+!.env.example
+.dev.vars*
+.wrangler/
+.sites-runtime/
+*.tsbuildinfo
+coverage/
+vendor/terraforming-mars/build/

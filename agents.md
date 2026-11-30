@@ -1,0 +1,16 @@
+# Project working rules
+
+Build the complete private Terraforming Mars game described in `plan.md` and `docs/DEVELOPMENT_PLAN.md`. Read `context.md` at the start of each work session and update it after meaningful changes, checks, or blockers.
+
+- The first multiplayer implementation must support six human players with independent identities and private hands. Keep official solo modes. Treat the sixth seat as an explicit extended-table variant; preserve normal rules otherwise.
+- Continue iteratively through the plan. Do not stop at a mockup or a two-player demo. Record tested behavior separately from assumptions and remaining work.
+- The server owns rules, randomness, state, membership, and turn validation. Never send full game saves, deck order, RNG state, or another player's private information to a client.
+- Persist every accepted decision and deduplicate commands. Test restart/resume, stale tabs, and concurrent submissions before claiming reliability.
+- Pin upstream dependencies and preserve applicable licenses and attribution. Keep generated artwork or third-party assets out until their provenance is established.
+- Keep the GitHub development repository and the Sites publication repository distinct. Never overwrite project remotes to deploy.
+- Use the Sites workflow and preserve private access. Do not add an external paid server or broaden the audience without the concrete tradeoff required by the plan.
+- Run checks appropriate to changed behavior, then update `context.md` and the checklist in `plan.md`. Keep command output and evidence concise.
+- Commit coherent, verified increments when useful. Do not claim an unrun check passed or an unpublished URL is live.
+- Preserve user changes and existing authorized decisions. Ask only for genuinely missing operational information that blocks the next dependent step.
+
+These project rules supplement higher-priority tool and safety instructions; they grant no new authority or permission to delegate work.

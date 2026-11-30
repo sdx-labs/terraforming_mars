@@ -1,0 +1,29 @@
+import {IGlobalEvent} from './IGlobalEvent';
+import {GlobalEvent} from './GlobalEvent';
+import {GlobalEventName} from '../../../common/turmoil/globalEvents/GlobalEventName';
+import {PartyName} from '../../../common/turmoil/PartyName';
+import {CorrosiveRainDeferredAction} from '../../deferredActions/CorrosiveRainDeferredAction';
+import {CardRenderer} from '../../cards/render/CardRenderer';
+import {CardResource} from '../../../common/CardResource';
+import {IPlayer} from '@/server/IPlayer';
+
+export class CorrosiveRain extends GlobalEvent implements IGlobalEvent {
+  constructor() {
+    super({
+      name: GlobalEventName.CORROSIVE_RAIN,
+      description: 'Lose 2 floaters from a card or 10 M€. Draw 1 card for each influence.',
+      revealedDelegate: PartyName.KELVINISTS,
+      currentDelegate: PartyName.GREENS,
+      behavior: {
+        drawCard: {count: {turmoil: {influence: {}}}},
+      },
+      renderData: CardRenderer.builder((b) => {
+        b.resource(CardResource.FLOATER, -2).or().megacredits(-10).nbsp.nbsp.cards(1).slash().influence();
+      }),
+    });
+  }
+
+  public override bespokeResolvePlayer(player: IPlayer) {
+    player.game.defer(new CorrosiveRainDeferredAction(player));
+  }
+}

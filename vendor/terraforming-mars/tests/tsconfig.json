@@ -1,0 +1,13 @@
+{
+    "compilerOptions": {
+        "outDir": "../build/tests",
+        "types": ["node", "mocha", "chai"]
+    },
+    "extends": "../tsconfig.json",
+    "include": [
+        "testing/setup.ts",
+        "client/vitest.setup.ts",
+        "../src/client/genfiles.d.ts",
+        "**/*.spec.ts"
+    ]
+}

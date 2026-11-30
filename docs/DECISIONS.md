@@ -1,0 +1,31 @@
+# Implementation decisions
+
+## Six seats from the first multiplayer build
+
+Sean explicitly changed the first implementation to six people. Use six independent accounts and six unique colors. Preserve standard mechanics and label the extra seat as an extended-table mode; this is not a claim that the printed rules support six players. Default Corporate Era plus Prelude provides enough corporation and Prelude offers without duplicating cards. Validate any smaller preset's deck capacity before dealing.
+
+## Replay accepted inputs to restore unfinished decisions
+
+Upstream `Game.serialize()` currently writes an empty deferred-actions array; `Game.deserialize()` regenerates a normal phase prompt rather than serializing every in-flight callback. A raw snapshot is therefore insufficient for the promised exact pending-choice recovery.
+
+Store the initial game configuration, private strong random-generator state, fixed player identities, and every accepted input in revision order. Recreate the initial game and replay accepted inputs to reconstruct outstanding callbacks deterministically. Persistence acknowledges only committed inputs. Measure replay cost on long games before release; add verified safe checkpoints later if needed. A full snapshot can be diagnostic evidence, but it is not initially the recovery authority.
+
+## Isolate Node integration instead of running a Node server on Sites
+
+Bundle the shared TypeScript engine for Web APIs. Replace the upstream database and game-loader entry points with an explicit no-side-effect adapter; the application command store owns persistence. Import only base, Corporate Era, and Prelude manifests. Keep the upstream code and GPLv3 notices together.
+
+The Sites image currently lacks the documented starter and source-workflow helper scripts. Engine adaptation and service tests can proceed independently. Resolve a supported publication build before deployment and record the actual path here; do not claim a local harness is a published Site.
+
+## Commit the complete room recovery record with one conditional write
+
+For the first private-table service, a D1 row contains the room membership, immutable start manifest, accepted engine journal, command receipts, and pause/archive state. A command reads revision N, computes a candidate in request-local memory, then uses one `UPDATE ... WHERE revision = N RETURNING revision` to commit the whole record and revision N+1. A zero-row result is a conflict. Exact retries find the stored actor-bound command ID and payload hash. No independent receipt or membership write can succeed without the corresponding state.
+
+This deliberately avoids treating a multi-statement D1 batch as an application-level conditional transaction. Polling a known revision checks membership first and does not replay unchanged games. The initial document limit is 1.5 MB, leaving room under D1's row limit; validate realistic long games before release. No production schema has been deployed yet; `db/schema.sql` currently supplies the local test harness and needs a supported migration package.
+
+## Treat generated table names and optional draft repicks explicitly
+
+Upstream generates a random display name separately from its game RNG. Omit that name from the rules projection and use the persisted room title. Preserve the upstream optional-input flag for draft repicks, so a submitted picker can wait while the remaining five people make required picks.
+
+## Preserve the scope of test evidence
+
+Automated six-account tests use synthetic trusted-header identities. Complete engine simulations and replay comparisons are strong adapter evidence but are not human or hosted browser validation. Keep the exact Turmoil-only inherited-test exclusion visible and retain an all-contexts command that reproduces it. See `IMPLEMENTATION_EVIDENCE.md`.

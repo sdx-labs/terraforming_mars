@@ -1,0 +1,163 @@
+import test from 'node:test';
+import assert from 'node:assert/strict';
+import {readFile, mkdtemp, rm} from 'node:fs/promises';
+import {tmpdir} from 'node:os';
+import path from 'node:path';
+import {Miniflare} from 'miniflare';
+import {minimalResponse} from './helpers.mjs';
+
+const base = 'https://mars.example';
+const actors = Array.from({length: 6}, (_, i) => ({id: `account-${i}`, email: `player${i}@example.com`}));
+const outsider = {id: 'outsider', email: 'outsider@example.com'};
+const uuid = () => crypto.randomUUID();
+
+async function harness(t, persist = false) {
+  const dir = await mkdtemp(path.join(tmpdir(), 'mars-store-test-'));
+  const options = {modules: true, scriptPath: path.resolve('dist/server/index.js'), compatibilityDate: '2026-01-01', cf: false,
+    d1Databases: {DB: 'mars-test'}, ...(persist ? {d1Persist: dir} : {})};
+  let worker = new Miniflare(options);
+  const db = await worker.getD1Database('DB');
+  await db.exec((await readFile('db/schema.sql', 'utf8')).replaceAll('\n', ' '));
+  t.after(async () => {await worker.dispose(); await rm(dir, {recursive: true, force: true});});
+  return {
+    db,
+    async restart() {await worker.dispose(); worker = new Miniflare(options);},
+    async request(actor, endpoint, body, extraHeaders = {}) {
+      const headers = {...(actor ? {'oai-authenticated-user-id': actor.id, 'oai-authenticated-user-email': actor.email} : {}), ...extraHeaders};
+      if (body !== undefined) {headers['content-type'] = 'application/json'; headers.origin ??= base;}
+      const response = await worker.dispatchFetch(base + endpoint, {method: body === undefined ? 'GET' : 'POST', headers, ...(body === undefined ? {} : {body: JSON.stringify(body)})});
+      return {status: response.status, headers: response.headers, data: response.status === 204 ? null : await response.json()};
+    },
+  };
+}
+
+async function sixPlayerRoom(h, {start = true} = {}) {
+  const created = await h.request(actors[0], '/api/rooms', {commandId: uuid(), title: 'Six friends on Mars', name: 'Player 1', settings: {}, invites: actors.slice(1).map((actor, i) => ({name: `Player ${i + 2}`, email: actor.email}))});
+  assert.equal(created.status, 200, JSON.stringify(created.data));
+  let room = created.data.room;
+  for (const actor of actors.slice(1)) {
+    const joined = await h.request(actor, `/api/rooms/${room.id}`, {commandId: uuid(), expectedRevision: room.revision, type: 'join'});
+    assert.equal(joined.status, 200, JSON.stringify(joined.data));
+    room = joined.data.room;
+  }
+  if (start) {
+    const started = await h.request(actors[0], `/api/rooms/${room.id}`, {commandId: uuid(), expectedRevision: room.revision, type: 'start'});
+    assert.equal(started.status, 200, JSON.stringify(started.data));
+    room = started.data.room;
+  }
+  return room;
+}
+
+function decision(room, response = minimalResponse(room.table.decision)) {
+  return {commandId: uuid(), expectedRevision: room.revision, type: 'decision', promptId: room.table.promptId, response};
+}
+
+test('Worker + D1: six accounts join, start, and receive only their own offers', async t => {
+  const h = await harness(t);
+  const room = await sixPlayerRoom(h);
+  const views = [];
+  for (const actor of actors) {
+    const read = await h.request(actor, `/api/rooms/${room.id}`);
+    assert.equal(read.status, 200);
+    assert.match(read.headers.get('cache-control'), /no-store/);
+    assert.equal(read.data.room.table.players.length, 6);
+    assert.equal(read.data.room.seats.filter(s => s.yours).length, 1);
+    views.push(read.data.room);
+  }
+  assert.equal(new Set(views.map(v => v.table.seatId)).size, 6);
+  assert.equal(new Set(views.flatMap(v => v.table.offers.projects.map(c => c.name))).size, 60);
+  for (const [index, view] of views.entries()) {
+    const encoded = JSON.stringify(view);
+    for (const [otherIndex, other] of views.entries()) {
+      if (index !== otherIndex) for (const card of other.table.offers.projects) assert.ok(!encoded.includes(JSON.stringify(card.name)));
+    }
+    for (const key of ['journal', 'randomState', 'creationHash', 'receipts', 'hostId', 'userId']) assert.ok(!encoded.includes(`"${key}"`));
+  }
+  assert.equal((await h.request(outsider, `/api/rooms/${room.id}`)).status, 403);
+  assert.equal((await h.request(outsider, `/api/rooms/${room.id}?revision=${room.revision}`)).status, 403);
+  assert.equal((await h.request(null, `/api/rooms/${room.id}`)).status, 401);
+  assert.deepEqual((await h.request(outsider, '/api/rooms')).data.rooms, []);
+  assert.equal((await h.request(actors[1], `/api/rooms/${room.id}?revision=${room.revision}`)).status, 204);
+});
+
+test('Worker + D1: duplicate retries commit once; changed payload and stale tab are rejected', async t => {
+  const h = await harness(t);
+  const room = await sixPlayerRoom(h);
+  const command = decision(room);
+  const first = await h.request(actors[0], `/api/rooms/${room.id}`, command);
+  assert.equal(first.status, 200);
+  const again = await h.request(actors[0], `/api/rooms/${room.id}`, command);
+  assert.equal(again.status, 200);
+  assert.equal(again.data.duplicate, true);
+  assert.equal(again.data.acceptedRevision, first.data.acceptedRevision);
+  const changed = await h.request(actors[0], `/api/rooms/${room.id}`, {...command, response: {type: 'option'}});
+  assert.equal(changed.status, 409);
+  assert.equal(changed.data.error.code, 'command_id_reused');
+  const stale = await h.request(actors[0], `/api/rooms/${room.id}`, {...command, commandId: uuid()});
+  assert.equal(stale.status, 409);
+  const saved = await h.db.prepare('SELECT revision, document FROM rooms WHERE id = ?').bind(room.id).first();
+  assert.equal(saved.revision, room.revision + 1);
+  assert.equal(JSON.parse(saved.document).journal.length, 1);
+});
+
+test('Worker + D1: concurrent commands cannot overwrite each other', async t => {
+  const h = await harness(t);
+  const room = await sixPlayerRoom(h);
+  const other = (await h.request(actors[1], `/api/rooms/${room.id}`)).data.room;
+  const responses = await Promise.all([
+    h.request(actors[0], `/api/rooms/${room.id}`, decision(room)),
+    h.request(actors[1], `/api/rooms/${room.id}`, decision(other)),
+  ]);
+  assert.deepEqual(responses.map(r => r.status).sort(), [200, 409]);
+  const saved = await h.db.prepare('SELECT revision, document FROM rooms WHERE id = ?').bind(room.id).first();
+  assert.equal(saved.revision, room.revision + 1);
+  assert.equal(JSON.parse(saved.document).journal.length, 1);
+  const losingActor = actors[responses.findIndex(r => r.status === 409)];
+  const current = (await h.request(losingActor, `/api/rooms/${room.id}`)).data.room;
+  assert.equal((await h.request(losingActor, `/api/rooms/${room.id}`, decision(current))).status, 200);
+});
+
+test('Worker + D1: simultaneous copies of the same decision return one receipt', async t => {
+  const h = await harness(t);
+  const room = await sixPlayerRoom(h);
+  const command = decision(room);
+  const responses = await Promise.all(Array.from({length: 3}, () => h.request(actors[0], `/api/rooms/${room.id}`, command)));
+  assert.ok(responses.every(r => r.status === 200));
+  assert.equal(responses.filter(r => r.data.duplicate === false).length, 1);
+  assert.equal(new Set(responses.map(r => r.data.acceptedRevision)).size, 1);
+});
+
+test('Worker + D1: persisted decisions and private seat survive a Worker restart', async t => {
+  const h = await harness(t, true);
+  const room = await sixPlayerRoom(h);
+  const command = decision(room);
+  const accepted = await h.request(actors[0], `/api/rooms/${room.id}`, command);
+  assert.equal(accepted.status, 200);
+  await h.restart();
+  const restored = await h.request(actors[0], `/api/rooms/${room.id}`);
+  assert.equal(restored.status, 200);
+  assert.deepEqual(restored.data.room, accepted.data.room);
+  const retry = await h.request(actors[0], `/api/rooms/${room.id}`, command);
+  assert.equal(retry.data.duplicate, true);
+  assert.equal((await h.request(outsider, `/api/rooms/${room.id}`)).status, 403);
+});
+
+test('Worker + D1: membership, host controls, prompt ownership, and request boundaries are enforced', async t => {
+  const h = await harness(t);
+  const room = await sixPlayerRoom(h);
+  const path = `/api/rooms/${room.id}`;
+  const otherAccountSameEmail = {id: 'different-account', email: actors[1].email};
+  assert.equal((await h.request(otherAccountSameEmail, path)).status, 403);
+  assert.equal((await h.request(outsider, path, {commandId: uuid(), expectedRevision: room.revision, type: 'join'})).status, 403);
+  assert.equal((await h.request(actors[1], path, {commandId: uuid(), expectedRevision: room.revision, type: 'pause', paused: true})).status, 403);
+  assert.equal((await h.request(actors[1], path, decision(room))).status, 409);
+  assert.equal((await h.request(actors[0], path, decision(room), {origin: 'https://attacker.example'})).status, 403);
+  assert.equal((await h.request(actors[0], path, {...decision(room), oversized: 'x'.repeat(20_000)})).status, 413);
+  assert.equal((await h.request(actors[0], path, decision(room, {type: 'card', cards: ['invented']}))).status, 422);
+  assert.equal((await h.request(actors[0], path)).data.room.revision, room.revision);
+  const pause = await h.request(actors[0], path, {commandId: uuid(), expectedRevision: room.revision, type: 'pause', paused: true});
+  assert.equal(pause.status, 200);
+  assert.equal((await h.request(actors[0], path, decision(pause.data.room))).data.error.code, 'paused');
+  const resume = await h.request(actors[0], path, {commandId: uuid(), expectedRevision: pause.data.room.revision, type: 'pause', paused: false});
+  assert.equal((await h.request(actors[0], path, decision(resume.data.room))).status, 200);
+});
