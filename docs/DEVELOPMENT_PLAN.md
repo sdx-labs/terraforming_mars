@@ -1,6 +1,6 @@
 # Terraforming Mars development and implementation plan
 
-**Owner:** Sean · **Baseline:** November 30, 2026 · **Stage:** Six-player engine and persistent service validated locally; interface and hosted integration in progress.
+**Owner:** Sean · **Baseline:** November 30, 2026 · **Stage:** Owner-private version 1 deployed; hosted initial loading verified; live game creation and resume acceptance in progress.
 
 Build a private, persistent Terraforming Mars table in ChatGPT Sites. Friends should be able to play together on game night, leave the table, and finish later from another device. The first release includes the base game, Corporate Era, Prelude, optional research drafting, and official solo modes. A complete game must work from corporation selection through final scoring without manual resource corrections.
 
@@ -157,4 +157,4 @@ Sean owns product scope and playtest acceptance. Engineering owns architecture, 
 
 Completed planning work: recovered the original approved plan, fixed the release scope, reviewed Sites storage and identity constraints, identified a pinned reuse candidate, and created a 268-definition coverage register with verified source/test paths. The project checkout started empty. It now includes a pinned engine adapter and the six-seat Worker/D1 service; current evidence is recorded in [IMPLEMENTATION_EVIDENCE.md](IMPLEMENTATION_EVIDENCE.md).
 
-Engine bundling, pending-choice replay, six-seat turn flow, complete automated game journeys, private account-bound views, and D1 conditional writes are now tested. Sites confirms external invitations are available. The next work is supported Sites frontend/migration integration and the six-player browser interface; real invited-friend access and publication remain unverified. See [../plan.md](../plan.md) for the execution checklist.
+Engine bundling, pending-choice replay, six-seat turn flow, complete automated game journeys, private account-bound views, and D1 conditional writes are now tested. Sites confirms external invitations are available. The React interface, official Sites migration package, source upload, and private version 1 publication are complete. Native logs verify authenticated initial page/API loading and live database reads. Next work is hosted game creation/action/resume, device interaction, recovery/capacity checks, and actual invited-friend acceptance. The current environment connection restriction is being addressed through a narrow owner-approved hostname grant. See [../plan.md](../plan.md) for the execution checklist.

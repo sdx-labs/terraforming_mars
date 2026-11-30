@@ -2,7 +2,7 @@
 
 The detailed plan is [docs/DEVELOPMENT_PLAN.md](docs/DEVELOPMENT_PLAN.md). This checklist tracks execution and supersedes its original two-/five-player milestone limits with Sean's **six-player first implementation** requirement.
 
-**Release status:** [Owner-private version 1 is deployed](https://mars-private-table.deep-boar-8280.chatgpt.site) from commit `91bb462`. Live D1 provisioning and both tables are verified, and all 115 application checks pass. Native logs now confirm authenticated initial page/API loading and database-backed room-list reads. Direct Cloud Browser access remains blocked; fresh sign-in, game writes/resume, device, capacity, restore, and invited-friend acceptance remain open. Automatic continuation is paused pending an owner live-game test or recovered browser access; friend access also awaits the intended email addresses. The deployed Site remains online. See [release evidence](docs/RELEASE.md).
+**Release status:** [Owner-private version 1 is deployed](https://mars-private-table.deep-boar-8280.chatgpt.site) from commit `91bb462`. Live D1 provisioning and both tables are verified, and all 115 application checks pass. Native logs now confirm authenticated initial page/API loading and database-backed room-list reads. Direct Cloud Browser access remains blocked; fresh sign-in, game writes/resume, device, capacity, restore, and invited-friend acceptance remain open. The user resumed the goal. Live verification now awaits approval to add the exact Site hostname to the Cloud environment’s restricted allowlist; its proxy currently rejects the connection. Friend emails are needed only for friend access, not independent work. The deployed Site remains online. See [release evidence](docs/RELEASE.md).
 
 ## M0 Prove engine and hosting
 
