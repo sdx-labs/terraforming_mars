@@ -2,7 +2,7 @@
 
 The detailed plan is [docs/DEVELOPMENT_PLAN.md](docs/DEVELOPMENT_PLAN.md). This checklist tracks execution and supersedes its original two-/five-player milestone limits with Sean's **six-player first implementation** requirement.
 
-**Release status:** Active launch work. The official public Sites source now establishes the D1/artifact contract; generated migrations pass actual local D1 checks, and authenticated read-only access to the empty Site source repository succeeds. The Site is still unpublished. Browser, hosted identity/storage, device, capacity, restore, and invited-friend acceptance remain open. See [hosting status](docs/HOSTING_SETUP.md).
+**Release status:** [Owner-private version 1 is deployed](https://mars-private-table.deep-boar-8280.chatgpt.site) from commit `91bb462`. Live D1 provisioning and both tables are verified, and all 115 application checks pass. Cloud Browser cannot reach the Site from this environment, so hosted sign-in/play, device, capacity, restore, and invited-friend acceptance remain open. See [release evidence](docs/RELEASE.md).
 
 ## M0 Prove engine and hosting
 
@@ -63,9 +63,9 @@ The detailed plan is [docs/DEVELOPMENT_PLAN.md](docs/DEVELOPMENT_PLAN.md). This 
 - [ ] Run complete multiplayer games including six people, plus solo win/loss boundaries.
 - [ ] Finish privacy, concurrency, restart, and load validation.
 - [ ] Record measured limits, migrations, restore, and maintenance procedure.
-- [ ] Package and deploy through Sites with the agreed private audience.
+- [x] Package and deploy through Sites with the agreed private audience (version 1; source provenance and live D1 tables verified).
 - [ ] Verify an invited friend can use the deployed site and resume their seat.
-- [ ] Record released version, evidence, remaining issues, and next work in `context.md`.
+- [x] Record released version, evidence, remaining issues, and next work in `context.md` and `docs/RELEASE.md`.
 
 Do not mark an item complete based only on code existing. Record the validation evidence and its limits.
 

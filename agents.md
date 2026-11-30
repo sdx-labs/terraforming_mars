@@ -12,6 +12,7 @@ Build the complete private Terraforming Mars game described in `plan.md` and `do
 - Preserve the official Sites artifact contract documented in `docs/SITES_BUILD_INTEGRATION.md`; append immutable generated migrations and never create schemas in request handlers. Keep source credentials in memory and hidden stdin, scoped to the exact returned repository.
 - Use the Sites workflow and preserve private access. Do not add an external paid server or broaden the audience without the concrete tradeoff required by the plan.
 - Run checks appropriate to changed behavior, then update `context.md` and the checklist in `plan.md`. Keep command output and evidence concise.
+- Preserve the version 1 release provenance in `docs/RELEASE.md`. Publication success and live schema existence do not establish browser play or six-human acceptance.
 - Commit coherent, verified increments when useful. Do not claim an unrun check passed or an unpublished URL is live.
 - Preserve user changes and existing authorized decisions. Ask only for genuinely missing operational information that blocks the next dependent step.
 

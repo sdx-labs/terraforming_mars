@@ -1,10 +1,10 @@
 # Implementation evidence
 
-November 30, 2026 (UTC). These are local automated results, not a published release or a six-person human playtest.
+November 30, 2026 (America/New_York). Local automated results and native release evidence are distinguished below. They do not establish a six-person human playtest.
 
 ## Current verified increment
 
-The current application suite passes 113 checks. The selected inherited gate's last run passed 969 checks; subsequent increments change no saved-input or rules behavior. The application build uses the same corrected adapter as the Worker and inherited suite. The earlier 56-test interface milestone below is historical evidence, superseded by the current implementation.
+The current application suite passes 115 checks. The selected inherited gate's last run passed 969 checks; subsequent increments change no saved-input or rules behavior. The application build uses the same corrected adapter as the Worker and inherited suite. The earlier 56-test interface milestone below is historical evidence, superseded by the current implementation.
 
 - Lobby rule, invitation, and profile editors enforce occupied-seat ownership and stale-edit protection. Beginner tables support all six independent ten-card hands and mixed beginner/regular selection; incompatible Prelude/solo settings are rejected.
 - A targeted rules review found that inherited attack prompts omitted legal partial and own-resource choices. The adapter now exposes them, with 17 independent attack checks for actual stock changes, protected targets, valid amounts, solo effects, and mandatory-cost preservation. The catalog wording was corrected alongside the behavior. See [card/rules review](CARD_RULES_REVIEW.md).
@@ -19,7 +19,7 @@ The current application suite passes 113 checks. The selected inherited gate's l
 - A real six-seat setup from seed 401 deals PhoboLog, Business Empire, and Donation. Buying seven projects leaves 2 M€. Choosing Business Empire first discards it for 15 M€ with no production increase; Donation first permits Business Empire and its six-step M€ production increase. The rendered warning predicts the first outcome and disappears after Donation. Other known card/input warnings also render as plain consequences before confirmation.
 - Exact terminal capacity/version status/code pairs clear only the actor's persisted retry, preserve the server explanation, and leave the authoritative save intact. The interface returns to other tables instead of remaining stuck on Retry. Unknown 5xx, storage outages, network failures, and 429 remain retryable with the same command; authentication failures clear recovery state.
 
-The cloud browser workspace initialized successfully in the earlier attempt, but the managed preview still failed on relay readiness. The later environment recheck found no recovered helpers, enabled-D1 contract, or relay recovery evidence; no redundant preview retry was made. No page, phone/tablet layout, or interactive browser journey has been verified. The Site remains private and unpublished. The [operations document](OPERATIONS.md) distinguishes tested local restart behavior from the hosted restore drill and version-routing work still required.
+Version 1 is now deployed privately; native inspection confirms its source commit and both live D1 tables. Cloud Browser failed to connect to the production URL, and URL policy blocked inspection of its resulting error page. No interactive browser journey or phone/tablet layout has been verified. See [release evidence](RELEASE.md); the [operations document](OPERATIONS.md) distinguishes local restart behavior from the hosted restore drill still required.
 
 ## Runtime and source
 
@@ -48,7 +48,7 @@ Concurrent different decisions at the same revision yield one commit and one con
 
 Wrong-seat prompt IDs, non-host pause attempts, cross-origin writes, oversized requests, and illegal decisions are rejected. Paused games reject decisions until resumed. Private responses are marked `no-store`.
 
-These checks simulate trusted identity headers at the Worker boundary. Real Sites dispatch sign-in, an invited friend's browser, network interruptions in the UI, and the deployed database still require verification.
+These checks simulate trusted identity headers at the Worker boundary. Real Sites dispatch sign-in, an invited friend's browser, network interruptions in the UI, and gameplay persistence on the deployed database still require verification. The hosted schema itself is confirmed by native inspection.
 
 ## Card tests and known exclusion
 
@@ -62,9 +62,9 @@ The coverage register marks source imported and inherited tests run. Its new `up
 
 ## Sites state and remaining work
 
-Private Site identity is persisted in `.openai/hosting.json`. `get_site` confirms owner-only access and that external-viewer invitations are available. No audience was broadened and no invitations were sent. The expected origin is not a live deployment.
+Owner-private Site version 1 is live at https://mars-private-table.deep-boar-8280.chatgpt.site. The native saved version records source commit `91bb462887578fa1b1679034ae43cfd9f0d33460` and successful deployment `appgdep_6b0db2d729a88191ba548120cb2cd58f`. Native database inspection confirms `DB`, `rooms`, and `replay_budgets`. No audience was broadened and no invitations were sent.
 
-The documented Sites setup/build/source helpers and executable Vinext template files are unavailable in this environment and through attempted skill-resource reads. The README and capability references are available. Worker unit/integration work proceeds independently; supported frontend setup, migrations, source synchronization, packaging, and publication remain open. The later interface increment below records the actual managed preview attempt and its relay failure.
+The official public Sites source resolved the build/migration contract. A narrow reviewed source helper authenticated and uploaded the exact commit; remote `main` was verified before saving. The installed helper remains absent, but no longer blocks deployment. `RELEASE.md` records accepted archive layout, version identifiers, and remaining browser limits.
 
 Release gates still include real prompt/UI interaction coverage, complete independent card/printed-ID checks, hosted replay CPU/memory and load budgets, complete human/browser journeys, accessibility and device checks, hosted auth/D1 verification, a backup/restore drill, and invited-friend access.
 
@@ -76,7 +76,7 @@ This earlier interface milestone added a six-default invitation lobby, solo pres
 
 The full application run passed **56 tests**. Two additional real-model React render tests passed afterward, and the final build succeeded. The new evidence includes all seat counts 2–6, an independently calculated 52-point score, first/second-place award ties and a sixth-seat award win, solo 63-vs-62 TR boundaries and exact generation deadlines, catalog completeness, payment/prompt validation, client revision handling, private history filtering, immutable finished-game rematches, and HTTP asset/catalog serving. The render tests use six actual engine starting-choice models and the actual Tharsis board geometry, including keyboard-selectable targets. They do not establish visual quality or browser interaction correctness.
 
-The actual managed preview command failed with `relay could not open browser port 4173: timed out waiting for relay readiness`; `sites-preview status` reported stopped. No browser page was opened, and no alternate browser infrastructure was created. Browser/device QA is unverified. The new `scripts/dev.mjs` is a daemon-owned local Worker/D1 development command, with no mock auth in the application. See `HOSTING_SETUP.md` for unresolved publication-helper, Vinext integration, and D1 metadata details.
+The actual managed preview command failed with `relay could not open browser port 4173: timed out waiting for relay readiness`; `sites-preview status` reported stopped. No browser page was opened, and no alternate browser infrastructure was created. Browser/device QA is unverified. The new `scripts/dev.mjs` is a daemon-owned local Worker/D1 development command, with no mock auth in the application. That earlier failure is historical; source, D1 packaging, and publication were subsequently resolved as recorded in `RELEASE.md`.
 
 ## Official Sites D1 integration
 

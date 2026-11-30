@@ -1,6 +1,6 @@
 # Persistence, upgrades, and recovery
 
-Current status: the Worker and local D1 persistence are tested. No production database or Site version has been deployed. Hosted backup/export commands, retention, migration metadata, and rollback controls must be verified through the supported Sites integration before release.
+Current status: owner-private Site version 1 is deployed, and native inspection confirms live D1 binding `DB` with `rooms` and `replay_budgets`. Local persistence/migration/restart checks pass. Hosted gameplay, backup/export commands, retention, and restoration/rollback behavior remain unverified; see `RELEASE.md`. Do not promise recoverability from a production backup until the drill below passes.
 
 ## Recovery record
 
@@ -28,9 +28,9 @@ Every accepted command commits its new document, audience, receipt, and revision
 4. Before the first live rules upgrade, implement and verify routing to retained compatible adapters or a proven journal migration. The current single-adapter guard prevents silent reinterpretation but does not keep an older game playable on a newer adapter.
 5. Keep database migrations additive and backward compatible for any supported rollback window. Never edit an applied migration or assume reverting code also reverts data.
 
-No production games exist yet. Adapter version 2 introduces corrected optional resource-removal choices and the all-beginner starting-phase correction. Older local fixtures are intentionally rejected rather than relabeled.
+No production games were created by the deployment workflow. Adapter version 2 introduces corrected optional resource-removal choices and the all-beginner starting-phase correction. Older local fixtures are intentionally rejected rather than relabeled.
 
-## Restore drill required before publication
+## Hosted restore drill still required
 
 Use the supported Sites database backup/export facility once available. Verify its actual consistency guarantees and restoration mechanism; no hosted facility is assumed here.
 
