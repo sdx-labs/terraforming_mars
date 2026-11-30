@@ -1,6 +1,6 @@
 # UI/UX implementation evidence
 
-November 30, 2026. This record follows the [UI/UX plan](UI_UX_IMPROVEMENT_PLAN.md). The complete program remains in progress; its first functional increment covers the table, reference, payments and recovery. Publication provenance belongs in [RELEASE.md](RELEASE.md).
+November 30, 2026. This record follows the [UI/UX plan](UI_UX_IMPROVEMENT_PLAN.md). The complete program remains in progress; its first functional increment covers the table, reference, payments and recovery. This increment is live as **version 2**, from source `0373e780c7a02f93bd5020ab646092c16149e086`. Native deployment and source provenance are confirmed in [RELEASE.md](RELEASE.md); owner-only access is preserved.
 
 ## Implemented behavior
 

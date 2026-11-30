@@ -2,13 +2,13 @@
 
 A persistent online table for Sean and friends, delivered through ChatGPT Sites. The first release covers the original game with Corporate Era and Prelude, private games for 2–6 players, and official solo play.
 
-**Current stage:** [Private Site version 1 is live](https://mars-private-table.deep-boar-8280.chatgpt.site), and the initial hosted create/action/resume flow is verified. A started solo Prelude game has at least one accepted decision saved in D1 at revision 12; reopening its table link fetched the saved game afresh and synchronized the client at that revision. The build includes six-player tables and solo play; the latest application run passed 132 checks. Access remains owner-only. Visual choice comparison, device checks, and six-person acceptance remain open. See [release evidence and next checks](docs/RELEASE.md).
+**Current stage:** [Private Site version 2 is live](https://mars-private-table.deep-boar-8280.chatgpt.site), with the first table/reference/recovery redesign increment. Six-player tables and solo play remain supported; all 132 application checks pass. Access remains owner-only. Version 1's initial hosted create/action/resume evidence is preserved; visual validation of the new interface and six-person acceptance remain open. See [release evidence and next checks](docs/RELEASE.md).
 
 The sixth seat is an extended-table variant; the printed base game supports two to five people. The first multiplayer implementation supports all six seats from the beginning.
 
 Working documents: [current context](context.md), [execution checklist](plan.md), [project rules](agents.md), and [implementation evidence](docs/IMPLEMENTATION_EVIDENCE.md).
 
-The next experience program is defined in the [UI/UX improvement plan](docs/UI_UX_IMPROVEMENT_PLAN.md): persistent desktop table, readable mobile turns, shared card details, contextual rules, and clear decision/recovery states. Its [27 work packages](docs/ui-ux-backlog.csv) now track the first implemented table/reference/recovery increment. [Implementation evidence](docs/UI_UX_IMPLEMENTATION_EVIDENCE.md) separates local checks from visual and human acceptance.
+The next experience program is defined in the [UI/UX improvement plan](docs/UI_UX_IMPROVEMENT_PLAN.md): persistent desktop table, readable mobile turns, shared card details, contextual rules, and clear decision/recovery states. Its [27 work packages](docs/ui-ux-backlog.csv) now track the first published table/reference/recovery increment. [Implementation evidence](docs/UI_UX_IMPLEMENTATION_EVIDENCE.md) separates local checks from visual and human acceptance.
 
 Run `npm ci`, then `npm test` for the 132 application checks, including long engine journeys and actual Worker/D1 integration. Run `npm run test:rules` for the 969 selected inherited card checks; nine reviewed prompt assertions are updated during bundling for corrected resource-removal choices. `npm run test:rules:all-contexts` also runs the documented, currently failing Turmoil-only test. Builds use Node 24 or later.
 

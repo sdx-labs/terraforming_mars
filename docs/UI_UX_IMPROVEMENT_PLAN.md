@@ -1,6 +1,6 @@
 # Terraforming Mars UI/UX improvement plan
 
-**Date:** November 30, 2026 · **Status:** Implementation in progress. The first table/reference/recovery increment is locally implemented; publication and acceptance evidence are tracked in [the implementation record](UI_UX_IMPLEMENTATION_EVIDENCE.md).
+**Date:** November 30, 2026 · **Status:** Implementation in progress. The first table/reference/recovery increment is published in version 2; publication and acceptance evidence are tracked in [the implementation record](UI_UX_IMPLEMENTATION_EVIDENCE.md).
 
 Create a coherent, readable game table that lets a player understand the situation, compare options, and take a turn with minimal navigation. Sean's priorities are a polished interface that feels intentionally designed, clear rules and descriptions, and the information needed for a decision visible together.
 
@@ -194,7 +194,7 @@ When a source and implemented behavior disagree, record the discrepancy for rule
 
 ## Implementation sequence
 
-The detailed, dependency-ordered work packages are in [ui-ux-backlog.csv](ui-ux-backlog.csv). `P0` establishes the core interaction, accessibility, and reliability foundations; `P1` completes the requested reference and lifecycle experience. Both are required to finish the full redesign program; `P2` is optional polish. Earlier coherent increments may be released with their remaining scope recorded. UX-26/27 gate the full redesign, so their P1 dependencies are intentional. All are planned, not completed features.
+The detailed, dependency-ordered work packages are in [ui-ux-backlog.csv](ui-ux-backlog.csv). `P0` establishes the core interaction, accessibility, and reliability foundations; `P1` completes the requested reference and lifecycle experience. Both are required to finish the full redesign program; `P2` is optional polish. Earlier coherent increments may be released with their remaining scope recorded. UX-26/27 gate the full redesign, so their P1 dependencies are intentional. The backlog now distinguishes planned work, partial implementation and locally verified interactions. None is yet marked fully accepted; see the implementation record.
 
 | Stage | Deliverable | Exit condition |
 | --- | --- | --- |
@@ -249,4 +249,4 @@ Use meaningful interaction tests for changed behavior, targeted server tests for
 
 Deploy coherent increments to the same owner-private Site using the established exact-source/artifact workflow. Verify a saved pre-redesign game resumes before release acceptance; retain compatible schemas and recovery semantics. Do not mark visual or six-human acceptance complete from source inspection or API logs. The existing Cloud-host approval remains valid, but its unapplied setting is a tooling limit for direct Cloud browser QA, not a reason to restart planning or ask the same permission again.
 
-The next implementation step is **Stage A followed by the complete-turn vertical slice in Stage B**, using the existing solo game only for authorized private verification and synthetic fixtures for review artifacts. The planning deliverable is complete; all redesign implementation and validation work remains explicitly tracked in the backlog.
+The first Stage B table/reference/recovery increment is published. Continue the remaining content, eligibility, chained-action, lifecycle and accessibility work while completing Stage A visual validation and Stage E integrated acceptance. Use synthetic fixtures for review artifacts. The full program remains active, with tested behavior and remaining work explicitly tracked in the backlog and implementation record.

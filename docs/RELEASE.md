@@ -1,5 +1,28 @@
 # Private Site release record
 
+**Current release: version 2**, deployed successfully on November 30, 2026, at 6:17:34 p.m. EST (23:17:34 UTC). It contains the first table/reference/recovery redesign increment. Version 1's provenance and hosted gameplay evidence are retained below.
+
+## Version 2: first UI/UX increment
+
+| Item | Verified value |
+| --- | --- |
+| Site | `appgprj_6b0d9e90cdfc819189d70e26ce2587ce` |
+| Source commit | `0373e780c7a02f93bd5020ab646092c16149e086` |
+| Saved version | `appgprj_6b0d9e90cdfc819189d70e26ce2587ce~appgver_aca3b91bd3e88191afb69557d437a4d2` |
+| Deployment | `appgdep_6b0e03e3d25c81919edd03cbd3ccc51a` |
+| Result | `succeeded` |
+| Local archive | `/workspace/terraforming-mars-ui-release-v2.tar` |
+| Archive SHA-256 | `634f273d8defc5bf9ae7b4d6451386b38cd4bb7838236b307a1466c2bc3e7c31` |
+| Rules adapter / schema | `2` / unchanged |
+
+The exact source was fast-forwarded into the separate deployment checkout, built there, pushed without force, and read back from Sites `main`. Native `get_site_version` confirms the same SHA and version number 2. Native deployment succeeded at the existing URL, and subsequent `get_site` confirms active status, one owner, zero external visitors and no groups. No invitation, audience change or production-game command was issued for this increment. The GitHub development remote was preserved.
+
+The final application gate passed **132/132 tests**, including eleven React/DOM interaction cases and the existing six-seat replay, privacy, Worker/D1, restart, retry and migration checks. This includes an additive per-seat decision sequence that preserves drafts on other players' updates and resets them after an own accepted decision; duplicates do not advance it. The selected inherited rules baseline remains the previously verified 969 checks; no engine rules changed or inherited gate was rerun.
+
+The new UI provides persistent desktop table regions, one placement map, shared card details and searchable reference, explicit payment allocation, public-player inspection, and distinct recovery states. [Implementation evidence](UI_UX_IMPLEMENTATION_EVIDENCE.md) records scope and limits. This is a published increment, not acceptance of the complete redesign program. No browser rendering, pre-redesign hosted-save comparison, phone/zoom/screen-reader session, or six-human playtest was performed for version 2. The historical hosted resume evidence below applies to version 1.
+
+## Original version 1 release
+
 Version 1 was deployed successfully on November 30, 2026, at 12:31 p.m. EST.
 
 **Live Site:** https://mars-private-table.deep-boar-8280.chatgpt.site
