@@ -45,6 +45,8 @@ The available package fixes the starter's framework versions at `vinext 1.0.0-be
 
 The managed preview reference says to use that CLI only when browser QA is needed and the cloud browser tool is available. It invokes a nonempty package `scripts.dev` with the managed Vite host/port arguments, otherwise serves the declared static directory. No standalone replacement server, alternate browser-control infrastructure, or network-policy change was introduced. The CLI contains no recoverable Vinext starter or Sites build plugin source.
 
+On the later browser-availability check, `cua.getState()` successfully initialized the browser workspace after an initial kernel reset. This provided concrete recovery evidence for one more managed preview attempt. `sites-preview start /workspace/terraforming_mars` still exited with `relay could not open browser port 4173: timed out waiting for relay readiness`; status returned stopped. No page was opened and no visual/device checks were performed. Browser initialization alone did not repair the preview relay.
+
 ## Next action
 
 Continue the framework-independent engine, service, and React UI work. Before publication, recover the complete supplied Sites/Vinext integration or obtain an authoritative supported equivalent; then generate D1 migrations, build the full artifact, open the existing Sites source repository through its workflow, package exact committed source, and deploy privately. The unavailable helper has not prevented meaningful engine/UI progress, so it alone does not justify stopping the overarching goal.

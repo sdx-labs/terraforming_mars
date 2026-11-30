@@ -1,15 +1,17 @@
-import {applyInput, createManifest, ENGINE_VERSION, projectGame, replayGame, SEAT_COLORS, type AcceptedInput, type Manifest, type Settings} from '../engine/index';
+import {applyInput, createManifest, ENGINE_VERSION, ADAPTER_VERSION, projectGame, replayGame, SEAT_COLORS, type AcceptedInput, type Manifest, type Settings} from '../engine/index';
 import {RoomStore, type StoredRoom} from './store';
 
 export type Actor = {id: string; email: string};
 type RoomSeat = {id: string; name: string; email: string; userId: string | null; color: typeof SEAT_COLORS[number]; beginner: boolean};
 type Receipt = {actor: string; id: string; hash: string; revision: number};
+type RematchOrigin = {sourceRoomId: string; commandHash: string};
 type Room = {
   version: 1;
   title: string;
   hostId: string;
   createdAt: string;
   creationHash: string;
+  rematchOrigin?: RematchOrigin;
   settings: Settings;
   seats: RoomSeat[];
   manifest: Manifest | null;
@@ -32,6 +34,11 @@ export function object(value: unknown): Record<string, any> {
 function text(value: unknown, label: string, max = 60): string {
   if (typeof value !== 'string' || !value.trim() || value.length > max || /[\u0000-\u001f\u007f]/.test(value)) fail(400, 'invalid_request', `${label} must contain 1–${max} characters.`);
   return value.trim();
+}
+function beginner(value: unknown, fallback = false): boolean {
+  if (value === undefined) return fallback;
+  if (typeof value !== 'boolean') fail(400, 'invalid_beginner', 'Beginner corporation must be true or false.');
+  return value;
 }
 export function normalizedEmail(value: unknown): string {
   const result = text(value, 'Email', 254).toLowerCase();
@@ -73,6 +80,9 @@ function encode(room: Room) {
   const audience = JSON.stringify(room.seats.map(s => s.userId === null ? `email:${s.email}` : `user:${s.userId}`));
   return {document, audience};
 }
+function ensureEngine(room: Room) {
+  if (room.manifest && (room.manifest.engineVersion !== ENGINE_VERSION || room.manifest.adapterVersion !== ADAPTER_VERSION)) fail(503, 'saved_version_unavailable', 'This saved table needs its original rules adapter. Its saved decisions have been preserved.');
+}
 function summary(row: StoredRoom, room: Room, actor: Actor) {
   const seat = member(room, actor);
   return {
@@ -84,9 +94,10 @@ function summary(row: StoredRoom, room: Room, actor: Actor) {
 }
 async function view(row: StoredRoom, room: Room, actor: Actor, game?: Awaited<ReturnType<typeof replayGame>>) {
   const seat = member(room, actor);
+  ensureEngine(room);
   return {
-    ...summary(row, room, actor), settings: room.settings, engineVersion: ENGINE_VERSION,
-    seats: room.seats.map(s => ({id: s.id, name: s.name, color: s.color, joined: s.userId !== null, yours: s.userId === actor.id, email: room.hostId === actor.id ? s.email : undefined})),
+    ...summary(row, room, actor), settings: room.settings, engineVersion: ENGINE_VERSION, adapterVersion: ADAPTER_VERSION,
+    seats: room.seats.map(s => ({id: s.id, name: s.name, color: s.color, beginner: s.beginner, joined: s.userId !== null, yours: s.userId === actor.id, email: room.hostId === actor.id ? s.email : undefined})),
     table: room.manifest && seat.userId === actor.id ? projectGame(game ?? await replayGame(room.manifest, room.journal), seat.id, row.revision) : null,
   };
 }
@@ -101,29 +112,31 @@ export async function readRoom(store: RoomStore, actor: Actor, id: string, known
   if (!row) fail(404, 'not_found', 'Table not found.');
   const room = decode(row);
   member(room, actor);
+  ensureEngine(room);
   if (knownRevision === String(row.revision)) return null;
   return view(row, room, actor);
 }
 
-export async function createRoom(store: RoomStore, actor: Actor, raw: unknown) {
+export async function createRoom(store: RoomStore, actor: Actor, raw: unknown, rematchOrigin?: RematchOrigin) {
   const input = object(raw);
   if (typeof input.commandId !== 'string' || !commandIdPattern.test(input.commandId)) fail(400, 'invalid_command_id', 'A unique command ID is required.');
   const settings = settingsFrom(input.settings ?? {});
   if (!Array.isArray(input.invites) || input.invites.length > 5) fail(400, 'invalid_seats', 'Invite up to five friends, for six people total.');
-  const host = {name: text(input.name, 'Your name', 40), email: actor.email};
+  const host = {name: text(input.name, 'Your name', 40), email: actor.email, beginner: beginner(input.beginner)};
   const invites = input.invites.map((item: unknown) => {
     const invite = object(item);
-    return {name: text(invite.name, 'Player name', 40), email: normalizedEmail(invite.email)};
+    return {name: text(invite.name, 'Player name', 40), email: normalizedEmail(invite.email), beginner: beginner(invite.beginner)};
   });
   const people = [host, ...invites];
   if (new Set(people.map(p => p.email)).size !== people.length) fail(400, 'duplicate_email', 'Each seat needs a different email address.');
-  const seats: RoomSeat[] = people.map((person, index) => ({...person, id: `p-${crypto.randomUUID()}`, color: SEAT_COLORS[index], beginner: false, userId: index === 0 ? actor.id : null}));
+  const seats: RoomSeat[] = people.map((person, index) => ({...person, id: `p-${crypto.randomUUID()}`, color: SEAT_COLORS[index], userId: index === 0 ? actor.id : null}));
   const id = `g-${input.commandId}`;
   // Validate deck capacity and solo constraints before accepting the lobby.
   try {createManifest(seats, settings, id);} catch (error) {fail(400, 'invalid_settings', (error as Error).message);}
   const room: Room = {
     version: 1, title: text(input.title, 'Table name'), hostId: actor.id,
-    createdAt: new Date().toISOString(), creationHash: await fingerprint(input), settings,
+    createdAt: new Date().toISOString(), creationHash: await fingerprint(rematchOrigin ? {input, rematchOrigin} : input), settings,
+    ...(rematchOrigin ? {rematchOrigin} : {}),
     seats, manifest: null, journal: [], receipts: [], paused: false, archived: false,
   };
   const encoded = encode(room);
@@ -145,19 +158,33 @@ export async function commandRoom(store: RoomStore, actor: Actor, id: string, ra
   const room = decode(row);
   const seat = member(room, actor);
   const hash = await fingerprint(input);
+  ensureEngine(room);
   const previous = room.receipts.find(r => r.actor === actor.id && r.id === input.commandId);
   if (previous) {
     if (previous.hash !== hash) fail(409, 'command_id_reused', 'The same command ID cannot be used for a different decision.');
     return {duplicate: true, acceptedRevision: previous.revision, room: await view(row, room, actor)};
   }
-  if (input.expectedRevision !== row.revision) fail(409, 'stale_revision', 'The table changed. Refresh it before submitting your decision.');
+  if (room.finished && input.type !== 'rematch') {
+    const target = await store.get(`g-${input.commandId}`);
+    if (target && decode(target).rematchOrigin?.sourceRoomId === id) fail(409, 'command_id_reused', 'The same command ID cannot be used for a different table action.');
+  }
   if (input.type === 'rematch') {
     if (room.hostId !== actor.id) fail(403, 'host_only', 'Only the host can create a rematch.');
     if (!room.manifest || (await replayGame(room.manifest, room.journal)).phase !== 'end') fail(409, 'game_in_progress', 'Finish this game before creating a rematch.');
+    const target = await store.get(`g-${input.commandId}`);
+    if (target) {
+      const existing = decode(target);
+      if (existing.hostId !== actor.id || existing.rematchOrigin?.sourceRoomId !== id || existing.rematchOrigin?.commandHash !== hash) fail(409, 'command_id_reused', 'The same command ID cannot be used for a different rematch.');
+      // The original room can be archived after a successful response is lost.
+      // Its revision must not prevent recovering the already-created lobby.
+      return {duplicate: true, room: await view(target, existing, actor)};
+    }
+    if (input.expectedRevision !== row.revision) fail(409, 'stale_revision', 'The table changed. Refresh it before submitting your decision.');
     // Creation is idempotent in the new row; the finished table is never rewritten.
     return createRoom(store, actor, {commandId: input.commandId, title: room.title,
-      name: seat.name, settings: room.settings, invites: room.seats.filter(s => s.id !== seat.id).map(s => ({name: s.name, email: s.email}))});
+      name: seat.name, beginner: seat.beginner, settings: room.settings, invites: room.seats.filter(s => s.id !== seat.id).map(s => ({name: s.name, email: s.email, beginner: s.beginner}))}, {sourceRoomId: id, commandHash: hash});
   }
+  if (input.expectedRevision !== row.revision) fail(409, 'stale_revision', 'The table changed. Refresh it before submitting your decision.');
   if (room.archived) fail(409, 'archived', 'This table is archived.');
   let game: Awaited<ReturnType<typeof replayGame>> | undefined;
   switch (input.type) {
@@ -171,10 +198,12 @@ export async function commandRoom(store: RoomStore, actor: Actor, id: string, ra
       if (room.manifest) fail(409, 'already_started', 'Names and colors are locked after starting.');
       if (seat.userId !== actor.id) fail(409, 'not_joined', 'Join the table before editing your seat.');
       seat.name = text(input.name, 'Your name', 40);
+      seat.beginner = beginner(input.beginner, seat.beginner);
       if (input.color !== undefined) {
         if (!SEAT_COLORS.includes(input.color) || room.seats.some(s => s.id !== seat.id && s.color === input.color)) fail(400, 'color_unavailable', 'Choose an unused player color.');
         seat.color = input.color;
       }
+      try {createManifest(room.seats, room.settings, id);} catch (error) {fail(400, 'invalid_settings', (error as Error).message);}
       break;
     case 'settings':
       if (room.hostId !== actor.id) fail(403, 'host_only', 'Only the host can change the rules.');
@@ -188,7 +217,7 @@ export async function commandRoom(store: RoomStore, actor: Actor, id: string, ra
       if (!Array.isArray(input.invites) || input.invites.length > 5) fail(400, 'invalid_seats', 'Invite up to five friends.');
       const requested = input.invites.map((raw: unknown) => {
         const item = object(raw);
-        return {name: text(item.name, 'Player name', 40), email: normalizedEmail(item.email)};
+        return {name: text(item.name, 'Player name', 40), email: normalizedEmail(item.email), beginner: item.beginner};
       });
       if (new Set([seat.email, ...requested.map(p => p.email)]).size !== requested.length + 1) fail(400, 'duplicate_email', 'Each seat needs a different email address.');
       if (room.seats.some(s => s.id !== seat.id && s.userId !== null && !requested.some(p => p.email === s.email))) fail(409, 'occupied_seat', 'A joined player cannot be removed or reassigned.');
@@ -196,10 +225,11 @@ export async function commandRoom(store: RoomStore, actor: Actor, id: string, ra
       const colors = new Set(retained.map(s => s.color));
       room.seats = [seat, ...requested.map(p => {
         const existing = retained.find(s => s.email === p.email);
-        if (existing) return {...existing, name: existing.userId === null ? p.name : existing.name};
+        if (existing) return {...existing, name: existing.userId === null ? p.name : existing.name,
+          beginner: existing.userId === null ? beginner(p.beginner, existing.beginner) : existing.beginner};
         const color = SEAT_COLORS.find(c => !colors.has(c))!;
         colors.add(color);
-        return {...p, id: `p-${crypto.randomUUID()}`, userId: null, color, beginner: false};
+        return {...p, id: `p-${crypto.randomUUID()}`, userId: null, color, beginner: beginner(p.beginner)};
       })];
       try {createManifest(room.seats, room.settings, id);} catch (error) {fail(400, 'invalid_settings', (error as Error).message);}
       break;

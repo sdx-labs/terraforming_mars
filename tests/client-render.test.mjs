@@ -9,11 +9,24 @@ import {fixture} from './helpers.mjs';
 import {initialResponse} from '../src/client/prompt-logic.ts';
 import {catalogueLookup} from '../src/client/state.ts';
 
-await build({entryPoints: ['src/client/Prompt.tsx', 'src/client/Board.tsx'], outdir: 'dist/test-components',
+await build({entryPoints: ['src/client/Prompt.tsx', 'src/client/Board.tsx', 'src/client/WaitingDecision.tsx'], outdir: 'dist/test-components',
   bundle: true, format: 'esm', platform: 'node', packages: 'external', jsx: 'automatic', loader: {'.css': 'empty'}});
 const {default: Prompt} = await import('../dist/test-components/Prompt.js');
 const {default: Board} = await import('../dist/test-components/Board.js');
+const {default: WaitingDecision} = await import('../dist/test-components/WaitingDecision.js');
 const catalog = catalogueLookup(JSON.parse(await readFile('dist/catalog.json', 'utf8')));
+
+test('a submitted draft pick renders a saved waiting state without resubmission controls', () => {
+  const html = renderToStaticMarkup(React.createElement(WaitingDecision,{table:{draftPickSaved:true,decision:null,promptId:null,game:{phase:'drafting'},players:[]}}));
+  assert.ok(html.includes('Draft pick saved'));
+  assert.ok(html.includes('Waiting for the other players to pick. Your next choice will appear when the round advances.'));
+  assert.ok(!html.includes('<button'));
+  assert.ok(!html.includes('<form'));
+  assert.ok(!html.includes('change your pick'));
+  const ordinary=renderToStaticMarkup(React.createElement(WaitingDecision,{table:{draftPickSaved:false,game:{phase:'action',activeColor:'green'},players:[{color:'green',name:'Next player'}]}}));
+  assert.ok(ordinary.includes('Your turn is saved'));
+  assert.ok(ordinary.includes('Next player'));
+});
 
 test('all six private initial choices render using the real engine model and catalog', async () => {
   const game = await replayGame(fixture(), []);
@@ -38,4 +51,41 @@ test('the real Tharsis model renders surface coordinates and keyboard-selectable
   assert.ok(html.includes('A1'));
   assert.ok(html.includes('J5'));
   assert.ok(html.includes('aria-pressed="true"'));
+});
+
+test('Robotic Workforce choices retain the production actually chosen on mining cards', async () => {
+  const game = await replayGame(fixture(), []);
+  const cards = [...game.projectDeck.drawPile, ...game.players.flatMap(p => p.dealtProjectCards)];
+  const area = cards.find(c => c.name === 'Mining Area');
+  const rights = cards.find(c => c.name === 'Mining Rights');
+  const workforce = cards.find(c => c.name === 'Robotic Workforce');
+  assert.ok(area && rights && workforce);
+  // Pin the two possible already-played mining outcomes; use the real engine's
+  // Robotic Workforce prompt generator and public model for the rendering check.
+  area.bonusResource = ['steel']; rights.bonusResource = ['titanium'];
+  game.players[0].playedCards.push(area, rights);
+  const prompt = workforce.selectBuildingCard(game.players[0], [area, rights], 'Select builder card to copy').toModel(game.players[0]);
+  const table = projectGame(game, 'p-0', 0);
+  const html = renderToStaticMarkup(React.createElement(Prompt, {prompt, value: initialResponse(prompt, table, catalog), table, catalog, onChange() {}}));
+  assert.ok(html.includes('Chosen production: Steel'));
+  assert.ok(html.includes('Chosen production: Titanium'));
+});
+
+test('cross-player card targets name their public owner and show zero stored resources', async () => {
+  const game = await replayGame(fixture(), []);
+  const cards = [...game.projectDeck.drawPile, ...game.players.flatMap(p => p.dealtProjectCards)];
+  const fish = cards.find(c => c.name === 'Fish');
+  const birds = cards.find(c => c.name === 'Birds');
+  assert.ok(fish && birds);
+  fish.resourceCount = 2; birds.resourceCount = 0;
+  game.players[1].playedCards.push(fish); game.players[5].playedCards.push(birds);
+  const table = projectGame(game, 'p-0', 0);
+  // SelectCardModel's showOwner contract uses public tableau membership. Keep a
+  // zero-resource option in this fixture so the display does not hide that fact.
+  const prompt = {type: 'card', title: 'Choose a resource target', min: 1, max: 1, showOwner: true,
+    cards: [...table.players.find(p => p.color === 'green').tableau, ...table.players.find(p => p.color === 'purple').tableau]};
+  const html = renderToStaticMarkup(React.createElement(Prompt, {prompt, value: initialResponse(prompt, table, catalog), table, catalog, onChange() {}}));
+  assert.ok(html.includes('Owner: Player 2 · green'));
+  assert.ok(html.includes('Owner: Player 6 · purple'));
+  assert.ok(html.includes('0 stored Animal'));
 });

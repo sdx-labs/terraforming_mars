@@ -22,9 +22,17 @@ For the first private-table service, a D1 row contains the room membership, immu
 
 This deliberately avoids treating a multi-statement D1 batch as an application-level conditional transaction. Polling a known revision checks membership first and does not replay unchanged games. The initial document limit is 1.5 MB, leaving room under D1's row limit; validate realistic long games before release. No production schema has been deployed yet; `db/schema.sql` currently supplies the local test harness and needs a supported migration package.
 
-## Treat generated table names and optional draft repicks explicitly
+## Treat generated table names and submitted draft picks explicitly
 
-Upstream generates a random display name separately from its game RNG. Omit that name from the rules projection and use the persisted room title. Preserve the upstream optional-input flag for draft repicks, so a submitted picker can wait while the remaining five people make required picks.
+Upstream generates a random display name separately from its game RNG. Omit that name from the rules projection and use the persisted room title. A submitted research-draft pick is locked until the round advances. The upstream optional repick prompt is hidden from the client and rejected by the command adapter; the response explicitly reports that the pick is saved. The long-game investigation demonstrated that unlimited repicks otherwise grow the durable journal while the other five players are still waiting, eventually consuming the save-size budget. This release does not offer draft undo.
+
+## Beginner setup and adapter compatibility
+
+Beginner corporations are available for multiplayer tables with Prelude off, including a mix of beginner and regular corporations. Solo uses the regular corporation selection and Corporate Era. Six regular corporations require Corporate Era or Prelude so that twelve distinct corporation offers exist. Validate these constraints when creating or editing a lobby, before any cards are dealt.
+
+The all-beginner setup already starts the first action before upstream unconditionally relabels the phase as research. Correct that label in the adapter; mixed tables remain in research until their regular selections finish. Test all six beginner hands and resources independently.
+
+Persist `adapterVersion` as well as the engine revision in the start manifest. Rules corrections can change legal choices and serialized option indices without changing upstream source. Reject incompatible saved tables before reads, unchanged-revision shortcuts, or mutations; preserve the record. Retaining compatible adapters or a verified migration is a prerequisite for a future live upgrade, not something the version guard itself provides. See `OPERATIONS.md`.
 
 ## Preserve the scope of test evidence
 

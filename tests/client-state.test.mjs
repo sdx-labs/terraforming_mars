@@ -32,3 +32,11 @@ test('request helper preserves command identifiers on a retry and distinguishes 
   await assert.rejects(requestJSON('/api/rooms/g-test',body), e => e.status === 409 && e.code === 'stale_revision');
   assert.equal(bodies[0], bodies[1]);
 });
+test('non-JSON Sites authentication failures preserve status for private-view clearing', async t => {
+  const old=globalThis.fetch;
+  t.after(()=>{globalThis.fetch=old;});
+  for (const status of [401,403]) {
+    globalThis.fetch=async()=>new Response('<html>Sign in or request access</html>',{status,headers:{'content-type':'text/html'}});
+    await assert.rejects(requestJSON('/api/rooms/g-test'),e=>e instanceof RequestError && e.status===status);
+  }
+});

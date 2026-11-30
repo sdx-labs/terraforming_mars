@@ -1,6 +1,9 @@
 import React, {useCallback, useEffect, useRef, useState} from 'react';
 import Board from './Board';
 import Prompt from './Prompt';
+import WaitingDecision from './WaitingDecision';
+import LobbyEditors, {SeatProfileEditor} from './LobbyEditors';
+import {settingsErrors} from './lobby-logic';
 import {initialResponse, responseErrors} from './prompt-logic';
 import {catalogueLookup, messageText, newerRoom, RequestError, requestJSON, roomIdFromHash} from './state';
 
@@ -16,12 +19,13 @@ function Cards({cards = [], catalog}: {cards?: any[]; catalog: Catalog}) {
   return <div className="card-grid">{cards.map((card, index) => {
     const facts = catalog[card.name] ?? {};
     return <article className={`game-card type-${facts.type ?? ''}`} key={`${card.name}-${index}`}>
-      <div className="card-heading"><span className="eyebrow">{facts.type ?? 'Project'} {facts.id ? `· ${facts.id}` : ''}</span>{typeof card.calculatedCost === 'number' && <span className="cost">{card.calculatedCost} M€</span>}</div>
+      <div className="card-heading"><span className="eyebrow">{facts.type ?? 'Project'} {facts.id ? `· ${facts.id}` : ''}</span>{typeof card.calculatedCost === 'number' && !['corporation', 'prelude'].includes(facts.type) && <span className="cost">Play {card.calculatedCost} M€</span>}</div>
       <h3>{card.name.replace(':SP', '')}</h3>
       {!!facts.tags?.length && <p className="tags">{facts.tags.map((tag: string) => <span className="tag" key={tag}>{tag}</span>)}</p>}
       {facts.description && <p>{typeof facts.description === 'string' ? facts.description : messageText(facts.description)}</p>}
       {typeof facts.startingMegaCredits === 'number' && <p>Starting funds: <strong>{facts.startingMegaCredits} M€</strong></p>}
       {card.resources > 0 && <p className="card-resources">{card.resources} stored {facts.resourceType ?? 'resources'}</p>}
+      {!!card.bonusResource?.length && <p className="card-resources">Chosen production: {card.bonusResource.map((resource: string) => LABELS[resource] ?? resource).join(', ')}</p>}
     </article>;
   })}</div>;
 }
@@ -75,10 +79,9 @@ function Decision({room, catalog, disabled, submit, acceptedCount}: {room: any; 
   }, [signature, acceptedCount]);
   const errors = prompt && response ? responseErrors(prompt, response, table, catalog) : [];
   if (table.game.phase === 'end') return null;
-  if (!prompt) return <aside className="panel decision waiting"><span className="orbit-icon" aria-hidden="true">◌</span><h2>Your turn is saved</h2><p>Waiting for {table.players.find((p: any) => p.color === table.game.activeColor)?.name ?? 'the other players'}.</p><p className="muted">You can leave and return to this table whenever you’re ready.</p></aside>;
-  return <aside className="panel decision" aria-labelledby="decision-heading"><div className="panel-title"><span className="eyebrow">{prompt.optional ? 'Selection saved' : 'Your decision'}</span><span className="private-label">Private</span></div>
+  if (!prompt) return <WaitingDecision table={table} />;
+  return <aside className="panel decision" aria-labelledby="decision-heading"><div className="panel-title"><span className="eyebrow">Your decision</span><span className="private-label">Private</span></div>
     <h2 id="decision-heading">{prompt.type === 'initialCards' ? 'Choose your starting cards' : messageText(prompt.title, table.players) || 'Make your selection'}</h2>
-    {prompt.optional && <p className="notice">You can wait for the other players, or change your pick before the draft advances.</p>}
     {changed && <p className="notice">Your next decision is ready.</p>}
     {edited && draftRevision !== room.revision && <p className="notice" role="status">The table updated. Your selections are preserved; review them before confirming.</p>}
     {room.status === 'paused' && <p className="notice">The host has paused this table.</p>}
@@ -120,29 +123,33 @@ function CreateTable({busy, create, cancel, email}: any) {
   const [corporateEra, setCorporateEra] = useState(true);
   const [drafting, setDrafting] = useState(false);
   const [soloTR, setSoloTR] = useState(false);
+  const [beginner, setBeginner] = useState(false);
+  const presetErrors = settingsErrors({prelude, corporateEra: count === 1 || corporateEra, drafting: count > 1 && drafting, soloTR: count === 1 && soloTR}, count, beginner ? count : 0);
   const formRef = useRef<HTMLFormElement>(null);
   return <section className="panel create-panel"><div className="panel-title"><div><p className="eyebrow">New expedition</p><h2>Set your table</h2></div><button onClick={cancel} disabled={busy}>Cancel</button></div>
     <form ref={formRef} onSubmit={event => {
       event.preventDefault(); const data = new FormData(event.currentTarget);
-      create({title: String(data.get('title')), name: String(data.get('name')), settings: {prelude, corporateEra: count === 1 ? true : corporateEra, drafting: count === 1 ? false : drafting, soloTR: count === 1 && soloTR}, invites: Array.from({length: count - 1}, (_, i) => ({name: String(data.get(`name-${i}`)), email: String(data.get(`email-${i}`))}))});
+      create({title: String(data.get('title')), name: String(data.get('name')), beginner: count > 1 && beginner, settings: {prelude, corporateEra: count === 1 ? true : corporateEra, drafting: count === 1 ? false : drafting, soloTR: count === 1 && soloTR}, invites: Array.from({length: count - 1}, (_, i) => ({name: String(data.get(`name-${i}`)), email: String(data.get(`email-${i}`)), beginner}))});
     }}><fieldset disabled={busy}><div className="form-row"><label>Table name<input name="title" maxLength={60} required defaultValue="Friends on Mars" /></label><label>Your name<input name="name" maxLength={40} required defaultValue={email.split('@')[0].replace(/[._-]/g, ' ')} /></label></div>
-      <label>Players<select value={count} onChange={e => setCount(Number(e.target.value))}>{[6,5,4,3,2,1].map(n => <option key={n} value={n}>{n === 1 ? 'Solo mission' : `${n} people${n === 6 ? ' · extended table' : ''}`}</option>)}</select></label>
+      <label>Players<select value={count} onChange={e => {const next = Number(e.target.value); setCount(next); if (next === 1) setBeginner(false);}}>{[6,5,4,3,2,1].map(n => <option key={n} value={n}>{n === 1 ? 'Solo mission' : `${n} people${n === 6 ? ' · extended table' : ''}`}</option>)}</select></label>
       {count === 6 && <p className="muted">Six seats use the extended-table variant, with the usual terraforming and scoring rules.</p>}
-      <div className="settings-grid"><label className="check"><input type="checkbox" checked={prelude} onChange={e => setPrelude(e.target.checked)} />Prelude</label><label className="check"><input type="checkbox" checked={count === 1 || corporateEra} disabled={count === 1} onChange={e => setCorporateEra(e.target.checked)} />Corporate Era</label>{count > 1 && <label className="check"><input type="checkbox" checked={drafting} onChange={e => setDrafting(e.target.checked)} />Research drafting</label>}{count === 1 && <label className="check"><input type="checkbox" checked={soloTR} onChange={e => setSoloTR(e.target.checked)} />63 TR objective</label>}</div>
+      <div className="settings-grid"><label className="check"><input type="checkbox" checked={prelude} disabled={beginner} onChange={e => setPrelude(e.target.checked)} />Prelude</label><label className="check"><input type="checkbox" checked={count === 1 || corporateEra} disabled={count === 1} onChange={e => setCorporateEra(e.target.checked)} />Corporate Era</label>{count > 1 && <label className="check"><input type="checkbox" checked={drafting} onChange={e => setDrafting(e.target.checked)} />Research drafting</label>}{count === 1 && <label className="check"><input type="checkbox" checked={soloTR} onChange={e => setSoloTR(e.target.checked)} />63 TR objective</label>}{count > 1 && <label className="check"><input type="checkbox" checked={beginner} onChange={event => {setBeginner(event.target.checked); if (event.target.checked) setPrelude(false);}} />Beginner corporations for the crew</label>}</div>
+      {beginner && <p className="notice">Each player starts with 42 M€ and ten free project cards. Prelude is off. Players can choose experienced corporations from their lobby profile before the game starts.</p>}
       {count === 1 ? <p className="notice">{prelude ? 12 : 14} generations. {soloTR ? 'Reach 63 TR before the deadline.' : 'Finish oxygen, temperature, and all nine oceans.'}</p> : <><h3>Your invited players</h3><p className="muted">Use each friend’s ChatGPT sign-in email. They’ll claim their own seat from the table link.</p><div className="invite-list">{Array.from({length: count - 1}, (_, i) => <div className="form-row" key={i}><label>Player {i + 2} name<input required name={`name-${i}`} maxLength={40} placeholder={`Player ${i + 2}`} /></label><label>Player {i + 2} email<input required type="email" name={`email-${i}`} maxLength={254} autoComplete="off" placeholder="friend@example.com" /></label></div>)}</div></>}
-      <button className="primary" type="submit" disabled={busy}>{busy ? 'Creating…' : 'Create private table'}</button>
+      {!!presetErrors.length && <ul className="validation">{presetErrors.map(error => <li key={error}>{error}</li>)}</ul>}
+      <button className="primary" type="submit" disabled={busy || presetErrors.length > 0}>{busy ? 'Creating…' : 'Create private table'}</button>
     </fieldset></form>
   </section>;
 }
 
 function Lobby({room, disabled, command}: any) {
   const [copied, setCopied] = useState(false);
-  const own = room.seats.find((s: any) => s.yours);
   return <section className="panel lobby"><div className="panel-title"><div><p className="eyebrow">Expedition crew</p><h2>{room.joinedCount} of {room.playerCount} ready</h2></div><button onClick={async () => {try {await navigator.clipboard.writeText(location.href); setCopied(true);} catch {setCopied(false);}}}>{copied ? 'Link copied' : 'Copy table link'}</button></div>
     <p>Each player joins with their own ChatGPT account. Hands and starting choices stay private.</p><div className="crew-grid">{room.seats.map((s: any) => <article className={`crew-seat ${s.color}`} key={s.id}><span className={`seat-badge ${s.color}`}>{SYMBOLS[s.color]}</span><h3>{s.name}{s.yours ? ' · You' : ''}</h3><p>{s.joined ? 'Joined the table' : 'Waiting to join'}</p>{s.email && <span className="muted">{s.email}</span>}</article>)}</div>
     <p className="notice">Share this Site with the same friends using ChatGPT’s Site sharing controls, then send them this table link. A table invitation does not change Site access.</p>
     <div className="lobby-actions">{!room.joined && <button className="primary" disabled={disabled} onClick={() => command('join')}>Join your seat</button>}{room.isHost && <button className="primary" disabled={disabled || room.joinedCount !== room.playerCount} onClick={() => command('start')}>{room.joinedCount === room.playerCount ? 'Start game' : 'Waiting for all players'}</button>}</div>
-    {own && <details className="profile"><summary>Change your display name</summary><form onSubmit={e => {e.preventDefault(); command('profile', {name: new FormData(e.currentTarget).get('name')});}}><label>Your name<input name="name" required defaultValue={own.name} maxLength={40} /></label><button disabled={disabled}>Save name</button></form></details>}
+    <SeatProfileEditor room={room} disabled={disabled} command={command} />
+    <LobbyEditors key={room.id} room={room} disabled={disabled} command={command} />
     <p className="muted">Original map · {room.settings.corporateEra ? 'Corporate Era · ' : ''}{room.settings.prelude ? 'Prelude · ' : ''}{room.settings.drafting ? 'Research drafting' : 'No drafting'}</p>
   </section>;
 }

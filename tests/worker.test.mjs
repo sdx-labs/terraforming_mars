@@ -185,7 +185,7 @@ test('lobby changes preserve occupied seats and become immutable once the host s
   assert.equal((await send(actors[0], 'rematch', {})).data.error.code, 'game_in_progress');
 });
 
-test('finished solo tables can archive and rematch idempotently without rewriting the old game', async t => {
+test('rematch retries survive archiving the old table and preserve the original command identity', async t => {
   const h = await harness(t);
   const created = await h.request(actors[0], '/api/rooms', {commandId: uuid(), title: 'Solo expedition', name: 'Explorer', invites: [], settings: {prelude: false, corporateEra: true, drafting: false, soloTR: false}});
   let room = created.data.room;
@@ -200,8 +200,6 @@ test('finished solo tables can archive and rematch idempotently without rewritin
   }
   assert.equal(room.status, 'finished');
   assert.equal(room.table.game.soloWin, false);
-  room = (await h.request(actors[0], path, {commandId: uuid(), expectedRevision: room.revision, type: 'archive'})).data.room;
-  assert.equal(room.status, 'archived');
   const before = await h.db.prepare('SELECT document, revision FROM rooms WHERE id = ?').bind(room.id).first();
   const command = {commandId: uuid(), expectedRevision: room.revision, type: 'rematch'};
   const fresh = await h.request(actors[0], path, command);
@@ -212,8 +210,34 @@ test('finished solo tables can archive and rematch idempotently without rewritin
   const retry = await h.request(actors[0], path, command);
   assert.equal(retry.data.duplicate, true);
   assert.equal(retry.data.room.id, fresh.data.room.id);
+  const changedType = await h.request(actors[0], path, {...command, type: 'pause', paused: true});
+  assert.equal(changedType.status, 409);
+  assert.equal(changedType.data.error.code, 'command_id_reused');
   const after = await h.db.prepare('SELECT document, revision FROM rooms WHERE id = ?').bind(room.id).first();
   assert.deepEqual(after, before);
+  room = (await h.request(actors[0], path, {commandId: uuid(), expectedRevision: room.revision, type: 'archive'})).data.room;
+  assert.equal(room.status, 'archived');
+  // Simulate a lost rematch response followed by an archive from another tab.
+  const recovered = await h.request(actors[0], path, command);
+  assert.equal(recovered.status, 200);
+  assert.equal(recovered.data.duplicate, true);
+  assert.equal(recovered.data.room.id, fresh.data.room.id);
+  const staleCommand = {...command, commandId: uuid()};
+  const staleNew = await h.request(actors[0], path, staleCommand);
+  assert.equal(staleNew.status, 409);
+  assert.equal(staleNew.data.error.code, 'stale_revision');
+  assert.equal(await h.db.prepare('SELECT id FROM rooms WHERE id = ?').bind(`g-${staleCommand.commandId}`).first(), null);
+  for (const changed of [{...command, expectedRevision: room.revision}, {...command, extra: 'different payload'}]) {
+    const rejected = await h.request(actors[0], path, changed);
+    assert.equal(rejected.status, 409);
+    assert.equal(rejected.data.error.code, 'command_id_reused');
+  }
+  assert.equal((await h.request(outsider, path, command)).status, 403);
+  const createdRow = await h.db.prepare('SELECT document FROM rooms WHERE id = ?').bind(fresh.data.room.id).first();
+  const origin = JSON.parse(createdRow.document).rematchOrigin;
+  assert.equal(origin.sourceRoomId, room.id);
+  assert.match(origin.commandHash, /^[0-9a-f]{64}$/);
+  assert.ok(!JSON.stringify(recovered.data.room).includes('rematchOrigin'));
 });
 
 test('the same Worker serves the UI assets and an authenticated immutable card catalog', async t => {
@@ -237,4 +261,44 @@ test('the same Worker serves the UI assets and an authenticated immutable card c
   const catalog = (await h.request(actors[0], '/api/catalog')).data;
   assert.equal(catalog.cards.length, 268);
   assert.equal(new Set(catalog.cards.map(c => c.name)).size, 268);
+});
+
+test('beginner seat choices are validated, remain private in play, and cannot be reassigned by the host', async t => {
+  const h = await harness(t);
+  const input = {commandId: uuid(), title: 'First expedition', name: 'First player', beginner: true,
+    settings: {prelude: false, corporateEra: false, drafting: false, soloTR: false},
+    invites: actors.slice(1).map((p, i) => ({name: `Player ${i + 2}`, email: p.email, beginner: true}))};
+  let room = (await h.request(actors[0], '/api/rooms', input)).data.room;
+  assert.ok(room.seats.every(s => s.beginner));
+  const path = `/api/rooms/${room.id}`;
+  for (const actor of actors.slice(1)) room = (await h.request(actor, path, {commandId: uuid(), expectedRevision: room.revision, type: 'join'})).data.room;
+  const changed = await h.request(actors[0], path, {commandId: uuid(), expectedRevision: room.revision, type: 'invites', invites: input.invites.map(p => ({...p, beginner: false}))});
+  assert.equal(changed.status, 200);
+  room = changed.data.room;
+  assert.ok(room.seats.every(s => s.beginner), 'host cannot change a joined player’s corporation preset');
+  const incompatible = await h.request(actors[0], path, {commandId: uuid(), expectedRevision: room.revision, type: 'settings', settings: {...input.settings, prelude: true}});
+  assert.equal(incompatible.status, 400);
+  room = (await h.request(actors[0], path, {commandId: uuid(), expectedRevision: room.revision, type: 'start'})).data.room;
+  assert.equal(room.table.hand.length, 10);
+  assert.equal(room.table.players.find(p => p.color === room.table.color).resources.megacredits, 42);
+  const other = (await h.request(actors[5], path)).data.room;
+  for (const card of other.table.hand) assert.ok(!JSON.stringify(room).includes(JSON.stringify(card.name)));
+});
+
+test('saved games with a different rules adapter are preserved and never silently replayed', async t => {
+  const h = await harness(t);
+  const room = await sixPlayerRoom(h);
+  const path = `/api/rooms/${room.id}`;
+  const stored = await h.db.prepare('SELECT document FROM rooms WHERE id = ?').bind(room.id).first();
+  const doc = JSON.parse(stored.document);
+  doc.manifest.adapterVersion = 1;
+  const prior = JSON.stringify(doc);
+  await h.db.prepare('UPDATE rooms SET document = ? WHERE id = ?').bind(prior, room.id).run();
+  const read = await h.request(actors[0], path);
+  assert.equal(read.status, 503);
+  assert.equal(read.data.error.code, 'saved_version_unavailable');
+  assert.equal((await h.request(actors[0], `${path}?revision=${room.revision}`)).status, 503);
+  assert.equal((await h.request(actors[0], path, decision(room))).status, 503);
+  assert.equal((await h.request(outsider, path)).status, 403);
+  assert.equal((await h.db.prepare('SELECT document FROM rooms WHERE id = ?').bind(room.id).first()).document, prior);
 });

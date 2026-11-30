@@ -7,6 +7,7 @@ Build the complete private Terraforming Mars game described in `plan.md` and `do
 - The server owns rules, randomness, state, membership, and turn validation. Never send full game saves, deck order, RNG state, or another player's private information to a client.
 - Persist every accepted decision and deduplicate commands. Test restart/resume, stale tabs, and concurrent submissions before claiming reliability.
 - Pin upstream dependencies and preserve applicable licenses and attribution. Keep generated artwork or third-party assets out until their provenance is established.
+- Keep the pinned vendor tree immutable. Document local rule corrections and narrow inherited-test assertion overlays; retain raw failure reproduction and independent behavior checks. Increment adapter compatibility when changing saved-input meaning or prompt order.
 - Keep the GitHub development repository and the Sites publication repository distinct. Never overwrite project remotes to deploy.
 - Use the Sites workflow and preserve private access. Do not add an external paid server or broaden the audience without the concrete tradeoff required by the plan.
 - Run checks appropriate to changed behavior, then update `context.md` and the checklist in `plan.md`. Keep command output and evidence concise.

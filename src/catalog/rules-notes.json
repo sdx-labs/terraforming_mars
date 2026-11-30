@@ -1,0 +1,15 @@
+[
+  "Each card action is normally available once per generation. Ongoing effects apply whenever triggered; standard projects may be repeated.",
+  "A temperature step is 2°C; an oxygen step is 1%. Completed global parameters give no further TR.",
+  "Placement bonuses, ocean adjacency income, and global-parameter threshold bonuses apply in addition to card effects.",
+  "Score complete groups only when points depend on groups of resources or tags.",
+  "Production decreases must be paid, including your own if no eligible opponent can pay. Only M€ production may fall below zero, down to −5.",
+  "Red-bordered resource removal can target any eligible player, including yourself, and may be partial or declined. This exception does not waive action costs or mandatory production decreases.",
+  "Event tags apply while the event is played, then cease to count. Played event cards remain in their owner's event pile.",
+  "A card cannot use its own tags to satisfy its play requirements. Tags on your corporation and played Preludes do count.",
+  "Discounts combine, but card costs cannot fall below zero. Triggered rebates arrive after the cost is paid.",
+  "Steel normally pays for building-tagged cards at 2 M€ each; titanium pays for space-tagged cards at 3 M€ each. Metals give no change when you overpay.",
+  "Cards gained by drawing or placement bonuses are free. Buying cards into your hand is separate from paying to play them.",
+  "A wild tag is usable during your own actions after entering play. It does not trigger tag effects when played or count during final scoring.",
+  "A selected Prelude that cannot legally resolve is discarded for 15 M€ instead. You cannot choose this refund when the Prelude is playable."
+]

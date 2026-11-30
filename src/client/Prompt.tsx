@@ -4,14 +4,17 @@ import {initialResponse, LABELS, messageText, ownPlayer, paymentFields, paymentT
 
 export type PromptProps = {prompt: PromptModel; value: ResponseModel; onChange: (response: ResponseModel) => void; table: any; catalog: Catalog};
 
-function CardFacts({card, catalog}: {card: any; catalog: Catalog}) {
+function CardFacts({card, catalog, table, showOwner = false}: {card: any; catalog: Catalog; table?: any; showOwner?: boolean}) {
   const info = catalog[card.name];
+  const owner = showOwner ? table?.players?.find((player: any) => player.tableau?.some((played: any) => played.name === card.name)) : null;
   return <div className="prompt-card-facts">
     <strong>{card.name.replace(/:SP$/, '')}</strong>
     <span className="muted">{info?.tags?.join(' · ')}{typeof card.calculatedCost === 'number' && !['corporation', 'prelude'].includes(info?.type) && ` · Play cost ${card.calculatedCost} M€`}</span>
     {info?.description && <p>{typeof info.description === 'string' ? info.description : messageText(info.description)}</p>}
     {typeof info?.startingMegaCredits === 'number' && <small>Starting funds: {info.startingMegaCredits} M€</small>}
-    {!!card.resources && <small>{card.resources} stored resources</small>}
+    {showOwner && <small className="card-owner">Owner: {owner ? `${owner.name} · ${owner.color}` : 'unavailable'}</small>}
+    {typeof card.resources === 'number' && <small>{card.resources} stored {info?.resourceType ?? 'resources'}</small>}
+    {!!card.bonusResource?.length && <small>Chosen production: {card.bonusResource.map((resource: string) => LABELS[resource] ?? resource).join(' + ')}</small>}
     {info?.id && <small>Card {info.id}</small>}
   </div>;
 }
@@ -78,7 +81,7 @@ export default function Prompt(props: PromptProps): React.ReactElement {
                 const cards = prompt.max === 1 ? [card.name] : checked ? selected.filter((name: string) => name !== card.name) : [...selected, card.name];
                 onChange({...value, cards});
               }}/>
-              <CardFacts card={card} catalog={catalog}/>
+              <CardFacts card={card} catalog={catalog} table={table} showOwner={prompt.showOwner}/>
             </label>;
           })}</div>
         </>;

@@ -36,7 +36,13 @@ export async function requestJSON(endpoint: string, body?: unknown, signal?: Abo
   } catch {throw new RequestError('Connection interrupted. Your last saved turn is safe.');}
   if (response.status === 204) return null;
   let data: any;
-  try {data = await response.json();} catch {throw new RequestError('The server response could not be read. Retry to check whether your decision was saved.');}
+  try {data = await response.json();} catch {
+    // Sites may return an HTML sign-in/access page instead of our JSON API envelope.
+    // Preserve those statuses so the app clears its previous private view.
+    if (response.status === 401) throw new RequestError('Sign in again to access your private tables.', 401, 'sign_in_required');
+    if (response.status === 403) throw new RequestError('This account no longer has access to this table.', 403, 'access_denied');
+    throw new RequestError('The server response could not be read. Retry to check whether your decision was saved.');
+  }
   if (!response.ok) throw new RequestError(data.error?.message ?? 'The request could not be completed.', response.status, data.error?.code);
   return data;
 }

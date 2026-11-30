@@ -43,3 +43,26 @@ test('important card facts and standard projects retain their costs and scoring'
   assert.equal(projects.get('City').cost, 25);
   assert.ok(catalog.standardProjects.every(p => p.description));
 });
+
+test('reviewed rules text preserves choices, timing, and wild-tag exclusions', () => {
+  const description = name => byName.get(name).description;
+  assert.match(description('Mining Expedition'), /may remove up to 2 plants.*none/);
+  assert.match(description('Moss'), /Viral Enhancers.*cover/);
+  assert.match(description('Nitrophilic Moss'), /Viral Enhancers.*one/);
+  assert.match(description('Power Infrastructure'), /1 or more.*cannot choose zero/);
+  assert.match(description('Valley Trust'), /2 M€ per science tag.*Research.*4 M€/);
+  assert.match(description('Media Group'), /after paying.*cannot fund/);
+  for (const name of ['Research Coordination', 'Research Network']) {
+    assert.match(description(name), /own action/);
+    assert.match(description(name), /triggers no effect when played/);
+    assert.match(description(name), /does not count during final scoring/);
+  }
+  assert.match(description('Search For Life'), /Discard the revealed card/);
+  assert.match(description('Robotic Workforce'), /immediate production.*including its decreases/);
+  assert.match(description('Flooding'), /up to 4 M€.*one player.*including yourself.*none/);
+  assert.match(description('Sabotage'), /one player.*including yourself.*none/);
+  assert.match(description('Hired Raiders'), /one player.*Taking none.*neutral opponent.*up to/);
+  assert.match(description('Artificial Lake'), /unreserved land space/);
+  assert.ok(catalog.rulesNotes.some(note => /production decreases/i.test(note) && /−5/.test(note)));
+  assert.ok(catalog.rulesNotes.some(note => /action costs.*mandatory production decreases/.test(note)));
+});

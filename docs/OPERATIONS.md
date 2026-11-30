@@ -1,0 +1,47 @@
+# Persistence, upgrades, and recovery
+
+Current status: the Worker and local D1 persistence are tested. No production database or Site version has been deployed. Hosted backup/export commands, retention, migration metadata, and rollback controls must be verified through the supported Sites integration before release.
+
+## Recovery record
+
+The `rooms` table stores `id`, `revision`, `document`, `audience`, and `updated_at`. Preserve all five fields together. The private document contains the immutable start manifest, generator state, seats and user-ID bindings, accepted input journal, actor-bound command receipts, and lobby/lifecycle flags. The audience column is the lookup index for those same memberships; it is not an independent grant of access.
+
+The manifest identifies the pinned engine revision and local adapter version. A full replay reconstructs unfinished choices. Do not replace the journal with an upstream snapshot: that snapshot does not preserve deferred callbacks. Do not edit a saved input, seat ID, generator state, or adapter version to make a failed replay appear compatible.
+
+Every accepted command commits its new document, audience, receipt, and revision in one conditional SQL update. Failed validation or a lost race leaves the previous row intact. A lost HTTP response can follow a successful commit; retry the exact command ID and payload, then use the returned receipt and latest view. Generating a different ID is a new command.
+
+## Limits and monitoring
+
+- One table supports one solo player or two through six human seats. Six is an extended-table variant.
+- Writes reject bodies over 16 KB. Complete recovery documents reject growth beyond 1,500,000 bytes before the database update; the prior save remains intact.
+- Changed-revision reads and decisions replay the accepted history. Unchanged-revision polls check membership and version compatibility, then return without replay. Measured local timings are evidence about this implementation, not a hosted CPU allowance.
+- Receipts grow the recovery record alongside accepted inputs. Submitted draft picks are locked to prevent repeated optional repicks from adding history without advancing play. Do not prune receipts or accepted history without a replacement deduplication/recovery design. See the long-game evidence for measured growth and remaining limits.
+- Log request outcome, error code, revision, duration, and byte counts if operational telemetry is added. Do not log request bodies, private projections, manifests, journals, identity headers, email addresses, or full engine errors.
+
+## Version rollout
+
+1. Keep the source commit, engine revision, adapter version, dependency lock, build artifact, and generated migration history for every deployed version.
+2. Run the application and selected inherited rules checks against that exact source. Recheck hosted identity and storage integration when either changes.
+3. Inventory active saves by their recorded versions before deploying any rules or input-order change. An incompatible save currently returns `503 saved_version_unavailable` without modifying it; compatibility is not inferred from matching TypeScript types.
+4. Before the first live rules upgrade, implement and verify routing to retained compatible adapters or a proven journal migration. The current single-adapter guard prevents silent reinterpretation but does not keep an older game playable on a newer adapter.
+5. Keep database migrations additive and backward compatible for any supported rollback window. Never edit an applied migration or assume reverting code also reverts data.
+
+No production games exist yet. Adapter version 2 introduces corrected optional resource-removal choices and the all-beginner starting-phase correction. Older local fixtures are intentionally rejected rather than relabeled.
+
+## Restore drill required before publication
+
+Use the supported Sites database backup/export facility once available. Verify its actual consistency guarantees and restoration mechanism; no hosted facility is assumed here.
+
+1. Obtain a consistent backup of complete room rows and the applied migration history. Keep it in a restricted location outside source control and application logs. A backup contains every player's hidden cards and account bindings.
+2. Restore into an isolated database using the same schema and the exact recorded engine/adapter. Do not overwrite the live database during a drill.
+3. Check row IDs, revisions, receipt sets, and audience membership against the backed-up source. Replay representative rooms in setup, drafting, payment, chained placement, and finished states.
+4. Compare each seat's authorized view to the pre-backup fixture. Check an outsider is denied, a recorded exact retry has no second effect, and one next legal command commits once.
+5. Record the backup time, restored revision range, source/build identifiers, checks, recovery duration, and any lost interval. Establish retention and acceptable recovery objectives from actual platform capabilities before claiming them.
+
+The existing Worker restart test preserves a disk-backed local D1 database across Worker recreation. That proves process restart behavior; it does not prove restoration from a production backup.
+
+## Failure response
+
+For a rules-version mismatch, preserve the row and restore its compatible adapter. For a replay error, preserve the failing row and source version for restricted investigation; the public API intentionally suppresses raw engine exceptions. For a capacity error, preserve the save and investigate a compatible storage/replay change. Do not clear receipts or truncate the journal to resume play.
+
+For stale revisions, refresh and let the player review the new choice. For authorization errors, clear private client state and re-establish the correct signed-in account. Application room invitations and Site sharing are separate access layers; granting one does not grant the other.

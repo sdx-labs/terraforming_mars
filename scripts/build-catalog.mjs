@@ -23,11 +23,6 @@ const standardProjects = getStandardProjectFacts().map(fact => ({...fact, descri
 if (standardProjects.some(p => !p.description)) throw new Error('Every standard project needs a description.');
 if (cards.some(card => !card.description)) throw new Error('Every card needs a complete authored rule summary.');
 if (Object.keys(summaries).length !== 268) throw new Error('Summary keys must match the 268 card definitions exactly.');
-const rulesNotes = [
-  'A card action can normally be used once per generation. An ongoing effect applies whenever its trigger occurs.',
-  'A selected Prelude that cannot be played is discarded for 15 M€; its other effects do not resolve.',
-  'Placement bonuses, ocean adjacency income, and global-parameter threshold bonuses apply in addition to the effects stated on cards.',
-  'When a card scores per group of resources or tags, count complete groups only.',
-];
+const rulesNotes = JSON.parse(await readFile(`${root}/src/catalog/rules-notes.json`, 'utf8'));
 await writeFile(`${root}/dist/catalog.json`, JSON.stringify({version: 1, engineVersion: 'ba63d01e40ce2b328d182d1fb20b1f44d52b1d9e', cards, standardProjects, rulesNotes}));
 console.log(`Built ${cards.length} public card definitions; ${cards.filter(c => c.description).length} authored rule summaries.`);

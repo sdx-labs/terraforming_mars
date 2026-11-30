@@ -128,3 +128,36 @@ test('history includes public and own messages while removing other private mess
     assert.ok(!encoded.includes('playerId'));
   }
 });
+
+test('six beginner corporations use independent ten-card hands, 42 M€, and base production', async () => {
+  const manifest = fixture({prelude: false, beginner: true});
+  manifest.settings.corporateEra = false;
+  const game = await replayGame(manifest, []);
+  assert.equal(game.phase, 'action');
+  const cards = [];
+  for (const player of game.players) {
+    assert.equal(player.megaCredits, 42);
+    assert.equal(player.cardsInHand.length, 10);
+    assert.deepEqual(player.production.asUnits(), {megacredits: 1, steel: 1, titanium: 1, plants: 1, energy: 1, heat: 1});
+    assert.equal(player.dealtCorporationCards.length, 0);
+    assert.ok(player.tableau.has('Beginner Corporation'));
+    cards.push(...player.cardsInHand.map(c => c.name));
+  }
+  assert.equal(new Set(cards).size, 60);
+  assert.equal(game.projectDeck.drawPile.length, 137 - 60);
+  assert.throws(() => fixture({count: 1, prelude: false, beginner: true}), /Solo play/);
+});
+
+test('mixed beginner and regular seats stay in research until corporation selection finishes', async () => {
+  const manifest = fixture({prelude: false, beginner: true});
+  manifest.seats[5].beginner = false;
+  let game = await replayGame(manifest, []);
+  assert.equal(game.phase, 'research');
+  assert.equal(game.players.filter(player => player.getWaitingFor()).length, 1);
+  assert.equal(projectGame(game, 'p-5', 0).decision.type, 'initialCards');
+  const command = {seatId: 'p-5', input: minimalResponse(projectGame(game, 'p-5', 0).decision)};
+  game = await applyInput(manifest, [], command);
+  assert.equal(game.phase, 'action');
+  assert.equal(game.players[0].cardsInHand.length, 10);
+  assert.equal(game.players[0].megaCredits, 42);
+});

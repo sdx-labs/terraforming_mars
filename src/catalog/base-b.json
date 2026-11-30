@@ -81,7 +81,7 @@
   "Gene Repair": "Requires 3 science tags. Raise M€ production by 2. Worth 2 VP.",
   "Great Escarpment Consortium": "Requires at least 1 steel production. Lower any player's steel production by 1 and raise your own by 1.",
   "Hackers": "Lower your energy production by 1. Lower any player's M€ production by 2 and raise your own M€ production by 2. Worth −1 VP.",
-  "Hired Raiders": "You may take up to 2 steel or up to 3 M€ from one opponent. In solo, receive 2 steel or 3 M€ instead.",
+  "Hired Raiders": "You may take up to 2 steel or up to 3 M€ from one player. Taking none is allowed; taking your own resources has no net effect. In solo, the neutral opponent can supply up to 2 steel or up to 3 M€.",
   "Indentured Workers": "Apply an 8 M€ discount to the next card you play this generation. Worth −1 VP.",
   "Industrial Center": "Place the industrial-center tile next to a city. Action: pay 7 M€ for 1 additional steel-production level.",
   "Interstellar Colony Ship": "Requires 5 science tags. Worth 4 VP.",

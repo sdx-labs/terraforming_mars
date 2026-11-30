@@ -25,6 +25,8 @@ The detailed plan is [docs/DEVELOPMENT_PLAN.md](docs/DEVELOPMENT_PLAN.md). This 
 
 ## M2 Complete game flow
 
+- [x] Implement and locally verify lobby rule/invitation/profile editors with stale-edit protection and beginner presets.
+- [x] Prevent submitted draft picks from repeatedly growing the saved history while waiting for other seats.
 - [ ] Lock supported presets and card eligibility.
 - [ ] Complete corporations, starting projects, Prelude setup, research, and optional drafting.
 - [ ] Complete one-/two-action turns, pass, production, and generation transitions.
@@ -33,6 +35,7 @@ The detailed plan is [docs/DEVELOPMENT_PLAN.md](docs/DEVELOPMENT_PLAN.md). This 
 
 ## M3 Complete base and Prelude coverage
 
+- [x] Review high-risk resource-removal rules, correct partial/self choices, and preserve all selected inherited tests with documented assertion updates.
 - [ ] Reconcile all 268 card definitions and printed IDs.
 - [ ] Validate card families and exceptional interactions using inherited and independent checks.
 - [ ] Complete original readable card/board presentation and attribution.
@@ -48,6 +51,8 @@ The detailed plan is [docs/DEVELOPMENT_PLAN.md](docs/DEVELOPMENT_PLAN.md). This 
 
 ## M5 Release
 
+- [x] Complete a six-seat 727-decision local game and test its 600-decision record through Worker/D1, including concurrent private reads and retry integrity.
+- [x] Add explicit rules-adapter compatibility checks that preserve incompatible saves.
 - [ ] Run complete multiplayer games including six people, plus solo win/loss boundaries.
 - [ ] Finish privacy, concurrency, restart, and load validation.
 - [ ] Record measured limits, migrations, restore, and maintenance procedure.
@@ -58,3 +63,5 @@ The detailed plan is [docs/DEVELOPMENT_PLAN.md](docs/DEVELOPMENT_PLAN.md). This 
 Do not mark an item complete based only on code existing. Record the validation evidence and its limits.
 
 The current evidence is in [docs/IMPLEMENTATION_EVIDENCE.md](docs/IMPLEMENTATION_EVIDENCE.md). Completed engine simulations do not complete browser or human playtest gates.
+
+Additional evidence: [targeted card/rules review](docs/CARD_RULES_REVIEW.md), [long-game measurements](docs/LONG_GAME_EVIDENCE.md), and [operations/restore requirements](docs/OPERATIONS.md).

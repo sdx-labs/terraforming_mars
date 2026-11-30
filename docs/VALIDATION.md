@@ -1,6 +1,6 @@
 # Terraforming Mars validation plan
 
-**Status:** Planned checks; no application tests have been executed. Release scope is defined in [development plan](DEVELOPMENT_PLAN.md). All enabled card definitions are tracked in [card-coverage.csv](card-coverage.csv).
+**Status:** Validation requirements, with local automated evidence recorded in [implementation evidence](IMPLEMENTATION_EVIDENCE.md). Hosted, browser, device, and human playtest gates remain open. Release scope is defined in [development plan](DEVELOPMENT_PLAN.md). All enabled card definitions are tracked in [card-coverage.csv](card-coverage.csv).
 
 ## Evidence format
 

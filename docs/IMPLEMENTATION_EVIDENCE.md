@@ -1,6 +1,19 @@
 # Implementation evidence
 
-November 30, 2026 (Eastern Time). These are local automated results, not a published release or a six-person human playtest.
+November 30, 2026 (UTC). These are local automated results, not a published release or a six-person human playtest.
+
+## Current verified increment
+
+The current application suite passes 94 checks; the selected inherited gate passes 969 checks. All 11 Worker/D1 tests also passed after the final rematch command-ID guard. The application build uses the same corrected adapter as the Worker and inherited suite. The earlier 56-test interface milestone below is historical evidence, superseded by this increment.
+
+- Lobby rule, invitation, and profile editors enforce occupied-seat ownership and stale-edit protection. Beginner tables support all six independent ten-card hands and mixed beginner/regular selection; incompatible Prelude/solo settings are rejected.
+- A targeted rules review found that inherited attack prompts omitted legal partial and own-resource choices. The adapter now exposes them, with 17 independent attack checks for actual stock changes, protected targets, valid amounts, solo effects, and mandatory-cost preservation. The catalog wording was corrected alongside the behavior. See [card/rules review](CARD_RULES_REVIEW.md).
+- Submitted research-draft picks lock until the next round. Thirty-two fresh HTTP repick attempts leave the row byte-for-byte unchanged; the remaining five players can finish their picks and unlock the next round. The UI displays a saved/waiting state without resubmission controls.
+- A 727-decision, 11-generation six-player game plays 130 project cards and exactly replays all six final views. Its 600-decision Worker/D1 checkpoint covers six concurrent private reads, invalid inputs, commits, and retries. See [measured results and limits](LONG_GAME_EVIDENCE.md).
+- Incompatible rules-adapter saves return a preservation error before unchanged-revision responses or mutations. A successful rematch can be recovered after a lost response even if another tab subsequently archives the old table; changed command payloads and unaccepted stale requests remain rejected.
+- HTML 401/403 hosting responses retain their HTTP status so the client clears private state. Real hosted identity switching still requires browser verification.
+
+The cloud browser workspace initialized successfully, but the subsequent managed preview attempt still failed on relay readiness. No page, phone/tablet layout, or interactive browser journey has been verified. The Site remains private and unpublished. The [operations document](OPERATIONS.md) distinguishes tested local restart behavior from the hosted restore drill and version-routing work still required.
 
 ## Runtime and source
 
@@ -37,7 +50,7 @@ The runner bundles all 268 registered upstream card test files against the produ
 
 The failure is `RegolithEaters Can act with reds, 3MC`. It explicitly enables the out-of-scope Turmoil expansion and sets the Reds ruling party. Its test helper installs a second pending action without clearing the first; the adapter's strict state check reports `Overwriting waitingFor or with or`. The base Regolith Eaters behavior test passes.
 
-`npm run test:rules` excludes that exact test title and executes the remaining 969 checks. `npm run test:rules:all-contexts` retains the failing case for investigation; upstream source/tests are unchanged. Do not describe the full inherited suite as passing or Turmoil as supported. Some other passing inherited tests include cross-expansion interactions; their results do not enable those expansions.
+`npm run test:rules` excludes that exact test title and executes the remaining 969 checks. After the optional-removal corrections, nine inherited assertions still described the old prompt shape. The build updates those exact assertions in memory, retaining all selected tests and their stock/terraforming checks; `--raw` reproduces the original 960-pass/9-failure result. Each overlay and its rationale is recorded in `CARD_RULES_REVIEW.md`. `npm run test:rules:all-contexts` retains the Turmoil case for investigation; upstream source/tests are unchanged. Do not describe the full inherited suite as passing or Turmoil as supported. Some other passing inherited tests include cross-expansion interactions; their results do not enable those expansions.
 
 The coverage register marks source imported and inherited tests run. Its new `upstream_card_id` field is extracted from pinned metadata, including upstream corporation identifiers such as `R00`. These are not independently verified printed IDs, so `printed_card_id` and the independent rules-review gate remain open.
 
@@ -47,13 +60,13 @@ Private Site identity is persisted in `.openai/hosting.json`. `get_site` confirm
 
 The documented Sites setup/build/source helpers and executable Vinext template files are unavailable in this environment and through attempted skill-resource reads. The README and capability references are available. Worker unit/integration work proceeds independently; supported frontend setup, migrations, source synchronization, packaging, and publication remain open. The later interface increment below records the actual managed preview attempt and its relay failure.
 
-Release gates still include real prompt/UI interaction coverage, independent rulebook/printed-ID checks, realistic longer-game replay budgets, complete human/browser journeys, accessibility and device checks, hosted auth/D1 verification, backup/restore procedures, and invited-friend access.
+Release gates still include real prompt/UI interaction coverage, complete independent card/printed-ID checks, hosted replay CPU/memory and load budgets, complete human/browser journeys, accessibility and device checks, hosted auth/D1 verification, a backup/restore drill, and invited-friend access.
 
-## Interface and coverage increment
+## Earlier interface and coverage increment
 
 The Worker now serves the React interface, hashed embedded JS/CSS, and the immutable catalog. The catalog contains all 268 in-scope card definitions with original functional summaries, plus seven standard projects. Summaries are checked against pinned engine behavior/metadata; independent rulebook review is still pending. No original card scans or assets were used.
 
-The interface includes a six-default invitation lobby, solo presets, SVG Tharsis board, six player summaries, private hands, all 13 selected prompt types, payments, legal tile targets, public/private-filtered history, scoring, pause, archive, rematch, exact lost-response retry, and revision polling. Account changes and authorization failures clear private views. Lobby profile controls are available; settings/invitation-edit controls remain pending even though their service commands exist.
+This earlier interface milestone added a six-default invitation lobby, solo presets, SVG Tharsis board, six player summaries, private hands, all 13 selected prompt types, payments, legal tile targets, public/private-filtered history, scoring, pause, archive, rematch, exact lost-response retry, and revision polling. Account changes and authorization failures clear private views. Settings/invitation-edit controls were pending at that milestone and are completed in the current increment above.
 
 The full application run passed **56 tests**. Two additional real-model React render tests passed afterward, and the final build succeeded. The new evidence includes all seat counts 2–6, an independently calculated 52-point score, first/second-place award ties and a sixth-seat award win, solo 63-vs-62 TR boundaries and exact generation deadlines, catalog completeness, payment/prompt validation, client revision handling, private history filtering, immutable finished-game rematches, and HTTP asset/catalog serving. The render tests use six actual engine starting-choice models and the actual Tharsis board geometry, including keyboard-selectable targets. They do not establish visual quality or browser interaction correctness.
 

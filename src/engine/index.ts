@@ -8,17 +8,22 @@ import {DEFAULT_EXPANSIONS} from '../../vendor/terraforming-mars/src/common/card
 import type {InputResponse} from '../../vendor/terraforming-mars/src/common/inputs/InputResponse';
 import type {Color} from '../../vendor/terraforming-mars/src/common/Color';
 import type {GameId, PlayerId, SpectatorId} from '../../vendor/terraforming-mars/src/common/Types';
+import {Phase} from '../../vendor/terraforming-mars/src/common/Phase';
+import {installRulePatches} from './rule-patches';
 
 markAsLiveServer();
 globalInitialize();
+installRulePatches();
 
 export const ENGINE_VERSION = 'ba63d01e40ce2b328d182d1fb20b1f44d52b1d9e';
+export const ADAPTER_VERSION = 2;
 export const SEAT_COLORS = ['red', 'green', 'yellow', 'blue', 'black', 'purple'] as const;
 export type Settings = {prelude: boolean; corporateEra: boolean; drafting: boolean; soloTR: boolean};
 export type Seat = {id: string; name: string; color: Color; beginner: boolean};
 export type Manifest = {
   version: 1;
   engineVersion: string;
+  adapterVersion: number;
   gameId: string;
   createdAt: string;
   settings: Settings;
@@ -37,11 +42,12 @@ export function createManifest(seats: Seat[], settings: Settings, gameId: string
   if (seats.filter(s => !s.beginner).length * 2 > corporationCount) throw new Error('Six experienced players need Corporate Era or Prelude to deal distinct corporation offers.');
   // Beginner-plus-Prelude has special upstream setup behavior; enable only after its own audit.
   if (settings.prelude && seats.some(s => s.beginner)) throw new Error('Beginner corporations currently require Prelude to be off.');
-  return {version: 1, engineVersion: ENGINE_VERSION, gameId, createdAt: new Date().toISOString(), settings: {...settings}, seats: structuredClone(seats), randomState: randomState ?? StrongRandom.newInstance().serialize()};
+  if (seats.length === 1 && seats[0].beginner) throw new Error('Solo play uses the regular corporation selection.');
+  return {version: 1, engineVersion: ENGINE_VERSION, adapterVersion: ADAPTER_VERSION, gameId, createdAt: new Date().toISOString(), settings: {...settings}, seats: structuredClone(seats), randomState: randomState ?? StrongRandom.newInstance().serialize()};
 }
 
 export async function replayGame(manifest: Manifest, journal: AcceptedInput[]): Promise<Game> {
-  if (manifest.version !== 1 || manifest.engineVersion !== ENGINE_VERSION) throw new Error('This game requires a different engine version.');
+  if (manifest.version !== 1 || manifest.engineVersion !== ENGINE_VERSION || manifest.adapterVersion !== ADAPTER_VERSION) throw new Error('This game requires a different engine or adapter version.');
   const players = manifest.seats.map(s => new Player(s.name, s.color, s.beginner, 0, s.id as PlayerId));
   const game = Game.newInstance(manifest.gameId as GameId, players, players[0].id, `s-${manifest.gameId}` as SpectatorId, {
     expansions: {...DEFAULT_EXPANSIONS, corpera: manifest.settings.corporateEra, prelude: manifest.settings.prelude},
@@ -51,6 +57,10 @@ export async function replayGame(manifest: Manifest, journal: AcceptedInput[]): 
     undoOption: false,
     showVP: 'yours',
   }, deserializeRandom(structuredClone(manifest.randomState)));
+  // Every beginner has already played its corporation and started the first
+  // action. Upstream then unconditionally labels setup as research, although
+  // no initial research prompts exist. Mixed tables still need that phase.
+  if (manifest.seats.every(seat => seat.beginner)) game.phase = Phase.ACTION;
   game.createdTime = new Date(manifest.createdAt);
   for (const command of journal) {
     game.getPlayerById(command.seatId as PlayerId).process(structuredClone(command.input));
@@ -64,6 +74,10 @@ export async function applyInput(manifest: Manifest, journal: AcceptedInput[], c
   const game = await replayGame(manifest, journal);
   const player = game.getPlayerById(command.seatId as PlayerId);
   if (!player.getWaitingFor()) throw new Error('The table is not waiting for a decision from this seat.');
+  // Upstream permits unlimited repicks while the other seats are drafting.
+  // Lock a submitted pick so one waiting seat cannot grow the durable journal
+  // indefinitely without advancing play.
+  if (game.phase === Phase.DRAFTING && player.getWaitingFor()?.optional) throw new Error('Your draft pick is saved. Wait for the next draft round.');
   player.process(structuredClone(command.input));
   await Promise.resolve();
   return game;
@@ -73,6 +87,7 @@ export async function applyInput(manifest: Manifest, journal: AcceptedInput[], c
 export function projectGame(game: Game, seatId: string, revision: number) {
   const player = game.getPlayerById(seatId as PlayerId);
   const model = Server.getPlayerModel(player);
+  const draftPickSaved = game.phase === Phase.DRAFTING && player.getWaitingFor()?.optional === true;
   const publicPlayers = model.players.map(p => ({
     name: p.name, color: p.color, isActive: p.isActive, cardsInHand: p.cardsInHandNbr,
     resources: {megacredits: p.megacredits, steel: p.steel, titanium: p.titanium, plants: p.plants, energy: p.energy, heat: p.heat},
@@ -84,7 +99,7 @@ export function projectGame(game: Game, seatId: string, revision: number) {
     score: game.phase === 'end' || p.color === player.color ? p.victoryPointsBreakdown : undefined,
   }));
   return {
-    revision, seatId, color: player.color, promptId: model.waitingFor ? `${revision}:${seatId}` : null,
+    revision, seatId, color: player.color, draftPickSaved, promptId: model.waitingFor && !draftPickSaved ? `${revision}:${seatId}` : null,
     game: {
       id: game.id, phase: game.phase, generation: game.generation,
       activeColor: game.activePlayer.color, firstColor: game.first.color,
@@ -102,6 +117,6 @@ export function projectGame(game: Game, seatId: string, revision: number) {
     pendingPreludes: model.preludeCardsInHand,
     history: game.gameLog.filter(log => log.playerId === undefined || log.playerId === player.id)
       .map(log => ({message: log.message, data: log.data, type: log.type})),
-    decision: model.waitingFor ? {...model.waitingFor, optional: player.getWaitingFor()?.optional ?? false} : null,
+    decision: model.waitingFor && !draftPickSaved ? {...model.waitingFor, optional: player.getWaitingFor()?.optional ?? false} : null,
   };
 }
