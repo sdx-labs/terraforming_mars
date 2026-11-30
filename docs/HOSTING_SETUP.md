@@ -74,6 +74,21 @@ Native version-save tools explicitly permit an omitted archive when local packag
 
 The known starter `package.json` also supplies no package-recovery route for the Sites integration. It names `@cloudflare/vite-plugin`, `vinext`, and `wrangler`, but the starter README locates the Sites integration and its vendored license in local `scripts/vite/`. Those generic public dependencies do not establish the missing Sites-specific D1/artifact contract; no unverified package was installed as a substitute.
 
+## Concrete restoration and resumption sequence
+
+Restore the supplied Sites source/build helpers and complete Vinext starter, including its local `scripts/vite/` integration. The enabled `d1` declaration and generated migration metadata must come from that integration or an authoritative documented equivalent. The current credential mode is `http_extra_header`, so source access also needs the documented helper or an authoritative equivalent auth contract. This is an environment/tooling requirement, not a new game-design decision or a request to broaden sharing.
+
+Once the files are available:
+
+1. Reuse `appgprj_6b0d9e90cdfc819189d70e26ce2587ce`, refresh its source credential only if needed, and open a separate Sites checkout through `node <plugin-root>/scripts/site-workflow.mjs --project-id appgprj_6b0d9e90cdfc819189d70e26ce2587ce`. Supply the complete credential through the helper's hidden stdin. Preserve the GitHub development remote.
+2. Prepare the supplied starter separately with `node <plugin-root>/scripts/project-setup.mjs`, then integrate its hosting configuration with the verified game source. Do not overwrite the engine, private projections, recovery logic, or working UI with starter placeholders.
+3. Run `install-dependencies.mjs` if dependency inputs change. Configure D1 from the recovered contract, generate migrations with `npm run db:generate`, and inspect/commit the SQL and Drizzle metadata for both `rooms` and `replay_budgets`.
+4. Build using `node <plugin-root>/scripts/build-site.mjs`, verify the generated Worker/hosting/migration output, and perform local migration checks using the supplied instructions. No request-time DDL belongs in production.
+5. Resume managed browser QA only after evidence that the preview relay recovered. Complete hosted identity/storage, six-seat access, device/accessibility, capacity, and restore checks at their appropriate stage; record any remaining unverified gate.
+6. Package exact committed source through the source helper and retain its returned commit SHA/archive. Preserve owner-only access and use the native private publication flow. Report a live URL only after a successful deployment result, then verify invited-friend join/resume with the authorized sharing setup.
+
+Native remote-build fallback can replace local artifact packaging when documented conditions apply; it does not waive correct D1 declarations, source provenance, or release verification. The expected origin remains unpublished.
+
 ## Sources
 
 - [Sites skill](skill://plugin_connector_1p_689987207de08191979cf68eca2941c6/sites/SKILL.md)

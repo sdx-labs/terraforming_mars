@@ -55,4 +55,10 @@ The 268-entry register records imported engine status, inherited test status, an
 4. Establish hosted CPU/memory budgets and a verified backup/restore drill; validate/tune the implemented request budget under hosted load. Retain adapter compatibility for future live upgrades. Local replay measurements and request throttling do not establish hosted capacity.
 5. Complete browser/device/accessibility checks, hosted identity/D1 checks, private publication, and an actual invited-friend join/resume flow before completing the goal.
 
+## Blocked release continuation
+
+The last implementation commit is `9a73136`; its 113 application checks passed and the working tree was clean when this continuation began. The resumed executor is ready, but its skill catalog is still empty and a bounded search of `/workspace`, `/opt`, and `/usr/local/lib` found none of `site-workflow.mjs`, `project-setup.mjs`, or `build-site.mjs`. No new runtime recovery evidence justifies repeating the preview or failed resource probes.
+
+This is the first consecutive continuation with no further independent implementation progress after the readiness fixes. Publication now requires external restoration of the supplied Sites helpers/starter and authoritative D1 packaging contract. Keep this blocked-progress count separate from the earlier turns that still produced substantive implementation fixes. Do not create extra features or rerun unchanged passing suites merely to keep working. The exact restoration and resumption sequence is in `docs/HOSTING_SETUP.md`.
+
 The active goal is to implement iteratively while maintaining this file, `plan.md`, and `agents.md`. Do not stop at the engine demo. After any interrupted operation, inspect its result before repeating it. Keep the goal active while meaningful progress remains possible; an unavailable helper alone is not a reason to stop independent work.
