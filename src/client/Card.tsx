@@ -2,6 +2,7 @@ import React from 'react';
 import {useReference} from './reference-context';
 import {requirementText, type Catalog} from './reference-data';
 import {LABELS} from './prompt-logic';
+import {CARD_SECTION_LABELS} from '../catalog/sections';
 
 export function TagList({tags = []}: {tags?: string[]}) {
   const counts = new Map<string, number>();
@@ -13,15 +14,20 @@ export function CardContent({card, catalog, compact = false, owner}: {card: any;
   const facts=catalog[card.name]??{name:card.name};
   const cost=card.calculatedCost??facts.cost;
   const requirements=requirementText(facts.requirements);
+  const sections=facts.sections??[];
+  const hasSection=(kind:string)=>sections.some(section=>section.kind===kind);
   return <>
     <div className="card-heading"><span className={`card-type type-${facts.type}`}>{facts.type??'Project'}</span>{typeof cost==='number'&&!['corporation','prelude'].includes(facts.type??'')&&<span className="cost">{cost} M€</span>}</div>
     <h3 className="card-name">{card.name.replace(/:SP$/,'')}</h3>
     <TagList tags={facts.tags}/>
-    {requirements&&<p className="card-requirement"><strong>Requires</strong> {requirements}</p>}
+    {requirements&&(compact||!hasSection('requirement'))&&<p className="card-requirement"><strong>Requires</strong> {requirements}</p>}
     {!compact&&<>
-      {facts.description&&<p className="card-description">{facts.description}</p>}
-      {typeof facts.startingMegaCredits==='number'&&<p>Starting funds: <strong>{facts.startingMegaCredits} M€</strong></p>}
-      {typeof facts.victoryPoints==='number'&&<p><strong>{facts.victoryPoints} VP</strong> at scoring</p>}
+      {sections.length?<dl className="card-description card-sections">{sections.map(section=><div key={section.kind} className={`card-section section-${section.kind}`}>
+        <dt>{section.kind==='effect'&&facts.type==='standard_project'?'Effect':CARD_SECTION_LABELS[section.kind]}</dt>
+        <dd>{section.kind==='action'?section.text.replace(/^Action: /,''):section.text}</dd>
+      </div>)}</dl>:facts.description&&<p className="card-description">{facts.description}</p>}
+      {!hasSection('setup')&&typeof facts.startingMegaCredits==='number'&&<p>Starting funds: <strong>{facts.startingMegaCredits} M€</strong></p>}
+      {!hasSection('scoring')&&typeof facts.victoryPoints==='number'&&<p><strong>{facts.victoryPoints} VP</strong> at scoring</p>}
       {facts.hasAction&&<p className="card-action-note">Card action · normally once per generation. Current legal actions are listed in your turn controls.</p>}
     </>}
     {typeof card.resources==='number'&&facts.resourceType&&<p className="card-resources">{card.resources} stored {facts.resourceType}</p>}

@@ -1,90 +1,702 @@
 {
-  "Lagrange Observatory": "Draw 1 card. Worth 1 VP.",
-  "Land Claim": "Reserve an unoccupied, non-reserved land space with your marker. Other players cannot place a tile there; you may build on it later.",
-  "Lightning Harvest": "Requires 3 science tags. Raise energy production and M€ production by 1 each. Worth 1 VP.",
-  "Mars University": "For each science tag you play, including this one, you may discard a card from your hand and draw a replacement. Worth 1 VP.",
-  "Mass Converter": "Requires 5 science tags. Raise energy production by 6. Future space cards cost 2 M€ less.",
-  "Media Archives": "Receive 1 M€ per event played so far by all players combined.",
-  "Media Group": "Receive 3 M€ when you play an event, after paying its cost. This bonus cannot fund the event's own cost.",
-  "Medical Lab": "Raise M€ production by 1 for each pair of building tags you own, including this card. Worth 1 VP.",
-  "Mine": "Raise steel production by 1.",
-  "Mineral Deposit": "Receive 5 steel.",
-  "Mining Area": "Place the mining-area tile on a steel- or titanium-bonus space next to one of your tiles. Raise production of the indicated metal by 1.",
-  "Miranda Resort": "Raise M€ production by your number of Earth tags. Worth 1 VP.",
-  "Olympus Conference": "Whenever you play a science tag, including this one, either add 1 science resource here or remove 1 from here to draw a card. Worth 1 VP.",
-  "Physics Complex": "Action: spend 6 energy to place 1 science resource here. Each science resource here scores 2 VP.",
-  "Power Infrastructure": "Action: exchange 1 or more energy for the same number of M€. You cannot choose zero.",
-  "Power Supply Consortium": "Requires 2 power tags. Lower any player's energy production by 1 and raise your own by 1.",
-  "Protected Habitats": "Other players cannot remove your plants, animals, or microbes.",
-  "Quantum Extractor": "Requires 4 science tags. Raise energy production by 4. Future space cards cost 2 M€ less.",
-  "Rad-Suits": "Requires at least 2 cities in play, regardless of owner. Raise M€ production by 1. Worth 1 VP.",
-  "Research": "Draw 2 cards. Playing this card supplies two science tags for tag-triggered effects. Worth 1 VP.",
-  "Restricted Area": "Place the restricted-area tile. Action: pay 2 M€ to draw 1 card.",
-  "Robotic Workforce": "Repeat the immediate production box of one of your building cards, including its decreases. Recalculate any tag-based amount now; Mining Rights and Mining Area retain their original metal. Do not copy actions, ongoing effects, or non-production benefits.",
-  "Sabotage": "You may remove up to 3 titanium, up to 4 steel, or up to 7 M€ from one player, including yourself. Removing none is allowed.",
-  "Satellites": "Raise M€ production by your number of space tags, counting this card.",
-  "Security Fleet": "Action: spend 1 titanium to add 1 fighter here. Each fighter here scores 1 VP.",
-  "Space Elevator": "Raise titanium production by 1. Action: trade 1 steel for 5 M€. Worth 2 VP.",
-  "Space Station": "Future space cards cost 2 M€ less. Worth 1 VP.",
-  "Sponsors": "Raise M€ production by 2.",
-  "Standard Technology": "After paying for a standard project, receive 3 M€. Selling patents does not trigger this rebate.",
-  "Tardigrades": "Action: place 1 microbe here. Each group of 4 microbes here scores 1 VP.",
-  "Technology Demonstration": "Draw 2 cards.",
-  "Terraforming Ganymede": "Gain TR equal to your number of Jovian tags, counting this card. Worth 2 VP.",
-  "Titanium Mine": "Raise titanium production by 1.",
-  "Toll Station": "Raise M€ production by the combined number of space tags owned by your opponents.",
-  "Trans-Neptune Probe": "Worth 1 VP.",
-  "Tropical Resort": "Lower heat production by 2 and raise M€ production by 3. Worth 2 VP.",
-  "Vesta Shipyard": "Raise titanium production by 1. Worth 1 VP.",
-  "Viral Enhancers": "For each plant, microbe, or animal tag you play, including this card's tag, take 1 plant or add 1 compatible resource to the card you just played.",
-  "Virus": "You may remove up to 2 animals from one eligible card or up to 5 plants from one player, or decline the removal.",
-  "Saturn Systems": "Begin with 42 M€ and 1 titanium production. Every Jovian tag put into play by any player raises your M€ production by 1; your own corporation's tag counts.",
-  "Teractor": "Begin with 60 M€. Your Earth-tagged cards cost 3 M€ less.",
-  "SF Memorial": "Draw 1 card. Worth 1 VP.",
-  "House Printing": "Raise steel production by 1. Worth 1 VP.",
-  "Space Hotels": "Requires 2 Earth tags. Raise M€ production by 4.",
-  "Martian Survey": "Playable at 4% oxygen or below. Draw 2 cards. Worth 1 VP.",
-  "Research Coordination": "Once in play, this wild tag can stand for a tag you choose during your own action, including claiming a milestone. The wild tag triggers no effect when played and does not count during final scoring.",
-  "Lava Tube Settlement": "Lower energy production by 1 and raise M€ production by 2. Place a city on a volcanic space; adjacent cities do not prevent this placement.",
-  "Psychrophiles": "Playable at −20°C or colder. Action: add 1 microbe here. When paying for a plant-tagged card, you may spend these microbes at 2 M€ each.",
-  "Cheung Shing MARS": "Begin with 44 M€ and 3 M€ production. Your building-tagged cards cost 2 M€ less.",
-  "Point Luna": "Begin with 38 M€ and 1 titanium production. Each Earth tag you play draws a card, including the tag on this corporation.",
-  "Robinson Industries": "Begin with 47 M€. Action: pay 4 M€ to raise one of your lowest production values by 1; choose among tied resources.",
-  "Valley Trust": "Begin with 37 M€. Your first action draws 3 Preludes: play 1 and discard the other 2. Reduce a card's cost by 2 M€ per science tag on it; Research receives a 4 M€ discount.",
-  "Vitor": "Begin with 45 M€ plus this corporation's 3 M€ bonus. Your first multiplayer action funds an award without payment; solo play omits that action. Playing a card with a non-negative VP icon gives you 3 M€.",
-  "Allied Bank": "Raise M€ production by 4 and receive 3 M€.",
-  "Biosphere Support": "Raise plant production by 2; lower M€ production by 1.",
-  "Aquifer Turbines": "Pay 3 M€, place an ocean, and raise energy production by 2.",
-  "Mohole Excavation": "Raise steel production by 1 and heat production by 2. Receive 2 heat.",
-  "Early Settlement": "Place a city and raise plant production by 1.",
-  "Biofuels": "Raise energy production and plant production by 1 each. Receive 2 plants.",
-  "Power Generation": "Raise energy production by 3.",
-  "Self-Sufficient Settlement": "Place a city and raise M€ production by 2.",
-  "Mining Operations": "Raise steel production by 2 and receive 4 steel.",
-  "UNMI Contractor": "Gain 3 TR and draw 1 card.",
-  "Dome Farming": "Raise M€ production by 2 and plant production by 1.",
-  "Business Empire": "Pay 6 M€ and raise M€ production by 6.",
-  "Donation": "Receive 21 M€.",
-  "Nitrogen Shipment": "Raise plant production by 1, gain 1 TR, and receive 5 M€.",
-  "Smelting Plant": "Raise oxygen by 2 steps and receive 5 steel.",
-  "Supplier": "Raise energy production by 2 and receive 4 steel.",
-  "Supply Drop": "Receive 3 titanium, 8 steel, and 3 plants.",
-  "Great Aquifer": "Place two oceans, resolving each placement in turn.",
-  "Biolab": "Raise plant production by 1 and draw 3 cards.",
-  "Martian Industries": "Raise energy production and steel production by 1 each. Receive 6 M€.",
-  "Io Research Outpost": "Raise titanium production by 1 and draw 1 card.",
-  "Polar Industries": "Place an ocean and raise heat production by 2.",
-  "Society Support": "Raise plant, energy, and heat production by 1 each; lower M€ production by 1.",
-  "Galilean Mining": "Pay 5 M€ and raise titanium production by 2.",
-  "Huge Asteroid": "Pay 5 M€ and warm Mars by 3 temperature steps.",
-  "Metals Company": "Raise M€, steel, and titanium production by 1 each.",
-  "Loan": "Receive 30 M€ and lower M€ production by 2.",
-  "Mohole": "Raise heat production by 3 and receive 3 heat.",
-  "Metal-Rich Asteroid": "Warm Mars by 1 temperature step and receive 4 titanium and 4 steel.",
-  "Orbital Construction Yard": "Raise titanium production by 1 and receive 4 titanium.",
-  "Acquired Space Agency": "Receive 6 titanium. Reveal cards until two space-tagged cards appear; keep those two and discard the others revealed.",
-  "Research Network": "Raise M€ production by 1 and draw 3 cards. Once in play, its wild tag can stand for a tag you choose during your own action. The wild tag triggers no effect when played and does not count during final scoring.",
-  "Eccentric Sponsor": "Immediately play a project from your hand with a 25 M€ discount. Other costs and play requirements still apply. If no project can be played, discard this Prelude and receive 15 M€ instead.",
-  "Ecology Experts": "Raise plant production by 1, then play a project from your hand without checking its global-parameter requirements. Pay its normal cost and satisfy its other requirements. If no project can be played, discard this Prelude for 15 M€ instead of resolving its effects.",
-  "Experimental Forest": "Place a greenery and resolve its oxygen increase. Reveal cards until two plant-tagged cards appear; keep those two and discard the others revealed."
+  "Lagrange Observatory": [
+    {
+      "kind": "effect",
+      "text": "Draw 1 card."
+    },
+    {
+      "kind": "scoring",
+      "text": "Worth 1 VP."
+    }
+  ],
+  "Land Claim": [
+    {
+      "kind": "effect",
+      "text": "Reserve an unoccupied, non-reserved land space with your marker."
+    },
+    {
+      "kind": "ongoing",
+      "text": "Other players cannot place a tile there; you may build on it later."
+    }
+  ],
+  "Lightning Harvest": [
+    {
+      "kind": "requirement",
+      "text": "Requires 3 science tags."
+    },
+    {
+      "kind": "effect",
+      "text": "Raise energy production and M€ production by 1 each."
+    },
+    {
+      "kind": "scoring",
+      "text": "Worth 1 VP."
+    }
+  ],
+  "Mars University": [
+    {
+      "kind": "ongoing",
+      "text": "For each science tag you play, including this one, you may discard a card from your hand and draw a replacement."
+    },
+    {
+      "kind": "scoring",
+      "text": "Worth 1 VP."
+    }
+  ],
+  "Mass Converter": [
+    {
+      "kind": "requirement",
+      "text": "Requires 5 science tags."
+    },
+    {
+      "kind": "effect",
+      "text": "Raise energy production by 6."
+    },
+    {
+      "kind": "ongoing",
+      "text": "Future space cards cost 2 M€ less."
+    }
+  ],
+  "Media Archives": [
+    {
+      "kind": "effect",
+      "text": "Receive 1 M€ per event played so far by all players combined."
+    }
+  ],
+  "Media Group": [
+    {
+      "kind": "ongoing",
+      "text": "Receive 3 M€ when you play an event, after paying its cost. This bonus cannot fund the event's own cost."
+    }
+  ],
+  "Medical Lab": [
+    {
+      "kind": "effect",
+      "text": "Raise M€ production by 1 for each pair of building tags you own, including this card."
+    },
+    {
+      "kind": "scoring",
+      "text": "Worth 1 VP."
+    }
+  ],
+  "Mine": [
+    {
+      "kind": "effect",
+      "text": "Raise steel production by 1."
+    }
+  ],
+  "Mineral Deposit": [
+    {
+      "kind": "effect",
+      "text": "Receive 5 steel."
+    }
+  ],
+  "Mining Area": [
+    {
+      "kind": "effect",
+      "text": "Place the mining-area tile on a steel- or titanium-bonus space next to one of your tiles. Raise production of the indicated metal by 1."
+    }
+  ],
+  "Miranda Resort": [
+    {
+      "kind": "effect",
+      "text": "Raise M€ production by your number of Earth tags."
+    },
+    {
+      "kind": "scoring",
+      "text": "Worth 1 VP."
+    }
+  ],
+  "Olympus Conference": [
+    {
+      "kind": "ongoing",
+      "text": "Whenever you play a science tag, including this one, either add 1 science resource here or remove 1 from here to draw a card."
+    },
+    {
+      "kind": "scoring",
+      "text": "Worth 1 VP."
+    }
+  ],
+  "Physics Complex": [
+    {
+      "kind": "action",
+      "text": "Action: spend 6 energy to place 1 science resource here."
+    },
+    {
+      "kind": "scoring",
+      "text": "Each science resource here scores 2 VP."
+    }
+  ],
+  "Power Infrastructure": [
+    {
+      "kind": "action",
+      "text": "Action: exchange 1 or more energy for the same number of M€. You cannot choose zero."
+    }
+  ],
+  "Power Supply Consortium": [
+    {
+      "kind": "requirement",
+      "text": "Requires 2 power tags."
+    },
+    {
+      "kind": "effect",
+      "text": "Lower any player's energy production by 1 and raise your own by 1."
+    }
+  ],
+  "Protected Habitats": [
+    {
+      "kind": "ongoing",
+      "text": "Other players cannot remove your plants, animals, or microbes."
+    }
+  ],
+  "Quantum Extractor": [
+    {
+      "kind": "requirement",
+      "text": "Requires 4 science tags."
+    },
+    {
+      "kind": "effect",
+      "text": "Raise energy production by 4."
+    },
+    {
+      "kind": "ongoing",
+      "text": "Future space cards cost 2 M€ less."
+    }
+  ],
+  "Rad-Suits": [
+    {
+      "kind": "requirement",
+      "text": "Requires at least 2 cities in play, regardless of owner."
+    },
+    {
+      "kind": "effect",
+      "text": "Raise M€ production by 1."
+    },
+    {
+      "kind": "scoring",
+      "text": "Worth 1 VP."
+    }
+  ],
+  "Research": [
+    {
+      "kind": "effect",
+      "text": "Draw 2 cards. Playing this card supplies two science tags for tag-triggered effects."
+    },
+    {
+      "kind": "scoring",
+      "text": "Worth 1 VP."
+    }
+  ],
+  "Restricted Area": [
+    {
+      "kind": "effect",
+      "text": "Place the restricted-area tile."
+    },
+    {
+      "kind": "action",
+      "text": "Action: pay 2 M€ to draw 1 card."
+    }
+  ],
+  "Robotic Workforce": [
+    {
+      "kind": "effect",
+      "text": "Repeat the immediate production box of one of your building cards, including its decreases. Recalculate any tag-based amount now; Mining Rights and Mining Area retain their original metal. Do not copy actions, ongoing effects, or non-production benefits."
+    }
+  ],
+  "Sabotage": [
+    {
+      "kind": "effect",
+      "text": "You may remove up to 3 titanium, up to 4 steel, or up to 7 M€ from one player, including yourself. Removing none is allowed."
+    }
+  ],
+  "Satellites": [
+    {
+      "kind": "effect",
+      "text": "Raise M€ production by your number of space tags, counting this card."
+    }
+  ],
+  "Security Fleet": [
+    {
+      "kind": "action",
+      "text": "Action: spend 1 titanium to add 1 fighter here."
+    },
+    {
+      "kind": "scoring",
+      "text": "Each fighter here scores 1 VP."
+    }
+  ],
+  "Space Elevator": [
+    {
+      "kind": "effect",
+      "text": "Raise titanium production by 1."
+    },
+    {
+      "kind": "action",
+      "text": "Action: trade 1 steel for 5 M€."
+    },
+    {
+      "kind": "scoring",
+      "text": "Worth 2 VP."
+    }
+  ],
+  "Space Station": [
+    {
+      "kind": "ongoing",
+      "text": "Future space cards cost 2 M€ less."
+    },
+    {
+      "kind": "scoring",
+      "text": "Worth 1 VP."
+    }
+  ],
+  "Sponsors": [
+    {
+      "kind": "effect",
+      "text": "Raise M€ production by 2."
+    }
+  ],
+  "Standard Technology": [
+    {
+      "kind": "ongoing",
+      "text": "After paying for a standard project, receive 3 M€. Selling patents does not trigger this rebate."
+    }
+  ],
+  "Tardigrades": [
+    {
+      "kind": "action",
+      "text": "Action: place 1 microbe here."
+    },
+    {
+      "kind": "scoring",
+      "text": "Each group of 4 microbes here scores 1 VP."
+    }
+  ],
+  "Technology Demonstration": [
+    {
+      "kind": "effect",
+      "text": "Draw 2 cards."
+    }
+  ],
+  "Terraforming Ganymede": [
+    {
+      "kind": "effect",
+      "text": "Gain TR equal to your number of Jovian tags, counting this card."
+    },
+    {
+      "kind": "scoring",
+      "text": "Worth 2 VP."
+    }
+  ],
+  "Titanium Mine": [
+    {
+      "kind": "effect",
+      "text": "Raise titanium production by 1."
+    }
+  ],
+  "Toll Station": [
+    {
+      "kind": "effect",
+      "text": "Raise M€ production by the combined number of space tags owned by your opponents."
+    }
+  ],
+  "Trans-Neptune Probe": [
+    {
+      "kind": "scoring",
+      "text": "Worth 1 VP."
+    }
+  ],
+  "Tropical Resort": [
+    {
+      "kind": "effect",
+      "text": "Lower heat production by 2 and raise M€ production by 3."
+    },
+    {
+      "kind": "scoring",
+      "text": "Worth 2 VP."
+    }
+  ],
+  "Vesta Shipyard": [
+    {
+      "kind": "effect",
+      "text": "Raise titanium production by 1."
+    },
+    {
+      "kind": "scoring",
+      "text": "Worth 1 VP."
+    }
+  ],
+  "Viral Enhancers": [
+    {
+      "kind": "ongoing",
+      "text": "For each plant, microbe, or animal tag you play, including this card's tag, take 1 plant or add 1 compatible resource to the card you just played."
+    }
+  ],
+  "Virus": [
+    {
+      "kind": "effect",
+      "text": "You may remove up to 2 animals from one eligible card or up to 5 plants from one player, or decline the removal."
+    }
+  ],
+  "Saturn Systems": [
+    {
+      "kind": "setup",
+      "text": "Begin with 42 M€ and 1 titanium production."
+    },
+    {
+      "kind": "ongoing",
+      "text": "Every Jovian tag put into play by any player raises your M€ production by 1; your own corporation's tag counts."
+    }
+  ],
+  "Teractor": [
+    {
+      "kind": "setup",
+      "text": "Begin with 60 M€."
+    },
+    {
+      "kind": "ongoing",
+      "text": "Your Earth-tagged cards cost 3 M€ less."
+    }
+  ],
+  "SF Memorial": [
+    {
+      "kind": "effect",
+      "text": "Draw 1 card."
+    },
+    {
+      "kind": "scoring",
+      "text": "Worth 1 VP."
+    }
+  ],
+  "House Printing": [
+    {
+      "kind": "effect",
+      "text": "Raise steel production by 1."
+    },
+    {
+      "kind": "scoring",
+      "text": "Worth 1 VP."
+    }
+  ],
+  "Space Hotels": [
+    {
+      "kind": "requirement",
+      "text": "Requires 2 Earth tags."
+    },
+    {
+      "kind": "effect",
+      "text": "Raise M€ production by 4."
+    }
+  ],
+  "Martian Survey": [
+    {
+      "kind": "requirement",
+      "text": "Playable at 4% oxygen or below."
+    },
+    {
+      "kind": "effect",
+      "text": "Draw 2 cards."
+    },
+    {
+      "kind": "scoring",
+      "text": "Worth 1 VP."
+    }
+  ],
+  "Research Coordination": [
+    {
+      "kind": "ongoing",
+      "text": "Once in play, this wild tag can stand for a tag you choose during your own action, including claiming a milestone. The wild tag triggers no effect when played and does not count during final scoring."
+    }
+  ],
+  "Lava Tube Settlement": [
+    {
+      "kind": "effect",
+      "text": "Lower energy production by 1 and raise M€ production by 2. Place a city on a volcanic space; adjacent cities do not prevent this placement."
+    }
+  ],
+  "Psychrophiles": [
+    {
+      "kind": "requirement",
+      "text": "Playable at −20°C or colder."
+    },
+    {
+      "kind": "action",
+      "text": "Action: add 1 microbe here."
+    },
+    {
+      "kind": "ongoing",
+      "text": "When paying for a plant-tagged card, you may spend these microbes at 2 M€ each."
+    }
+  ],
+  "Cheung Shing MARS": [
+    {
+      "kind": "setup",
+      "text": "Begin with 44 M€ and 3 M€ production."
+    },
+    {
+      "kind": "ongoing",
+      "text": "Your building-tagged cards cost 2 M€ less."
+    }
+  ],
+  "Point Luna": [
+    {
+      "kind": "setup",
+      "text": "Begin with 38 M€ and 1 titanium production."
+    },
+    {
+      "kind": "ongoing",
+      "text": "Each Earth tag you play draws a card, including the tag on this corporation."
+    }
+  ],
+  "Robinson Industries": [
+    {
+      "kind": "setup",
+      "text": "Begin with 47 M€."
+    },
+    {
+      "kind": "action",
+      "text": "Action: pay 4 M€ to raise one of your lowest production values by 1; choose among tied resources."
+    }
+  ],
+  "Valley Trust": [
+    {
+      "kind": "setup",
+      "text": "Begin with 37 M€."
+    },
+    {
+      "kind": "firstAction",
+      "text": "Your first action draws 3 Preludes: play 1 and discard the other 2."
+    },
+    {
+      "kind": "ongoing",
+      "text": "Reduce a card's cost by 2 M€ per science tag on it; Research receives a 4 M€ discount."
+    }
+  ],
+  "Vitor": [
+    {
+      "kind": "setup",
+      "text": "Begin with 45 M€ plus this corporation's 3 M€ bonus."
+    },
+    {
+      "kind": "firstAction",
+      "text": "Your first multiplayer action funds an award without payment; solo play omits that action."
+    },
+    {
+      "kind": "ongoing",
+      "text": "Playing a card with a non-negative VP icon gives you 3 M€."
+    }
+  ],
+  "Allied Bank": [
+    {
+      "kind": "effect",
+      "text": "Raise M€ production by 4 and receive 3 M€."
+    }
+  ],
+  "Biosphere Support": [
+    {
+      "kind": "effect",
+      "text": "Raise plant production by 2; lower M€ production by 1."
+    }
+  ],
+  "Aquifer Turbines": [
+    {
+      "kind": "effect",
+      "text": "Pay 3 M€, place an ocean, and raise energy production by 2."
+    }
+  ],
+  "Mohole Excavation": [
+    {
+      "kind": "effect",
+      "text": "Raise steel production by 1 and heat production by 2. Receive 2 heat."
+    }
+  ],
+  "Early Settlement": [
+    {
+      "kind": "effect",
+      "text": "Place a city and raise plant production by 1."
+    }
+  ],
+  "Biofuels": [
+    {
+      "kind": "effect",
+      "text": "Raise energy production and plant production by 1 each. Receive 2 plants."
+    }
+  ],
+  "Power Generation": [
+    {
+      "kind": "effect",
+      "text": "Raise energy production by 3."
+    }
+  ],
+  "Self-Sufficient Settlement": [
+    {
+      "kind": "effect",
+      "text": "Place a city and raise M€ production by 2."
+    }
+  ],
+  "Mining Operations": [
+    {
+      "kind": "effect",
+      "text": "Raise steel production by 2 and receive 4 steel."
+    }
+  ],
+  "UNMI Contractor": [
+    {
+      "kind": "effect",
+      "text": "Gain 3 TR and draw 1 card."
+    }
+  ],
+  "Dome Farming": [
+    {
+      "kind": "effect",
+      "text": "Raise M€ production by 2 and plant production by 1."
+    }
+  ],
+  "Business Empire": [
+    {
+      "kind": "effect",
+      "text": "Pay 6 M€ and raise M€ production by 6."
+    }
+  ],
+  "Donation": [
+    {
+      "kind": "effect",
+      "text": "Receive 21 M€."
+    }
+  ],
+  "Nitrogen Shipment": [
+    {
+      "kind": "effect",
+      "text": "Raise plant production by 1, gain 1 TR, and receive 5 M€."
+    }
+  ],
+  "Smelting Plant": [
+    {
+      "kind": "effect",
+      "text": "Raise oxygen by 2 steps and receive 5 steel."
+    }
+  ],
+  "Supplier": [
+    {
+      "kind": "effect",
+      "text": "Raise energy production by 2 and receive 4 steel."
+    }
+  ],
+  "Supply Drop": [
+    {
+      "kind": "effect",
+      "text": "Receive 3 titanium, 8 steel, and 3 plants."
+    }
+  ],
+  "Great Aquifer": [
+    {
+      "kind": "effect",
+      "text": "Place two oceans, resolving each placement in turn."
+    }
+  ],
+  "Biolab": [
+    {
+      "kind": "effect",
+      "text": "Raise plant production by 1 and draw 3 cards."
+    }
+  ],
+  "Martian Industries": [
+    {
+      "kind": "effect",
+      "text": "Raise energy production and steel production by 1 each. Receive 6 M€."
+    }
+  ],
+  "Io Research Outpost": [
+    {
+      "kind": "effect",
+      "text": "Raise titanium production by 1 and draw 1 card."
+    }
+  ],
+  "Polar Industries": [
+    {
+      "kind": "effect",
+      "text": "Place an ocean and raise heat production by 2."
+    }
+  ],
+  "Society Support": [
+    {
+      "kind": "effect",
+      "text": "Raise plant, energy, and heat production by 1 each; lower M€ production by 1."
+    }
+  ],
+  "Galilean Mining": [
+    {
+      "kind": "effect",
+      "text": "Pay 5 M€ and raise titanium production by 2."
+    }
+  ],
+  "Huge Asteroid": [
+    {
+      "kind": "effect",
+      "text": "Pay 5 M€ and warm Mars by 3 temperature steps."
+    }
+  ],
+  "Metals Company": [
+    {
+      "kind": "effect",
+      "text": "Raise M€, steel, and titanium production by 1 each."
+    }
+  ],
+  "Loan": [
+    {
+      "kind": "effect",
+      "text": "Receive 30 M€ and lower M€ production by 2."
+    }
+  ],
+  "Mohole": [
+    {
+      "kind": "effect",
+      "text": "Raise heat production by 3 and receive 3 heat."
+    }
+  ],
+  "Metal-Rich Asteroid": [
+    {
+      "kind": "effect",
+      "text": "Warm Mars by 1 temperature step and receive 4 titanium and 4 steel."
+    }
+  ],
+  "Orbital Construction Yard": [
+    {
+      "kind": "effect",
+      "text": "Raise titanium production by 1 and receive 4 titanium."
+    }
+  ],
+  "Acquired Space Agency": [
+    {
+      "kind": "effect",
+      "text": "Receive 6 titanium. Reveal cards until two space-tagged cards appear; keep those two and discard the others revealed."
+    }
+  ],
+  "Research Network": [
+    {
+      "kind": "effect",
+      "text": "Raise M€ production by 1 and draw 3 cards."
+    },
+    {
+      "kind": "ongoing",
+      "text": "Once in play, its wild tag can stand for a tag you choose during your own action. The wild tag triggers no effect when played and does not count during final scoring."
+    }
+  ],
+  "Eccentric Sponsor": [
+    {
+      "kind": "effect",
+      "text": "Immediately play a project from your hand with a 25 M€ discount. Other costs and play requirements still apply. If no project can be played, discard this Prelude and receive 15 M€ instead."
+    }
+  ],
+  "Ecology Experts": [
+    {
+      "kind": "effect",
+      "text": "Raise plant production by 1, then play a project from your hand without checking its global-parameter requirements. Pay its normal cost and satisfy its other requirements. If no project can be played, discard this Prelude for 15 M€ instead of resolving its effects."
+    }
+  ],
+  "Experimental Forest": [
+    {
+      "kind": "effect",
+      "text": "Place a greenery and resolve its oxygen increase. Reveal cards until two plant-tagged cards appear; keep those two and discard the others revealed."
+    }
+  ]
 }

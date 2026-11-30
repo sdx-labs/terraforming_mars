@@ -6,6 +6,14 @@ Review date: 2026-11-30. Engine baseline: `ba63d01e40ce2b328d182d1fb20b1f44d52b1
 
 ## Sources and independence
 
+### Structured explanation migration
+
+The next UI increment reorganizes all 268 original card summaries and seven standard projects into 473 explicit sections. Counts are 74 requirements, 18 corporation setups, four first actions, 210 play effects (including the seven standard projects), 38 reusable actions, 43 ongoing effects and 86 scoring sections. Every classification was reviewed against the existing authored paragraph, including compound triggers, action costs, optional removal, wild tags and Prelude fallback clauses. The build reads these explicit sections and generates the full searchable description; it does not infer section types from prose at runtime.
+
+A complete comparison against the pre-migration descriptions found 268 of the 275 explanations text-identical when the sections are rejoined. Arctic Algae and Tharsis Republic replace a semicolon with a sentence boundary to separate immediate/setup effects from ongoing/first actions. Noctis Farming, Open City, Permafrost Extraction, Trees and Tundra Farming express their existing minimum requirement as a separate sentence. These seven edits preserve the same values, directions and effects. There were no other wording changes, engine changes or new rule claims.
+
+This is an editorial structure review against the project's existing text, not new independent physical-card or edition evidence. The earlier source findings below, `descriptionStatus`, `printed_card_id` and per-card `rules_review` statuses are unchanged. The full edition and rules review remains open. Catalog tests check complete coverage, text reconstruction, action/setup/scoring coverage and representative timing/exception boundaries; shared-card DOM checks establish presentation behavior, not visual acceptance.
+
 ### Separate physical-card index: limited independent corroboration
 
 [Hadronikle's Complete Terraforming Mars Card Database](https://github.com/hadronikle/Complete-Terraforming-Mars-Card-Database/tree/88829d475b9bfdce4ce0b5e0231343cc0f7c09f4) is an unofficial secondary source. Its [README](https://github.com/hadronikle/Complete-Terraforming-Mars-Card-Database/blob/88829d475b9bfdce4ce0b5e0231343cc0f7c09f4/README.md) says that the cards were physically scanned by the project. This establishes a claimed physical-card basis distinct from the adopted engine, rather than another running instance of that engine. It does not make the index publisher-certified or independently establish its printing history.

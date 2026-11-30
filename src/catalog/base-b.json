@@ -1,92 +1,854 @@
 {
-  "Noctis City": "Lower energy production by 1 and raise M€ production by 3. Put a city on the reserved Noctis space; ordinary city adjacency restrictions do not apply.",
-  "Noctis Farming": "At −20°C or above: gain 2 plants and raise M€ production by 1. Worth 1 VP.",
-  "Nuclear Power": "Trade 2 levels of M€ production for 3 levels of energy production.",
-  "Nuclear Zone": "Place the nuclear-zone tile and warm Mars by 2 temperature steps. Worth −2 VP.",
-  "Open City": "At 12% oxygen or above: gain 2 plants, place a city, lower energy production by 1, and raise M€ production by 4. Worth 1 VP.",
-  "Optimal Aerobraking": "Whenever you play an event with a space tag, receive 3 M€ and 3 heat.",
-  "Ore Processor": "Action: exchange 4 energy for 1 titanium and an oxygen increase of 1 step.",
-  "Permafrost Extraction": "At −8°C or above, place an ocean.",
-  "Peroxide Power": "Lower M€ production by 1; raise energy production by 2.",
-  "Pets": "Start this card with 1 animal. Each new city, whoever places it, adds another animal here. Animals on Pets cannot be removed. Score 1 VP for each pair of animals here.",
-  "Phobos Space Haven": "Raise titanium production by 1 and place a city on the reserved Phobos space. Worth 3 VP.",
-  "Plantation": "Requires 2 science tags. Place a greenery and resolve its normal oxygen increase.",
-  "Power Grid": "Raise energy production by your number of power tags, counting this card.",
-  "Power Plant": "Raise energy production by 1.",
-  "Predators": "Requires at least 11% oxygen. Action: take an animal from any eligible animal card and add it here. Score 1 VP per animal here.",
-  "Protected Valley": "Raise M€ production by 2. Place a greenery on an ocean-reserved space, ignoring the usual greenery placement restrictions, and resolve its oxygen increase.",
-  "Rad-Chem Factory": "Lower energy production by 1 and gain 2 TR.",
-  "Regolith Eaters": "Action: add a microbe here, or spend 2 microbes from this card to raise oxygen by 1 step.",
-  "Release of Inert Gases": "Gain 2 TR.",
-  "Research Outpost": "Place a city with no adjacent occupied spaces. Future cards you play cost 1 M€ less.",
-  "Rover Construction": "Receive 2 M€ whenever any player places a city. Worth 1 VP.",
-  "Search For Life": "Playable only at 6% oxygen or below. Action: pay 1 M€ and reveal the deck's top card; a microbe tag on it adds 1 science resource here. Discard the revealed card. Score 3 VP total if this card holds any science resources.",
-  "Shuttles": "Requires at least 5% oxygen. Lower energy production by 1 and raise M€ production by 2. Future space cards cost 2 M€ less. Worth 1 VP.",
-  "Small Animals": "Requires at least 6% oxygen. Lower any player's plant production by 1. Action: add an animal here. Each pair of animals here scores 1 VP.",
-  "Soil Factory": "Lower energy production by 1 and raise plant production by 1. Worth 1 VP.",
-  "Solar Power": "Raise energy production by 1. Worth 1 VP.",
-  "Solar Wind Power": "Gain 2 titanium and raise energy production by 1.",
-  "Soletta": "Raise heat production by 7.",
-  "Space Mirrors": "Action: pay 7 M€ for 1 additional energy-production level.",
-  "Special Design": "For the next card you play this generation, relax global-parameter requirements by up to 2 steps in either direction.",
-  "Steelworks": "Action: spend 4 energy to gain 2 steel and raise oxygen by 1 step.",
-  "Strip Mine": "Lower energy production by 2, raise steel production by 2 and titanium production by 1, and raise oxygen by 2 steps.",
-  "Subterranean Reservoir": "Place an ocean.",
-  "Symbiotic Fungus": "Requires −14°C or warmer. Action: add 1 microbe to another eligible card you own.",
-  "Tectonic Stress Power": "Requires 2 science tags. Raise energy production by 3. Worth 1 VP.",
-  "Towing A Comet": "Receive 2 plants, raise oxygen by 1 step, and place an ocean.",
-  "Trees": "At −4°C or above: gain 1 plant and raise plant production by 3. Worth 1 VP.",
-  "Tundra Farming": "At −6°C or above: gain 1 plant, raise plant production by 1, and raise M€ production by 2. Worth 2 VP.",
-  "Underground City": "Place a city. Lower energy production by 2 and raise steel production by 2.",
-  "Underground Detonations": "Action: pay 10 M€ for 2 additional heat-production levels.",
-  "Urbanized Area": "Lower energy production by 1 and raise M€ production by 2. Place a city next to at least two existing cities.",
-  "Water Import From Europa": "Action: pay 12 M€ to place an ocean; titanium may contribute at its usual space-card value. Score 1 VP per Jovian tag you own.",
-  "Water Splitting Plant": "Requires at least 2 oceans. Action: spend 3 energy to raise oxygen by 1 step.",
-  "Wave Power": "Requires at least 3 oceans. Raise energy production by 1. Worth 1 VP.",
-  "Windmills": "Requires at least 7% oxygen. Raise energy production by 1. Worth 1 VP.",
-  "Worms": "Requires at least 4% oxygen. Raise plant production by 1 for each pair of microbe tags you own, counting this card.",
-  "Zeppelins": "Requires at least 5% oxygen. Raise M€ production by the number of cities on Mars, regardless of owner. Worth 1 VP.",
-  "Beginner Corporation": "Begin with 42 M€ and keep all 10 starting project cards without paying for them.",
-  "CrediCor": "Begin with 57 M€. After playing a card or standard project whose printed cost is at least 20 M€, receive a 4 M€ rebate.",
-  "Ecoline": "Begin with 36 M€, 3 plants, and 2 plant production. Your plant-to-greenery conversion uses 7 plants instead of 8.",
-  "Helion": "Begin with 42 M€ and 3 heat production. You may spend heat wherever you would spend M€; the reverse exchange is not allowed.",
-  "Interplanetary Cinematics": "Begin with 30 M€ and 20 steel. Every event you play returns 2 M€ to you.",
-  "Inventrix": "Begin with 45 M€. Your first action draws 3 cards. Your global-parameter requirements are relaxed by up to 2 steps in either direction.",
-  "Mining Guild": "Begin with 30 M€, 5 steel, and 1 steel production. Placing your tile on a space with a steel or titanium placement bonus also raises your steel production by 1.",
-  "PhoboLog": "Begin with 23 M€ and 10 titanium. Each titanium you spend is worth an extra 1 M€.",
-  "Tharsis Republic": "Begin with 40 M€; your first action places a city. Every city placed on Mars raises your M€ production by 1, whoever owns it. Every city you place also gives you 3 M€.",
-  "ThorGate": "Begin with 48 M€ and 1 energy production. Pay 3 M€ less for power-tagged cards and the Power Plant standard project.",
-  "United Nations Mars Initiative": "Begin with 40 M€. Action: if your TR has already risen this generation, pay 3 M€ to gain another TR.",
-  "Acquired Company": "Raise M€ production by 3.",
-  "Advanced Alloys": "Your steel and titanium are each worth an additional 1 M€ when used for payment.",
-  "AI Central": "Requires 3 science tags. Lower energy production by 1. Action: draw 2 cards. Worth 1 VP.",
-  "Anti-Gravity Technology": "Requires 7 science tags. Future cards cost 2 M€ less. Worth 3 VP.",
-  "Asteroid Mining Consortium": "Requires at least 1 titanium production. Lower any player's titanium production by 1 and raise your own by 1. Worth 1 VP.",
-  "Bribed Committee": "Gain 2 TR. Worth −2 VP.",
-  "Building Industries": "Lower energy production by 1 and raise steel production by 2.",
-  "Business Contacts": "Inspect the deck's top 4 cards. Keep any 2 without a purchase cost and discard the remaining 2.",
-  "Business Network": "Lower M€ production by 1. Action: inspect the deck's top card, then either purchase it at your usual card-buying price or discard it.",
-  "Callisto Penal Mines": "Raise M€ production by 3. Worth 2 VP.",
-  "Caretaker Contract": "Requires 0°C or warmer. Action: exchange 8 heat for 1 TR.",
-  "Cartel": "Raise M€ production by your number of Earth tags, including this card.",
-  "CEO's Favorite Project": "Choose one of your eligible cards already holding at least one resource and add one more of that resource.",
-  "Commercial District": "Place the commercial-district tile, lower energy production by 1, and raise M€ production by 4. Each adjacent city scores 1 VP for this tile.",
-  "Corporate Stronghold": "Place a city, lower energy production by 1, and raise M€ production by 3. Worth −2 VP.",
-  "Development Center": "Action: exchange 1 energy for 1 card drawn from the deck.",
-  "Earth Catapult": "Future cards you play cost 2 M€ less. Worth 2 VP.",
-  "Earth Office": "Pay 3 M€ less whenever you play an Earth-tagged card.",
-  "Electro Catapult": "Playable at 8% oxygen or below. Lower energy production by 1. Action: trade 1 plant or 1 steel for 7 M€. Worth 1 VP.",
-  "Energy Tapping": "Lower any player's energy production by 1 and raise your own by 1. Worth −1 VP.",
-  "Fuel Factory": "Lower energy production by 1; raise titanium production and M€ production by 1 each.",
-  "Gene Repair": "Requires 3 science tags. Raise M€ production by 2. Worth 2 VP.",
-  "Great Escarpment Consortium": "Requires at least 1 steel production. Lower any player's steel production by 1 and raise your own by 1.",
-  "Hackers": "Lower your energy production by 1. Lower any player's M€ production by 2 and raise your own M€ production by 2. Worth −1 VP.",
-  "Hired Raiders": "You may take up to 2 steel or up to 3 M€ from one player. Taking none is allowed; taking your own resources has no net effect. In solo, the neutral opponent can supply up to 2 steel or up to 3 M€.",
-  "Indentured Workers": "Apply an 8 M€ discount to the next card you play this generation. Worth −1 VP.",
-  "Industrial Center": "Place the industrial-center tile next to a city. Action: pay 7 M€ for 1 additional steel-production level.",
-  "Interstellar Colony Ship": "Requires 5 science tags. Worth 4 VP.",
-  "Invention Contest": "Inspect the deck's top 3 cards, keep 1 without a purchase cost, and discard the other 2.",
-  "Inventors' Guild": "Action: inspect the deck's top card; purchase it at your normal card-buying price or discard it.",
-  "Investment Loan": "Receive 10 M€ now and lower M€ production by 1.",
-  "Io Mining Industries": "Raise titanium production and M€ production by 2 each. Score 1 VP per Jovian tag you own."
+  "Noctis City": [
+    {
+      "kind": "effect",
+      "text": "Lower energy production by 1 and raise M€ production by 3. Put a city on the reserved Noctis space; ordinary city adjacency restrictions do not apply."
+    }
+  ],
+  "Noctis Farming": [
+    {
+      "kind": "requirement",
+      "text": "Requires −20°C or warmer."
+    },
+    {
+      "kind": "effect",
+      "text": "Gain 2 plants and raise M€ production by 1."
+    },
+    {
+      "kind": "scoring",
+      "text": "Worth 1 VP."
+    }
+  ],
+  "Nuclear Power": [
+    {
+      "kind": "effect",
+      "text": "Trade 2 levels of M€ production for 3 levels of energy production."
+    }
+  ],
+  "Nuclear Zone": [
+    {
+      "kind": "effect",
+      "text": "Place the nuclear-zone tile and warm Mars by 2 temperature steps."
+    },
+    {
+      "kind": "scoring",
+      "text": "Worth −2 VP."
+    }
+  ],
+  "Open City": [
+    {
+      "kind": "requirement",
+      "text": "Requires at least 12% oxygen."
+    },
+    {
+      "kind": "effect",
+      "text": "Gain 2 plants, place a city, lower energy production by 1, and raise M€ production by 4."
+    },
+    {
+      "kind": "scoring",
+      "text": "Worth 1 VP."
+    }
+  ],
+  "Optimal Aerobraking": [
+    {
+      "kind": "ongoing",
+      "text": "Whenever you play an event with a space tag, receive 3 M€ and 3 heat."
+    }
+  ],
+  "Ore Processor": [
+    {
+      "kind": "action",
+      "text": "Action: exchange 4 energy for 1 titanium and an oxygen increase of 1 step."
+    }
+  ],
+  "Permafrost Extraction": [
+    {
+      "kind": "requirement",
+      "text": "Requires −8°C or warmer."
+    },
+    {
+      "kind": "effect",
+      "text": "Place an ocean."
+    }
+  ],
+  "Peroxide Power": [
+    {
+      "kind": "effect",
+      "text": "Lower M€ production by 1; raise energy production by 2."
+    }
+  ],
+  "Pets": [
+    {
+      "kind": "effect",
+      "text": "Start this card with 1 animal."
+    },
+    {
+      "kind": "ongoing",
+      "text": "Each new city, whoever places it, adds another animal here. Animals on Pets cannot be removed."
+    },
+    {
+      "kind": "scoring",
+      "text": "Score 1 VP for each pair of animals here."
+    }
+  ],
+  "Phobos Space Haven": [
+    {
+      "kind": "effect",
+      "text": "Raise titanium production by 1 and place a city on the reserved Phobos space."
+    },
+    {
+      "kind": "scoring",
+      "text": "Worth 3 VP."
+    }
+  ],
+  "Plantation": [
+    {
+      "kind": "requirement",
+      "text": "Requires 2 science tags."
+    },
+    {
+      "kind": "effect",
+      "text": "Place a greenery and resolve its normal oxygen increase."
+    }
+  ],
+  "Power Grid": [
+    {
+      "kind": "effect",
+      "text": "Raise energy production by your number of power tags, counting this card."
+    }
+  ],
+  "Power Plant": [
+    {
+      "kind": "effect",
+      "text": "Raise energy production by 1."
+    }
+  ],
+  "Predators": [
+    {
+      "kind": "requirement",
+      "text": "Requires at least 11% oxygen."
+    },
+    {
+      "kind": "action",
+      "text": "Action: take an animal from any eligible animal card and add it here."
+    },
+    {
+      "kind": "scoring",
+      "text": "Score 1 VP per animal here."
+    }
+  ],
+  "Protected Valley": [
+    {
+      "kind": "effect",
+      "text": "Raise M€ production by 2. Place a greenery on an ocean-reserved space, ignoring the usual greenery placement restrictions, and resolve its oxygen increase."
+    }
+  ],
+  "Rad-Chem Factory": [
+    {
+      "kind": "effect",
+      "text": "Lower energy production by 1 and gain 2 TR."
+    }
+  ],
+  "Regolith Eaters": [
+    {
+      "kind": "action",
+      "text": "Action: add a microbe here, or spend 2 microbes from this card to raise oxygen by 1 step."
+    }
+  ],
+  "Release of Inert Gases": [
+    {
+      "kind": "effect",
+      "text": "Gain 2 TR."
+    }
+  ],
+  "Research Outpost": [
+    {
+      "kind": "effect",
+      "text": "Place a city with no adjacent occupied spaces."
+    },
+    {
+      "kind": "ongoing",
+      "text": "Future cards you play cost 1 M€ less."
+    }
+  ],
+  "Rover Construction": [
+    {
+      "kind": "ongoing",
+      "text": "Receive 2 M€ whenever any player places a city."
+    },
+    {
+      "kind": "scoring",
+      "text": "Worth 1 VP."
+    }
+  ],
+  "Search For Life": [
+    {
+      "kind": "requirement",
+      "text": "Playable only at 6% oxygen or below."
+    },
+    {
+      "kind": "action",
+      "text": "Action: pay 1 M€ and reveal the deck's top card; a microbe tag on it adds 1 science resource here. Discard the revealed card."
+    },
+    {
+      "kind": "scoring",
+      "text": "Score 3 VP total if this card holds any science resources."
+    }
+  ],
+  "Shuttles": [
+    {
+      "kind": "requirement",
+      "text": "Requires at least 5% oxygen."
+    },
+    {
+      "kind": "effect",
+      "text": "Lower energy production by 1 and raise M€ production by 2."
+    },
+    {
+      "kind": "ongoing",
+      "text": "Future space cards cost 2 M€ less."
+    },
+    {
+      "kind": "scoring",
+      "text": "Worth 1 VP."
+    }
+  ],
+  "Small Animals": [
+    {
+      "kind": "requirement",
+      "text": "Requires at least 6% oxygen."
+    },
+    {
+      "kind": "effect",
+      "text": "Lower any player's plant production by 1."
+    },
+    {
+      "kind": "action",
+      "text": "Action: add an animal here."
+    },
+    {
+      "kind": "scoring",
+      "text": "Each pair of animals here scores 1 VP."
+    }
+  ],
+  "Soil Factory": [
+    {
+      "kind": "effect",
+      "text": "Lower energy production by 1 and raise plant production by 1."
+    },
+    {
+      "kind": "scoring",
+      "text": "Worth 1 VP."
+    }
+  ],
+  "Solar Power": [
+    {
+      "kind": "effect",
+      "text": "Raise energy production by 1."
+    },
+    {
+      "kind": "scoring",
+      "text": "Worth 1 VP."
+    }
+  ],
+  "Solar Wind Power": [
+    {
+      "kind": "effect",
+      "text": "Gain 2 titanium and raise energy production by 1."
+    }
+  ],
+  "Soletta": [
+    {
+      "kind": "effect",
+      "text": "Raise heat production by 7."
+    }
+  ],
+  "Space Mirrors": [
+    {
+      "kind": "action",
+      "text": "Action: pay 7 M€ for 1 additional energy-production level."
+    }
+  ],
+  "Special Design": [
+    {
+      "kind": "effect",
+      "text": "For the next card you play this generation, relax global-parameter requirements by up to 2 steps in either direction."
+    }
+  ],
+  "Steelworks": [
+    {
+      "kind": "action",
+      "text": "Action: spend 4 energy to gain 2 steel and raise oxygen by 1 step."
+    }
+  ],
+  "Strip Mine": [
+    {
+      "kind": "effect",
+      "text": "Lower energy production by 2, raise steel production by 2 and titanium production by 1, and raise oxygen by 2 steps."
+    }
+  ],
+  "Subterranean Reservoir": [
+    {
+      "kind": "effect",
+      "text": "Place an ocean."
+    }
+  ],
+  "Symbiotic Fungus": [
+    {
+      "kind": "requirement",
+      "text": "Requires −14°C or warmer."
+    },
+    {
+      "kind": "action",
+      "text": "Action: add 1 microbe to another eligible card you own."
+    }
+  ],
+  "Tectonic Stress Power": [
+    {
+      "kind": "requirement",
+      "text": "Requires 2 science tags."
+    },
+    {
+      "kind": "effect",
+      "text": "Raise energy production by 3."
+    },
+    {
+      "kind": "scoring",
+      "text": "Worth 1 VP."
+    }
+  ],
+  "Towing A Comet": [
+    {
+      "kind": "effect",
+      "text": "Receive 2 plants, raise oxygen by 1 step, and place an ocean."
+    }
+  ],
+  "Trees": [
+    {
+      "kind": "requirement",
+      "text": "Requires −4°C or warmer."
+    },
+    {
+      "kind": "effect",
+      "text": "Gain 1 plant and raise plant production by 3."
+    },
+    {
+      "kind": "scoring",
+      "text": "Worth 1 VP."
+    }
+  ],
+  "Tundra Farming": [
+    {
+      "kind": "requirement",
+      "text": "Requires −6°C or warmer."
+    },
+    {
+      "kind": "effect",
+      "text": "Gain 1 plant, raise plant production by 1, and raise M€ production by 2."
+    },
+    {
+      "kind": "scoring",
+      "text": "Worth 2 VP."
+    }
+  ],
+  "Underground City": [
+    {
+      "kind": "effect",
+      "text": "Place a city. Lower energy production by 2 and raise steel production by 2."
+    }
+  ],
+  "Underground Detonations": [
+    {
+      "kind": "action",
+      "text": "Action: pay 10 M€ for 2 additional heat-production levels."
+    }
+  ],
+  "Urbanized Area": [
+    {
+      "kind": "effect",
+      "text": "Lower energy production by 1 and raise M€ production by 2. Place a city next to at least two existing cities."
+    }
+  ],
+  "Water Import From Europa": [
+    {
+      "kind": "action",
+      "text": "Action: pay 12 M€ to place an ocean; titanium may contribute at its usual space-card value."
+    },
+    {
+      "kind": "scoring",
+      "text": "Score 1 VP per Jovian tag you own."
+    }
+  ],
+  "Water Splitting Plant": [
+    {
+      "kind": "requirement",
+      "text": "Requires at least 2 oceans."
+    },
+    {
+      "kind": "action",
+      "text": "Action: spend 3 energy to raise oxygen by 1 step."
+    }
+  ],
+  "Wave Power": [
+    {
+      "kind": "requirement",
+      "text": "Requires at least 3 oceans."
+    },
+    {
+      "kind": "effect",
+      "text": "Raise energy production by 1."
+    },
+    {
+      "kind": "scoring",
+      "text": "Worth 1 VP."
+    }
+  ],
+  "Windmills": [
+    {
+      "kind": "requirement",
+      "text": "Requires at least 7% oxygen."
+    },
+    {
+      "kind": "effect",
+      "text": "Raise energy production by 1."
+    },
+    {
+      "kind": "scoring",
+      "text": "Worth 1 VP."
+    }
+  ],
+  "Worms": [
+    {
+      "kind": "requirement",
+      "text": "Requires at least 4% oxygen."
+    },
+    {
+      "kind": "effect",
+      "text": "Raise plant production by 1 for each pair of microbe tags you own, counting this card."
+    }
+  ],
+  "Zeppelins": [
+    {
+      "kind": "requirement",
+      "text": "Requires at least 5% oxygen."
+    },
+    {
+      "kind": "effect",
+      "text": "Raise M€ production by the number of cities on Mars, regardless of owner."
+    },
+    {
+      "kind": "scoring",
+      "text": "Worth 1 VP."
+    }
+  ],
+  "Beginner Corporation": [
+    {
+      "kind": "setup",
+      "text": "Begin with 42 M€ and keep all 10 starting project cards without paying for them."
+    }
+  ],
+  "CrediCor": [
+    {
+      "kind": "setup",
+      "text": "Begin with 57 M€."
+    },
+    {
+      "kind": "ongoing",
+      "text": "After playing a card or standard project whose printed cost is at least 20 M€, receive a 4 M€ rebate."
+    }
+  ],
+  "Ecoline": [
+    {
+      "kind": "setup",
+      "text": "Begin with 36 M€, 3 plants, and 2 plant production."
+    },
+    {
+      "kind": "ongoing",
+      "text": "Your plant-to-greenery conversion uses 7 plants instead of 8."
+    }
+  ],
+  "Helion": [
+    {
+      "kind": "setup",
+      "text": "Begin with 42 M€ and 3 heat production."
+    },
+    {
+      "kind": "ongoing",
+      "text": "You may spend heat wherever you would spend M€; the reverse exchange is not allowed."
+    }
+  ],
+  "Interplanetary Cinematics": [
+    {
+      "kind": "setup",
+      "text": "Begin with 30 M€ and 20 steel."
+    },
+    {
+      "kind": "ongoing",
+      "text": "Every event you play returns 2 M€ to you."
+    }
+  ],
+  "Inventrix": [
+    {
+      "kind": "setup",
+      "text": "Begin with 45 M€."
+    },
+    {
+      "kind": "firstAction",
+      "text": "Your first action draws 3 cards."
+    },
+    {
+      "kind": "ongoing",
+      "text": "Your global-parameter requirements are relaxed by up to 2 steps in either direction."
+    }
+  ],
+  "Mining Guild": [
+    {
+      "kind": "setup",
+      "text": "Begin with 30 M€, 5 steel, and 1 steel production."
+    },
+    {
+      "kind": "ongoing",
+      "text": "Placing your tile on a space with a steel or titanium placement bonus also raises your steel production by 1."
+    }
+  ],
+  "PhoboLog": [
+    {
+      "kind": "setup",
+      "text": "Begin with 23 M€ and 10 titanium."
+    },
+    {
+      "kind": "ongoing",
+      "text": "Each titanium you spend is worth an extra 1 M€."
+    }
+  ],
+  "Tharsis Republic": [
+    {
+      "kind": "setup",
+      "text": "Begin with 40 M€."
+    },
+    {
+      "kind": "firstAction",
+      "text": "Your first action places a city."
+    },
+    {
+      "kind": "ongoing",
+      "text": "Every city placed on Mars raises your M€ production by 1, whoever owns it. Every city you place also gives you 3 M€."
+    }
+  ],
+  "ThorGate": [
+    {
+      "kind": "setup",
+      "text": "Begin with 48 M€ and 1 energy production."
+    },
+    {
+      "kind": "ongoing",
+      "text": "Pay 3 M€ less for power-tagged cards and the Power Plant standard project."
+    }
+  ],
+  "United Nations Mars Initiative": [
+    {
+      "kind": "setup",
+      "text": "Begin with 40 M€."
+    },
+    {
+      "kind": "action",
+      "text": "Action: if your TR has already risen this generation, pay 3 M€ to gain another TR."
+    }
+  ],
+  "Acquired Company": [
+    {
+      "kind": "effect",
+      "text": "Raise M€ production by 3."
+    }
+  ],
+  "Advanced Alloys": [
+    {
+      "kind": "ongoing",
+      "text": "Your steel and titanium are each worth an additional 1 M€ when used for payment."
+    }
+  ],
+  "AI Central": [
+    {
+      "kind": "requirement",
+      "text": "Requires 3 science tags."
+    },
+    {
+      "kind": "effect",
+      "text": "Lower energy production by 1."
+    },
+    {
+      "kind": "action",
+      "text": "Action: draw 2 cards."
+    },
+    {
+      "kind": "scoring",
+      "text": "Worth 1 VP."
+    }
+  ],
+  "Anti-Gravity Technology": [
+    {
+      "kind": "requirement",
+      "text": "Requires 7 science tags."
+    },
+    {
+      "kind": "ongoing",
+      "text": "Future cards cost 2 M€ less."
+    },
+    {
+      "kind": "scoring",
+      "text": "Worth 3 VP."
+    }
+  ],
+  "Asteroid Mining Consortium": [
+    {
+      "kind": "requirement",
+      "text": "Requires at least 1 titanium production."
+    },
+    {
+      "kind": "effect",
+      "text": "Lower any player's titanium production by 1 and raise your own by 1."
+    },
+    {
+      "kind": "scoring",
+      "text": "Worth 1 VP."
+    }
+  ],
+  "Bribed Committee": [
+    {
+      "kind": "effect",
+      "text": "Gain 2 TR."
+    },
+    {
+      "kind": "scoring",
+      "text": "Worth −2 VP."
+    }
+  ],
+  "Building Industries": [
+    {
+      "kind": "effect",
+      "text": "Lower energy production by 1 and raise steel production by 2."
+    }
+  ],
+  "Business Contacts": [
+    {
+      "kind": "effect",
+      "text": "Inspect the deck's top 4 cards. Keep any 2 without a purchase cost and discard the remaining 2."
+    }
+  ],
+  "Business Network": [
+    {
+      "kind": "effect",
+      "text": "Lower M€ production by 1."
+    },
+    {
+      "kind": "action",
+      "text": "Action: inspect the deck's top card, then either purchase it at your usual card-buying price or discard it."
+    }
+  ],
+  "Callisto Penal Mines": [
+    {
+      "kind": "effect",
+      "text": "Raise M€ production by 3."
+    },
+    {
+      "kind": "scoring",
+      "text": "Worth 2 VP."
+    }
+  ],
+  "Caretaker Contract": [
+    {
+      "kind": "requirement",
+      "text": "Requires 0°C or warmer."
+    },
+    {
+      "kind": "action",
+      "text": "Action: exchange 8 heat for 1 TR."
+    }
+  ],
+  "Cartel": [
+    {
+      "kind": "effect",
+      "text": "Raise M€ production by your number of Earth tags, including this card."
+    }
+  ],
+  "CEO's Favorite Project": [
+    {
+      "kind": "effect",
+      "text": "Choose one of your eligible cards already holding at least one resource and add one more of that resource."
+    }
+  ],
+  "Commercial District": [
+    {
+      "kind": "effect",
+      "text": "Place the commercial-district tile, lower energy production by 1, and raise M€ production by 4."
+    },
+    {
+      "kind": "scoring",
+      "text": "Each adjacent city scores 1 VP for this tile."
+    }
+  ],
+  "Corporate Stronghold": [
+    {
+      "kind": "effect",
+      "text": "Place a city, lower energy production by 1, and raise M€ production by 3."
+    },
+    {
+      "kind": "scoring",
+      "text": "Worth −2 VP."
+    }
+  ],
+  "Development Center": [
+    {
+      "kind": "action",
+      "text": "Action: exchange 1 energy for 1 card drawn from the deck."
+    }
+  ],
+  "Earth Catapult": [
+    {
+      "kind": "ongoing",
+      "text": "Future cards you play cost 2 M€ less."
+    },
+    {
+      "kind": "scoring",
+      "text": "Worth 2 VP."
+    }
+  ],
+  "Earth Office": [
+    {
+      "kind": "ongoing",
+      "text": "Pay 3 M€ less whenever you play an Earth-tagged card."
+    }
+  ],
+  "Electro Catapult": [
+    {
+      "kind": "requirement",
+      "text": "Playable at 8% oxygen or below."
+    },
+    {
+      "kind": "effect",
+      "text": "Lower energy production by 1."
+    },
+    {
+      "kind": "action",
+      "text": "Action: trade 1 plant or 1 steel for 7 M€."
+    },
+    {
+      "kind": "scoring",
+      "text": "Worth 1 VP."
+    }
+  ],
+  "Energy Tapping": [
+    {
+      "kind": "effect",
+      "text": "Lower any player's energy production by 1 and raise your own by 1."
+    },
+    {
+      "kind": "scoring",
+      "text": "Worth −1 VP."
+    }
+  ],
+  "Fuel Factory": [
+    {
+      "kind": "effect",
+      "text": "Lower energy production by 1; raise titanium production and M€ production by 1 each."
+    }
+  ],
+  "Gene Repair": [
+    {
+      "kind": "requirement",
+      "text": "Requires 3 science tags."
+    },
+    {
+      "kind": "effect",
+      "text": "Raise M€ production by 2."
+    },
+    {
+      "kind": "scoring",
+      "text": "Worth 2 VP."
+    }
+  ],
+  "Great Escarpment Consortium": [
+    {
+      "kind": "requirement",
+      "text": "Requires at least 1 steel production."
+    },
+    {
+      "kind": "effect",
+      "text": "Lower any player's steel production by 1 and raise your own by 1."
+    }
+  ],
+  "Hackers": [
+    {
+      "kind": "effect",
+      "text": "Lower your energy production by 1. Lower any player's M€ production by 2 and raise your own M€ production by 2."
+    },
+    {
+      "kind": "scoring",
+      "text": "Worth −1 VP."
+    }
+  ],
+  "Hired Raiders": [
+    {
+      "kind": "effect",
+      "text": "You may take up to 2 steel or up to 3 M€ from one player. Taking none is allowed; taking your own resources has no net effect. In solo, the neutral opponent can supply up to 2 steel or up to 3 M€."
+    }
+  ],
+  "Indentured Workers": [
+    {
+      "kind": "effect",
+      "text": "Apply an 8 M€ discount to the next card you play this generation."
+    },
+    {
+      "kind": "scoring",
+      "text": "Worth −1 VP."
+    }
+  ],
+  "Industrial Center": [
+    {
+      "kind": "effect",
+      "text": "Place the industrial-center tile next to a city."
+    },
+    {
+      "kind": "action",
+      "text": "Action: pay 7 M€ for 1 additional steel-production level."
+    }
+  ],
+  "Interstellar Colony Ship": [
+    {
+      "kind": "requirement",
+      "text": "Requires 5 science tags."
+    },
+    {
+      "kind": "scoring",
+      "text": "Worth 4 VP."
+    }
+  ],
+  "Invention Contest": [
+    {
+      "kind": "effect",
+      "text": "Inspect the deck's top 3 cards, keep 1 without a purchase cost, and discard the other 2."
+    }
+  ],
+  "Inventors' Guild": [
+    {
+      "kind": "action",
+      "text": "Action: inspect the deck's top card; purchase it at your normal card-buying price or discard it."
+    }
+  ],
+  "Investment Loan": [
+    {
+      "kind": "effect",
+      "text": "Receive 10 M€ now and lower M€ production by 1."
+    }
+  ],
+  "Io Mining Industries": [
+    {
+      "kind": "effect",
+      "text": "Raise titanium production and M€ production by 2 each."
+    },
+    {
+      "kind": "scoring",
+      "text": "Score 1 VP per Jovian tag you own."
+    }
+  ]
 }

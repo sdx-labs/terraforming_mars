@@ -79,6 +79,30 @@ test('opening card rules leaves a selection intact and closing returns focus',as
  assert.equal(document.activeElement,explain);assert.equal(radio.checked,true);
 });
 
+test('card choices and reference keep play effects separate from reusable actions and scoring',async t=>{
+ const prompt={type:'card',title:'Choose a project',min:1,max:1,cards:[{name:'Fish',resources:0},{name:'Helion'}]};
+ const saved=[];const {container}=await mounted(t,gameElement(room(prompt),(...args)=>saved.push(args)));
+ const choices=container.querySelectorAll('.prompt-card-grid>.prompt-card');
+ const fish=choices[0];
+ assert.deepEqual([...fish.querySelectorAll('dt')].map(d=>d.textContent),['Requirements','When played','Action','Scoring']);
+ assert.match(fish.querySelector('.section-effect dd').textContent,/Reduce one player's plant production/);
+ assert.equal(fish.querySelector('.section-action dd').textContent,'place 1 animal here.');
+ assert.match(fish.querySelector('.section-scoring dd').textContent,/1 VP per animal/);
+ assert.match(fish.querySelector('.card-resources').textContent,/0 stored Animal/);
+ assert.match(fish.querySelector('.card-action-note').textContent,/once per generation/);
+ assert.equal(fish.querySelectorAll('.card-requirement').length,0,'full detail avoids duplicate requirement facts');
+ assert.deepEqual([...choices[1].querySelectorAll('dt')].map(d=>d.textContent),['Starting setup','Ongoing effect']);
+ assert.equal((choices[1].textContent.match(/42 M€/g)??[]).length,1,'starting money appears once');
+ await click(fish.querySelector('input'));
+ const explain=fish.querySelector('.card-explain');explain.focus();await click(explain);
+ const detail=container.querySelector('.reference-card');
+ assert.equal(detail.querySelector('.card-sections').textContent,fish.querySelector('.card-sections').textContent);
+ assert.equal(detail.querySelectorAll('.card-select,input').length,0,'reference cannot select or use the action');
+ await click(container.querySelector('[aria-label="Close rules reference"]'));
+ assert.equal(document.activeElement,explain);assert.equal(fish.querySelector('input').checked,true);
+ assert.equal(saved.length,0,'inspection never sends a game command');
+});
+
 test('public updates preserve compatible choices, removed offers clear visibly, and an accepted own decision resets the draft',async t=>{
  const prompt={type:'card',title:'Choose a card',min:1,max:1,cards:[{name:'Fish'},{name:'Birds'}]};
  let current=room(prompt);const {container,render}=await mounted(t,gameElement(current));

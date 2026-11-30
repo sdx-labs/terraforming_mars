@@ -1,7 +1,9 @@
+import type {CardTextSection} from '../catalog/sections';
+
 export type RuleTopic = {id: string; title: string; category: string; text: string; related?: string[]};
 export type CardFact = {
   name: string; id?: string; module?: string; type?: string; cost?: number; tags?: string[];
-  description?: string; startingMoney?: number; startingMegaCredits?: number; cardCost?: number;
+  description?: string; sections?: CardTextSection[]; startingMoney?: number; startingMegaCredits?: number; cardCost?: number;
   hasAction?: boolean; resourceType?: string; requirements?: Record<string, any>[]; victoryPoints?: unknown;
 };
 export type Catalog = Record<string, CardFact>;

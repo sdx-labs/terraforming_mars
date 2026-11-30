@@ -2,6 +2,18 @@
 
 November 30, 2026. This record follows the [UI/UX plan](UI_UX_IMPROVEMENT_PLAN.md). Version 2 delivered the first table/reference/recovery increment; **version 3** adds game management and adjustable panels from source `455900e009edb099eade7ade4d200679fa9e0386`. Native deployment and exact source provenance are confirmed in [RELEASE.md](RELEASE.md), with owner-only access preserved. The complete program remains in progress.
 
+## Next increment: structured card explanations
+
+All 268 card definitions and seven standard projects now contain explicitly authored sections. The 473 sections distinguish requirements, starting setup, first actions, effects when played, reusable actions, ongoing effects and scoring. Shared card content renders those labels in offers, expanded hands, public tableaux, targets and reference detail. Compact cards retain the short requirement line. Full detail avoids repeating requirements, starting money and numeric VP when the section already explains them; stored resource counts, including zero, remain visible.
+
+The build validates the section vocabulary, nonempty text, unique kinds, exact inventory, all 38 action cards, all 18 corporation setups and every scoring-bearing definition. It generates the searchable full description from the ordered sections, so search and detail cannot drift into separate copies. Static catalog format becomes version 2; the description field remains compatible with the previous client. No runtime sentence classifier decides timing or availability. The source metadata and private-state exclusions remain enforced.
+
+The editorial migration retains every previous explanation; only seven descriptions change sentence boundaries or equivalent requirement phrasing to separate their clauses. [Catalog reconciliation](CARD_CATALOG_RECONCILIATION.md) names those edits and records the scope. This is presentation/content organization, not a completed independent edition review. The existing review status is retained. Requirements are reference text; this increment does not claim authoritative availability, used-action status or a predicted result.
+
+The focused catalog/render/interaction run passes **29 checks**. The complete `npm test` gate passes **147/147**, including the unchanged six-seat, solo, replay, privacy, Worker/D1 and management/layout checks. New assertions protect timing and exceptions for Fish, Search For Life, Psychrophiles, Pets, Media Group, Robotic Workforce, Mining Area, corporations, order-sensitive Preludes and wild tags. The DOM interaction check confirms the same sections appear in a choice and its reference, zero stored resources remain visible, starting funds are not duplicated, and inspection preserves the selection/focus without sending a game command.
+
+The rules engine, saved-input semantics, adapter 2, database schema and pinned vendor tree are unchanged. The inherited selected rules baseline remains the previously recorded 969 checks; that separate suite was not rerun. Rendered geometry, devices, assistive technology and six-human acceptance remain open. No browser was opened or production game mutated for this increment.
+
 ## Version 3: game management and adjustable panels
 
 The deployed increment implements Sean's additional requests. Hosts can archive or delete a table before it starts, while playing/paused, or after completion. Archive moves it to a separate list and blocks moves; restore preserves every saved input and the previous pause state. Delete requires typing the exact table name and confirming the revision shown when the review opened. A later table change disables confirmation. The host controls are under Manage game in both the lobby and game view. No production game was removed to test these features.
@@ -14,7 +26,7 @@ Only four panel IDs and three dimensions are stored under `mars-table-layout:v1`
 
 New local checks cover unfinished lobby/active-game archive/restore, pause preservation, host-only mutation, exact-title and stale-delete rejection, duplicate deletion after Worker restart, removal of game payload/audience, prevention of old-request resurrection, concurrent delete/decision races, and independence of rematches. UI checks cover archive/delete review, HTTP 404 private-state clearing, separate lists, retry after a lost delete response, pointer/keyboard resizing without changing a payment, drag/menu relocation without losing selections, preference reload, reset, and corrupted/bounded layout values. The complete application run passes **145 tests**. The final 20-case layout/interaction subset also passed before the integrated run.
 
-These are Worker/D1 and DOM/event assertions. They do not establish rendered divider hit areas, drag ergonomics, phone reflow, contrast, screen-reader experience or a six-human playtest. The existing preview/network limitations remain; no browser was opened. Structured card content and authoritative action context remain on the original plan after these user-requested additions.
+These are Worker/D1 and DOM/event assertions. They do not establish rendered divider hit areas, drag ergonomics, phone reflow, contrast, screen-reader experience or a six-human playtest. The existing preview/network limitations remain; no browser was opened. Structured card content proceeds in the next increment above; authoritative action context remains on the original plan.
 
 ## Version 2 implemented behavior
 
@@ -57,6 +69,6 @@ The managed preview relay and direct Cloud access to the Site were previously un
 
 Not yet established: rendered 1440×900/1366×768 fit, 320/390px reflow, contrast in all states, 200% zoom, screen-reader behavior, on-screen-keyboard usability, a visual comparison of the pre-redesign hosted save, six independently signed-in humans, or formative usability targets. The CSS defines those responsive regions; DOM assertions do not prove their geometry.
 
-Remaining implementation includes complete structured card explanations and source reconciliation, safe authoritative eligibility reasons and parent-action context, grouped action choices, persisted table-list summaries, clipboard fallback, field-specific validation/focus, richer safe activity/return context and display preferences. The reference topics are a first authored set; the complete rule/exception coverage and edition review remain open.
+Remaining implementation includes complete source reconciliation, safe authoritative eligibility reasons and parent-action context, grouped action choices, persisted table-list summaries, clipboard fallback, field-specific validation/focus, richer safe activity/return context and display preferences. The reference topics are a first authored set; the complete rule/exception coverage and edition review remain open.
 
 Backlog statuses have deliberately narrow meanings: `planned` has no implementation claim; `in_progress` has partial implementation or outstanding acceptance criteria; `locally_verified` has implemented behavior and focused automated evidence but still participates in integrated visual/human acceptance. No package is marked fully accepted by this record. The overarching goal stays active.
