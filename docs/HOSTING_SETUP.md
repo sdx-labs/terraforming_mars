@@ -1,0 +1,60 @@
+# Sites setup evidence
+
+Checked November 30, 2026. The project already has the private, unpublished Site ID `appgprj_6b0d9e90cdfc819189d70e26ce2587ce` in `.openai/hosting.json`. Reuse it. This investigation did not create a Site, deploy, change sharing, obtain credentials, or start a preview.
+
+## Available supported contract
+
+The Sites skill defines server-backed output as an ES module at `dist/server/index.js` with a default export containing `fetch`. Its source `.openai/hosting.json` must retain `project_id` and omit `static`. The supplied Worker starter build copies the manifest into `dist/.openai/hosting.json`; its artifact validator imports the emitted JavaScript through a data URL and asserts `typeof module.default.fetch === 'function'`.
+
+The current game already emits the required Worker entrypoint. Its artifact build should also copy the source manifest to `dist/.openai/hosting.json` before eventual packaging. This establishes only the minimum Worker layout, not hosted D1 readiness or proof of publication.
+
+The documented publication workflow pushes the exact source state through the Sites source helper, uses its returned commit SHA and archive, then calls the appropriate native save/deploy tool. The archive is build output, not the whole source checkout. Keep the GitHub repository and Sites source checkout separate. Credentials belong in session memory and stdin only.
+
+## D1 requirements that are documented
+
+- The logical database binding belongs under `d1` in `.openai/hosting.json`; the standard binding name is `DB`.
+- Sites provisions and connects the hosted database.
+- The starter uses `db/schema.ts` and `npm run db:generate` (`drizzle-kit generate`). Generated SQL and Drizzle metadata must be inspected and committed.
+- Migrations are schema-only and bounded. No request-time DDL. Applied SQL and Drizzle history are immutable.
+- Sites applies hosted migrations before the Worker upload. Local preview data and hosted data are separate.
+- The documented local migration command uses `drizzle/0000_example.sql`, generated `dist/server/wrangler.json`, binding `DB`, and persistence directory `.wrangler/state`.
+
+The available references do **not** specify the exact non-null `d1` JSON object shape or the hosting build plugin's migration metadata layout. The accessible starter manifest has `"d1": null`. Do not guess a binding structure or claim the local test schema is a hosted migration package. The missing starter/Vite integration is needed to generate and verify that configuration, or an authoritative equivalent must be obtained.
+
+## Starter and helper availability
+
+The executor-backed skill catalog is empty. A search across readable filesystem paths found no `project-setup.mjs`, `site-workflow.mjs`, `build-site.mjs`, `sites-env.mjs`, or supplied Vinext starter directory. This confirms the previous environment observation; it is not a repository defect.
+
+Cloud skill reads succeed for the Sites main skill and references, the Vinext starter README/package/empty hosting manifest, and these individual supplied scripts:
+
+- `scripts/run-framework.mjs`
+- `scripts/sites-env.mjs`
+- `scripts/tool-environment.mjs`
+- `scripts/execution-profile.mjs`
+- `scripts/install-ci.mjs`
+- `scripts/build-verified.sh`
+- Worker starter `scripts/build.sh` and `scripts/validate-artifact.mjs`
+
+Cloud reads fail for explicitly documented executable Vinext files including `vite.config.ts`, `worker/index.ts`, `app/chatgpt-auth.ts`, and `drizzle.config.ts`, and for the source/setup helpers. The recovered scripts reference additional starter files and the missing Vite/Sites integration. Copying only them would produce an incomplete starter, so this investigation did not install that partial scaffold into the application.
+
+The available package fixes the starter's framework versions at `vinext 1.0.0-beta.5`, `vite 8.0.13`, `next 16.3.4`, `react/react-dom 19.2.6`, `drizzle-orm 0.45.2`, and `drizzle-kit 0.31.10`. These are reference evidence, not installed project dependencies.
+
+## Preview findings
+
+`SITES_MANAGED_LINUX_CONTAINER=1`. `/usr/local/bin/sites-preview` is an installed compiled CLI, not the missing source/helper package. Its supported interface is `start SITE_ROOT`, `status`, or `stop`. `sites-preview status` returned `Sites preview stopped`.
+
+The managed preview reference says to use that CLI only when browser QA is needed and the cloud browser tool is available. It invokes a nonempty package `scripts.dev` with the managed Vite host/port arguments, otherwise serves the declared static directory. No standalone replacement server, alternate browser-control infrastructure, or network-policy change was introduced. The CLI contains no recoverable Vinext starter or Sites build plugin source.
+
+## Next action
+
+Continue the framework-independent engine, service, and React UI work. Before publication, recover the complete supplied Sites/Vinext integration or obtain an authoritative supported equivalent; then generate D1 migrations, build the full artifact, open the existing Sites source repository through its workflow, package exact committed source, and deploy privately. The unavailable helper has not prevented meaningful engine/UI progress, so it alone does not justify stopping the overarching goal.
+
+## Sources
+
+- [Sites skill](skill://plugin_connector_1p_689987207de08191979cf68eca2941c6/sites/SKILL.md)
+- [Storage reference](skill://plugin_connector_1p_689987207de08191979cf68eca2941c6/sites/references/storage.md)
+- [Vinext starter README](skill://plugin_connector_1p_689987207de08191979cf68eca2941c6/sites/templates/vinext-starter/README.md)
+- [Worker starter build script](skill://plugin_connector_1p_689987207de08191979cf68eca2941c6/sites/templates/worker-esm-starter/scripts/build.sh)
+- [Worker starter artifact validator](skill://plugin_connector_1p_689987207de08191979cf68eca2941c6/sites/templates/worker-esm-starter/scripts/validate-artifact.mjs)
+- [Managed preview reference](skill://plugin_connector_1p_689987207de08191979cf68eca2941c6/sites/references/preview/managed.md)
+- [Troubleshooting](skill://plugin_connector_1p_689987207de08191979cf68eca2941c6/sites/references/troubleshooting.md)
