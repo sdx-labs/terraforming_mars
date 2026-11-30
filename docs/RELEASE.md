@@ -1,6 +1,26 @@
 # Private Site release record
 
-**Current release: version 2**, deployed successfully on November 30, 2026, at 6:17:34 p.m. EST (23:17:34 UTC). It contains the first table/reference/recovery redesign increment. Version 1's provenance and hosted gameplay evidence are retained below.
+**Current release: version 3**, deployed successfully on November 30, 2026, at 6:42:59 p.m. EST (23:42:59 UTC). It adds game management at any phase and adjustable desktop panels. Earlier release provenance and hosted evidence are retained below.
+
+## Version 3: unfinished game management and adjustable panels
+
+| Item | Verified value |
+| --- | --- |
+| Source commit | `455900e009edb099eade7ade4d200679fa9e0386` |
+| Saved version | `appgprj_6b0d9e90cdfc819189d70e26ce2587ce~appgver_c9c7c7c22b308191b23e9f65bb3026a0` |
+| Deployment | `appgdep_6b0e09fda5a88191add14f598512a14d` |
+| Result | `succeeded` |
+| Local archive | `/workspace/terraforming-mars-ui-release-v3.tar` |
+| Archive SHA-256 | `b0e503bbf687b4e922a53c1099ad44096d6ff55836b695c0b2364f32e514cc6a` |
+| Game rules adapter / schema | `2` / unchanged |
+
+The existing Site and owner-only audience were preserved. The source was fast-forwarded into the separate deployment checkout, built there, pushed without force, and read back from remote `main` as the exact commit above. Native deployment succeeded; `get_site_version` confirms version 3 and the source SHA. A fresh `get_site` confirms active status, one owner, zero external visitors and no groups.
+
+Hosts can archive, restore or delete a game before it begins, while unfinished/paused, or after completion. Archive is reversible and retains the exact game/seat data. Delete requires the exact table name and reviewed revision and removes game data for every seat; a format-version-2 hash-only receipt supports safe retry. Active and archived lists are separate. No production game was archived, restored or deleted during implementation or publication.
+
+Desktop panels can be resized with pointer or keyboard dividers and swapped with dotted drag handles or position menus. Hand cards expand when moved into a main slot. Current choices and panel state survive moves; a reset and non-private device preferences are included. Phone focused views remain available. Setup and results retain dedicated layouts.
+
+The final `npm test` run passed **145/145 application checks**, including real Worker/D1 archive/delete/retry/concurrency checks, DOM event tests for management and panel movement, and layout bounds/preferences checks. The rules engine remains unchanged. Browser rendering, drag ergonomics, device/assistive-technology checks and six-human acceptance remain unverified; publication and synthetic event assertions are not those checks. Full implementation details and limits are in [UI_UX_IMPLEMENTATION_EVIDENCE.md](UI_UX_IMPLEMENTATION_EVIDENCE.md).
 
 ## Version 2: first UI/UX increment
 

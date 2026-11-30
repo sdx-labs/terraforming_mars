@@ -1,10 +1,10 @@
 # UI/UX implementation evidence
 
-November 30, 2026. This record follows the [UI/UX plan](UI_UX_IMPROVEMENT_PLAN.md). The complete program remains in progress; its first functional increment covers the table, reference, payments and recovery. This increment is live as **version 2**, from source `0373e780c7a02f93bd5020ab646092c16149e086`. Native deployment and source provenance are confirmed in [RELEASE.md](RELEASE.md); owner-only access is preserved.
+November 30, 2026. This record follows the [UI/UX plan](UI_UX_IMPROVEMENT_PLAN.md). Version 2 delivered the first table/reference/recovery increment; **version 3** adds game management and adjustable panels from source `455900e009edb099eade7ade4d200679fa9e0386`. Native deployment and exact source provenance are confirmed in [RELEASE.md](RELEASE.md), with owner-only access preserved. The complete program remains in progress.
 
-## Next increment: game management and adjustable panels
+## Version 3: game management and adjustable panels
 
-The next increment implements Sean's additional requests. Hosts can archive or delete a table before it starts, while playing/paused, or after completion. Archive moves it to a separate list and blocks moves; restore preserves every saved input and the previous pause state. Delete requires typing the exact table name and confirming the revision shown when the review opened. A later table change disables confirmation. The host controls are under Manage game in both the lobby and game view. No production game was removed to test these features.
+The deployed increment implements Sean's additional requests. Hosts can archive or delete a table before it starts, while playing/paused, or after completion. Archive moves it to a separate list and blocks moves; restore preserves every saved input and the previous pause state. Delete requires typing the exact table name and confirming the revision shown when the review opened. A later table change disables confirmation. The host controls are under Manage game in both the lobby and game view. No production game was removed to test these features.
 
 Deletion replaces the live recovery record with a minimal hash-only retry receipt and clears its audience. All seats lose the table; only the identical authenticated delete retry succeeds again. The receipt uses format version 2 so older servers reject it before treating it as a game. This does not change a surviving game's rules adapter, accepted inputs or database schema. Deleted games are not restorable from the app. [Operations](OPERATIONS.md) explains the receipt and backup/restore implications.
 

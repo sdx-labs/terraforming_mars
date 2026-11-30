@@ -1,6 +1,6 @@
 # Terraforming Mars UI/UX improvement plan
 
-**Date:** November 30, 2026 · **Status:** Implementation in progress. The first table/reference/recovery increment is published in version 2; publication and acceptance evidence are tracked in [the implementation record](UI_UX_IMPLEMENTATION_EVIDENCE.md).
+**Date:** November 30, 2026 · **Status:** Implementation in progress. The first table/reference/recovery increment is published in version 2, and game management plus adjustable panels in version 3; publication and acceptance evidence are tracked in [the implementation record](UI_UX_IMPLEMENTATION_EVIDENCE.md).
 
 Create a coherent, readable game table that lets a player understand the situation, compare options, and take a turn with minimal navigation. Sean's priorities are a polished interface that feels intentionally designed, clear rules and descriptions, and the information needed for a decision visible together.
 
@@ -10,7 +10,7 @@ The baseline audit below describes version 1 before the redesign. It is based on
 
 ## Added user requirements
 
-Sean requested two additions during implementation: games must be archivable or deletable before completion, and the hand, players, map and decision panels must be resizable and movable. The next increment implements host-only archive/restore/delete controls at any phase, separate active/archive lists, and desktop dividers plus drag-to-swap panel positions. Keyboard position menus and resize controls provide equivalent actions; layout preferences contain no private game data. Deletion requires a typed table name and the revision reviewed by the host. These requirements extend UX-20 and add UX-28; visual/human acceptance remains separate from local checks.
+Sean requested two additions during implementation: games must be archivable or deletable before completion, and the hand, players, map and decision panels must be resizable and movable. Version 3 implements host-only archive/restore/delete controls at any phase, separate active/archive lists, and desktop dividers plus drag-to-swap panel positions. Keyboard position menus and resize controls provide equivalent actions; layout preferences contain no private game data. Deletion requires a typed table name and the revision reviewed by the host. These requirements extend UX-20 and add UX-28; visual/human acceptance remains separate from local checks.
 
 ## Current issues and intended changes
 
