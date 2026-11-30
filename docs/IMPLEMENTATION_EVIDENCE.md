@@ -19,7 +19,7 @@ The current application suite passes 121 checks. The selected inherited gate's l
 - A real six-seat setup from seed 401 deals PhoboLog, Business Empire, and Donation. Buying seven projects leaves 2 M€. Choosing Business Empire first discards it for 15 M€ with no production increase; Donation first permits Business Empire and its six-step M€ production increase. The rendered warning predicts the first outcome and disappears after Donation. Other known card/input warnings also render as plain consequences before confirmation.
 - Exact terminal capacity/version status/code pairs clear only the actor's persisted retry, preserve the server explanation, and leave the authoritative save intact. The interface returns to other tables instead of remaining stuck on Retry. Unknown 5xx, storage outages, network failures, and 429 remain retryable with the same command; authentication failures clear recovery state.
 
-Version 1 is now deployed privately; native inspection confirms its source commit and both live D1 tables. Cloud Browser failed to connect to the production URL, and URL policy blocked inspection of its resulting error page. No interactive browser journey or phone/tablet layout has been verified. See [release evidence](RELEASE.md); the [operations document](OPERATIONS.md) distinguishes local restart behavior from the hosted restore drill still required.
+Version 1 is deployed privately; native inspection confirms its source commit, both live D1 tables, and now a started solo Prelude table with at least one accepted game decision saved at revision 12. Logs confirm authenticated saved-table retrieval and successful subsequent commands. A fresh page request precedes the retrieval, but the visible full GET precedes the latest save; explicit visual reload continuity after the latest saved update remains unverified. Cloud Browser still lacks the already-approved hostname grant. No interactive browser journey or phone/tablet layout has been verified. See [release evidence](RELEASE.md) for the bounded native observations and truncation limits; the [operations document](OPERATIONS.md) distinguishes local restart behavior from the hosted restore drill still required.
 
 ## Runtime and source
 
@@ -48,7 +48,7 @@ Concurrent different decisions at the same revision yield one commit and one con
 
 Wrong-seat prompt IDs, non-host pause attempts, cross-origin writes, oversized requests, and illegal decisions are rejected. Paused games reject decisions until resumed. Private responses are marked `no-store`.
 
-These checks simulate trusted identity headers at the Worker boundary. Real Sites dispatch sign-in, an invited friend's browser, network interruptions in the UI, and gameplay persistence on the deployed database still require verification. The hosted schema itself is confirmed by native inspection.
+These local checks simulate trusted identity headers at the Worker boundary. Separate native production evidence now establishes real authenticated requests and accepted gameplay persisted on hosted D1. Fresh interactive sign-in, an invited friend's browser, network interruptions in the UI, and visual reload continuity still require verification.
 
 ## Card tests and known exclusion
 
@@ -66,7 +66,7 @@ Owner-private Site version 1 is live at https://mars-private-table.deep-boar-828
 
 The official public Sites source resolved the build/migration contract. A narrow reviewed source helper authenticated and uploaded the exact commit; remote `main` was verified before saving. The installed helper remains absent, but no longer blocks deployment. `RELEASE.md` records accepted archive layout, version identifiers, and remaining browser limits.
 
-Release gates still include real prompt/UI interaction coverage, complete independent card/printed-ID checks, hosted replay CPU/memory and load budgets, complete human/browser journeys, accessibility and device checks, hosted auth/D1 verification, a backup/restore drill, and invited-friend access.
+Release gates still include real prompt/UI interaction coverage, complete independent card/printed-ID checks, hosted replay CPU/memory and load budgets, complete human/browser journeys, accessibility and device checks, hosted identity switching and six-seat acceptance, a backup/restore drill, and invited-friend access. Initial hosted authenticated gameplay persistence is verified within the scope recorded in `RELEASE.md`.
 
 ## Earlier interface and coverage increment
 
@@ -86,4 +86,4 @@ The full application suite passed 115 tests after adding generated Drizzle migra
 
 `tests/solo-final-greenery.test.mjs` adds six production-adapter checks independent of the card-only inherited gate. For both base and Prelude, plants cannot rescue a failed oxygen objective or a TR62 result after the deadline. An existing TR63 winner can convert plants supplied by the last production, receive the greenery point, and retain unchanged oxygen/TR. The base fixture also checks Ecoline’s seven-plant threshold against its authored summary. Expectations follow the already reviewed base game-end/solo and publisher Prelude solo rules. The tests do not assert that suppressing all post-loss greenery prompts is the only permissible UI policy.
 
-The six targeted checks passed, followed by a full `npm test` run with **121 passing, zero failing** checks. No production code, adapter semantics, catalog content, or pinned vendor source changed. Hosted game commands and resume remain separate acceptance work.
+The six targeted checks passed, followed by a full `npm test` run with **121 passing, zero failing** checks. No production code, adapter semantics, catalog content, or pinned vendor source changed. Later native evidence confirms persisted hosted gameplay and successful command handling; visual reload continuity remains separate acceptance work.

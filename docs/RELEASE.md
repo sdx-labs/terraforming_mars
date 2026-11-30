@@ -47,7 +47,8 @@ After pushing, run its read-only `inspect` operation and verify remote `main` eq
 - Native deployment succeeded and returned the live URL. Native `get_site_version` confirms source provenance.
 - Native `read_database_overview` confirms hosted binding `DB` and both `rooms` and `replay_budgets`. The initial hosted schema therefore exists.
 - Cloud Browser navigation failed with `ERR_TUNNEL_CONNECTION_FAILED`. Attempting to inspect the resulting browser error page was denied by its URL policy. No bypass, alternate network path, or authentication workaround was attempted. Opening the live URL in the Codex panel was initially queued. Subsequent native Worker logs now confirm the page and its authenticated initial APIs loaded in that browser, as detailed below; direct UI inspection is still unavailable.
-- A fresh interactive sign-in flow, game commands and resume, six human sessions, phone/tablet interaction, hosted game-replay capacity, and backup/restore remain unverified. The site is a private validation release, not a fully accepted six-person release.
+- Native production evidence now confirms a started solo Prelude table with at least one accepted game decision persisted in D1, authenticated saved-table retrieval, and successful subsequent commands. The detailed bounds are below.
+- A fresh interactive sign-in flow, visually checked reload recovery after a decision, six human sessions, phone/tablet interaction, hosted replay capacity, and backup/restore remain unverified. The site is a private validation release, not a fully accepted six-person release.
 
 ## Hosted initial-load evidence
 
@@ -55,16 +56,41 @@ A later read-only native inspection reconfirmed active version 1, the same live 
 
 The surrounding native log query returned 69 events from 12:31:44 p.m. through 12:37:30 p.m. EST on November 30, 2026. For requests identified as `CodexBrowser`, `/`, the hashed JavaScript and CSS assets, `/api/me`, and `/api/catalog` returned 200. All 35 observed `/api/rooms` reads returned 200. The platform supplied the expected authenticated identity header on these requests; no identity values, headers, IP addresses, or raw logs are saved in project evidence. The remaining events were platform-renderer requests. Every event reported Worker outcome `ok`; no game-write request appeared in this bounded result.
 
-The native database viewer independently returned zero rows from `DB.rooms`, with no additional rows. This establishes a working authenticated initial page/API load and live table-list reads. It does not establish table creation, a game decision, reload recovery, a fresh sign-in interaction, or another person's access. Empty-list latency is not a game replay capacity measurement.
+At that initial check, the native database viewer independently returned zero rows from `DB.rooms`, with no additional rows. This established a working authenticated initial page/API load and live table-list reads. The later gameplay evidence below supersedes the empty-database observation. Empty-list latency is not a game replay capacity measurement.
 
 A bounded comparison against the pinned official Sites auth addon found no concrete mismatch: the user ID/email headers, sign-in/out paths, and `return_to` handling agree; table invitations normalize email then bind to authenticated user ID. No authentication manifest field is missing. No code changes or repeated test run were needed for that review.
 
+## Hosted gameplay and saved-table evidence
+
+On November 30, a later native database inspection returned one room, with no additional rows. Its creation time is 12:49:06 p.m. EST; it is started, has one joined solo seat, enables Corporate Era and Prelude, and disables drafting and the alternate TR objective. The saved manifest uses adapter 2 and the pinned engine above. The row is at revision **12**, last updated at **1:21:58.034 p.m. EST**. Revision counts room mutations, not game decisions.
+
+The database viewer truncates the game-document cell. The complete metadata prefix before the root `journal` field was parsed, and the journal begins with an accepted-input object. This establishes at least one persisted game decision, but does not provide the complete count or contents of accepted inputs. No private choices, identities, room identifiers, raw request headers, or game documents are retained in this evidence.
+
+The corresponding bounded native log window contains these successful requests on November 30 (EST). The table path is redacted consistently:
+
+| Time | Request | Status | Observation |
+| --- | --- | --- | --- |
+| 1:21:47.225 p.m. | `GET /` | 200 | Fresh page request |
+| 1:21:47.411 p.m. | `GET /api/me` | 200 | Authenticated session API |
+| 1:21:50.526 p.m. | `GET /api/rooms/<saved-table>` | 200 | Authenticated saved-table retrieval |
+| 1:21:57.026 p.m. | `POST /api/rooms/<saved-table>` | 200 | Successful command handling |
+| 1:21:58.083 p.m. | `POST /api/rooms/<saved-table>` | 200 | Successful command handling; persisted update recorded at 1:21:58.034 |
+| 1:21:58.644 p.m. | `GET /api/rooms/<saved-table>` | 204 | Authorized poll with matching stored revision |
+
+Every listed event has the platform's authenticated identity header and Worker outcome `ok`. The saved-table GET reports 66 ms CPU / 147 ms wall time; the two POSTs report 15/14 ms CPU and 147 ms wall time each. These are individual observations, not hosted capacity or six-player benchmarks. The recent error query returned only the five earlier favicon misses and no application exception within that result.
+
+Source review confirms that game decisions enter the journal only after engine validation and are committed with their revision and receipt. A full saved-room GET reconstructs a started game for its joined member; a matching-revision 204 authorizes the member but skips replay. A POST 200 may acknowledge a deduplicated retry. The visible GET precedes the last saved update, so this evidence does not establish fresh replay of the latest decision or a deliberate browser reload. It establishes real hosted creation/start, persisted accepted gameplay, and successful authenticated saved-table retrieval and command handling. Visual rendering, exact pending-choice continuity after reload, and cold-start recovery remain separate checks.
+
+The Site was reconfirmed active at version 1 with owner-only custom access, one owner, zero external visitors, and no groups. Production source is unchanged; this continuation updates evidence only and requires no deployment.
+
 ## Next acceptance steps
 
-1. Open the live Site with the owner's ChatGPT account. Confirm the table list and controls load. Create a solo table, start, submit a legal setup choice, then reload and confirm the same seat and pending decision resume.
+1. Continue the existing solo table in the owner's browser. After a legal decision, reload and visually confirm the same seat, revision, and pending choice. Hosted creation, start, accepted gameplay persistence, and saved-table retrieval are already evidenced above; exact browser reload continuity is still open.
 2. Obtain the five intended friends' email addresses and authorization to grant viewer access. Add only those people to Site sharing. Site access and the game's email invitations are separate layers; the same invited email must be used when each person signs in and claims their seat.
 3. Create a six-seat table with those invitations. Verify six independent accounts see only their own offers, complete setup, play turns, disconnect/rejoin, and resume without duplicate actions. Check an uninvited account cannot access the table.
 4. Complete phone/tablet, nested payment/placement, identity switching, concurrent-tab, and accessibility checks. Fix observed issues before calling the interface accepted.
 5. Measure hosted replay limits and execute the isolated recovery drill in `OPERATIONS.md`. Keep independent card/edition reconciliation open within its documented limits.
 
-The friend-email question and a request for an owner solo create/start/decision/reload check are pending. The deployment did not fabricate test identities or create production game records. The user subsequently resumed the goal. A normal connection check established that the Cloud proxy rejects the Site hostname, which is absent from the restricted environment allowlist. A narrow supported change request preserved package-manager grants and added only the Site hostname, but its confirmation did not complete and no settings changed. The user subsequently approved that exact hostname. A retry after approval returned the same confirmation failure; a fresh status read still shows no custom hosts. Approval is recorded and must not be requested again. Applying the approved setting through the Cloud environment settings is now pending. Automatic continuation is now paused after three consecutive checks found the approved setting still unapplied. The goal is not complete; authorization remains recorded and the deployed Site remains online and private. Friend recipients are a separate operational dependency.
+The user resumed the goal, and the new hosted evidence is meaningful progress; the earlier automatic pause and no-progress count are superseded. No production game was created or changed by this read-only inspection. Friend recipients remain a separate operational dependency for invitations.
+
+Direct Cloud browser verification is still affected by the environment allowlist. The exact Site hostname is already user-approved, but the supported settings request returned “The confirmation did not complete. No settings changed.” A current status read still shows restricted/enforced networking with the package-manager preset and no custom hosts. This is failure to apply an approved setting, not missing authorization or an automatic approval-review rejection. Do not re-request approval or broaden access. The existing request to apply that hostname through Cloud environment settings remains pending. This browser limitation does not prevent native production inspection or make the deployed Site unavailable to its owner.

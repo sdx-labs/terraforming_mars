@@ -2,7 +2,7 @@
 
 A persistent online table for Sean and friends, delivered through ChatGPT Sites. The first release covers the original game with Corporate Era and Prelude, private games for 2–6 players, and official solo play.
 
-**Current stage:** [Private Site version 1 is deployed](https://mars-private-table.deep-boar-8280.chatgpt.site) with its live D1 schema. The build includes six-player tables and solo play; 121 application checks pass. Access remains owner-only. Hosted sign-in, browser play, and invited-friend acceptance are still unverified. See [release evidence and next checks](docs/RELEASE.md).
+**Current stage:** [Private Site version 1 is live](https://mars-private-table.deep-boar-8280.chatgpt.site). Native production evidence confirms a started solo Prelude game with at least one accepted game decision saved in D1 at revision 12, authenticated saved-table retrieval, and subsequent successful commands. The build includes six-player tables and solo play; the latest application run passed 121 checks. Access remains owner-only. Visual reload recovery, device checks, and six-person acceptance remain open. See [release evidence and next checks](docs/RELEASE.md).
 
 The sixth seat is an extended-table variant; the printed base game supports two to five people. The first multiplayer implementation supports all six seats from the beginning.
 
@@ -22,6 +22,6 @@ Run `npm ci`, then `npm test` for the 121 application checks, including long eng
 - [Upstream candidate](docs/upstream-baseline.json) — exact revision considered for reuse.
 - [Original approved build plan](docs/reference/ORIGINAL_BUILD_PLAN.md) — historical source, preserved from the earlier project chat. Its open questions are resolved in the development plan.
 
-Continue hosted sign-in, browser play, and invited-friend validation. Keep the selected game rules and source revision fixed for each saved game.
+Continue visual reload recovery, fresh sign-in, device checks, and invited-friend validation. Keep the selected game rules and source revision fixed for each saved game.
 
 Project repository: [sdx-labs/terraforming_mars](https://github.com/sdx-labs/terraforming_mars).

@@ -12,7 +12,7 @@ Build the complete private Terraforming Mars game described in `plan.md` and `do
 - Preserve the official Sites artifact contract documented in `docs/SITES_BUILD_INTEGRATION.md`; append immutable generated migrations and never create schemas in request handlers. Keep source credentials in memory and hidden stdin, scoped to the exact returned repository.
 - Use the Sites workflow and preserve private access. Do not add an external paid server or broaden the audience without the concrete tradeoff required by the plan.
 - Run checks appropriate to changed behavior, then update `context.md` and the checklist in `plan.md`. Keep command output and evidence concise.
-- Summarize native hosted evidence without saving raw request headers, identity values, IP addresses, or game documents. Successful initial reads do not prove game writes or resume.
+- Summarize native hosted evidence without saving raw request headers, identity values, IP addresses, or game documents. The release record now contains real persisted gameplay evidence. Revision counts room mutations; POST 200 can acknowledge a retry; matching-revision 204 skips replay. Do not infer visual reload recovery or six-human acceptance from those signals.
 - Preserve the version 1 release provenance in `docs/RELEASE.md`. Publication success and live schema existence do not establish browser play or six-human acceptance.
 - Commit coherent, verified increments when useful. Do not claim an unrun check passed or an unpublished URL is live.
 - The exact Site-host network grant is already user-approved, as recorded in `context.md`. Distinguish failed setting application from missing authorization; do not ask for that same approval again or broaden the approved host.
