@@ -87,10 +87,16 @@ test('Worker + D1: duplicate retries commit once; changed payload and stale tab 
   const command = decision(room);
   const first = await h.request(actors[0], `/api/rooms/${room.id}`, command);
   assert.equal(first.status, 200);
+  assert.equal(room.table.decisionSequence, 0);
+  assert.equal(first.data.room.table.decisionSequence, 1);
+  const other = await h.request(actors[1], `/api/rooms/${room.id}`);
+  assert.equal(other.data.room.revision, first.data.room.revision);
+  assert.equal(other.data.room.table.decisionSequence, 0, 'Another player’s decision must not reset this player’s draft');
   const again = await h.request(actors[0], `/api/rooms/${room.id}`, command);
   assert.equal(again.status, 200);
   assert.equal(again.data.duplicate, true);
   assert.equal(again.data.acceptedRevision, first.data.acceptedRevision);
+  assert.equal(again.data.room.table.decisionSequence, 1, 'Retrying an accepted input is not a new decision');
   const changed = await h.request(actors[0], `/api/rooms/${room.id}`, {...command, response: {type: 'option'}});
   assert.equal(changed.status, 409);
   assert.equal(changed.data.error.code, 'command_id_reused');

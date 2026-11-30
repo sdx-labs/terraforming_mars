@@ -1,0 +1,43 @@
+import React from 'react';
+import {useReference} from './reference-context';
+import {requirementText, type Catalog} from './reference-data';
+import {LABELS} from './prompt-logic';
+
+export function TagList({tags = []}: {tags?: string[]}) {
+  const counts = new Map<string, number>();
+  for(const tag of tags) counts.set(tag,(counts.get(tag)??0)+1);
+  return <span className="tags">{[...counts].map(([tag,count])=><span className="tag" key={tag}>{tag}{count>1?` ×${count}`:''}</span>)}</span>;
+}
+
+export function CardContent({card, catalog, compact = false, owner}: {card: any; catalog: Catalog; compact?: boolean; owner?: string}) {
+  const facts=catalog[card.name]??{name:card.name};
+  const cost=card.calculatedCost??facts.cost;
+  const requirements=requirementText(facts.requirements);
+  return <>
+    <div className="card-heading"><span className={`card-type type-${facts.type}`}>{facts.type??'Project'}</span>{typeof cost==='number'&&!['corporation','prelude'].includes(facts.type??'')&&<span className="cost">{cost} M€</span>}</div>
+    <h3 className="card-name">{card.name.replace(/:SP$/,'')}</h3>
+    <TagList tags={facts.tags}/>
+    {requirements&&<p className="card-requirement"><strong>Requires</strong> {requirements}</p>}
+    {!compact&&<>
+      {facts.description&&<p className="card-description">{facts.description}</p>}
+      {typeof facts.startingMegaCredits==='number'&&<p>Starting funds: <strong>{facts.startingMegaCredits} M€</strong></p>}
+      {typeof facts.victoryPoints==='number'&&<p><strong>{facts.victoryPoints} VP</strong> at scoring</p>}
+      {facts.hasAction&&<p className="card-action-note">Card action · normally once per generation. Current legal actions are listed in your turn controls.</p>}
+    </>}
+    {typeof card.resources==='number'&&facts.resourceType&&<p className="card-resources">{card.resources} stored {facts.resourceType}</p>}
+    {!!card.bonusResource?.length&&<p className="card-resources">Chosen production: {card.bonusResource.map((x:string)=>LABELS[x]??x).join(', ')}</p>}
+    {owner&&<p className="card-owner">Owner: {owner}</p>}
+  </>;
+}
+
+export function CardInspect({card}: {card:any}) {
+  const reference=useReference();
+  return <button type="button" className="card-explain" onClick={()=>reference.card(card)} aria-label={`Read ${card.name.replace(/:SP$/,'')} rules`}>Details & rules</button>;
+}
+
+export default function Card({card, catalog, compact=false, select, selected=false, disabled=false}: {card:any;catalog:Catalog;compact?:boolean;select?:()=>void;selected?:boolean;disabled?:boolean}) {
+  return <article className={`game-card type-${catalog[card.name]?.type??''} ${selected?'selected':''}`}>
+    <CardContent card={card} catalog={catalog} compact={compact}/>
+    <div className="card-controls"><CardInspect card={card}/>{select&&<button type="button" disabled={disabled} className="card-select" onClick={select}>{selected?'Selected':'Choose to play'}</button>}</div>
+  </article>;
+}

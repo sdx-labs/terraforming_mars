@@ -24,7 +24,8 @@ test('a submitted draft pick renders a saved waiting state without resubmission 
   assert.ok(!html.includes('<form'));
   assert.ok(!html.includes('change your pick'));
   const ordinary=renderToStaticMarkup(React.createElement(WaitingDecision,{table:{draftPickSaved:false,game:{phase:'action',activeColor:'green'},players:[{color:'green',name:'Next player'}]}}));
-  assert.ok(ordinary.includes('Your turn is saved'));
+  assert.ok(ordinary.includes('Waiting for the next action'));
+  assert.ok(!ordinary.includes('Your turn is saved'));
   assert.ok(ordinary.includes('Next player'));
 });
 
@@ -46,8 +47,10 @@ test('the real Tharsis model renders surface coordinates and keyboard-selectable
   const table = projectGame(await replayGame(fixture(), []), 'p-0', 0);
   const allowed = table.game.spaces.filter(s => s.spaceType === 'ocean').map(s => s.id);
   const html = renderToStaticMarkup(React.createElement(Board, {spaces: table.game.spaces, allowed, selected: allowed[0], onSelect() {}}));
-  assert.equal((html.match(/role="button"/g) ?? []).length, allowed.length);
-  assert.equal((html.match(/tabindex="0"/g) ?? []).length, allowed.length + 1);
+  assert.equal((html.match(/data-legal="true"/g) ?? []).length, allowed.length);
+  // Public spaces are inspectable; the map uses one roving tab stop plus its pan container.
+  assert.equal((html.match(/role="button"/g) ?? []).length, table.game.spaces.length);
+  assert.equal((html.match(/tabindex="0"/g) ?? []).length, 2);
   assert.ok(html.includes('A1'));
   assert.ok(html.includes('J5'));
   assert.ok(html.includes('aria-pressed="true"'));

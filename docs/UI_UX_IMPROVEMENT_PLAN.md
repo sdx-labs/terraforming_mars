@@ -1,12 +1,12 @@
 # Terraforming Mars UI/UX improvement plan
 
-**Date:** November 30, 2026 · **Status:** Planning complete; redesign not implemented or published.
+**Date:** November 30, 2026 · **Status:** Implementation in progress. The first table/reference/recovery increment is locally implemented; publication and acceptance evidence are tracked in [the implementation record](UI_UX_IMPLEMENTATION_EVIDENCE.md).
 
 Create a coherent, readable game table that lets a player understand the situation, compare options, and take a turn with minimal navigation. Sean's priorities are a polished interface that feels intentionally designed, clear rules and descriptions, and the information needed for a decision visible together.
 
 This plan applies to the existing [private Site](https://mars-private-table.deep-boar-8280.chatgpt.site). Preserve solo play, six independent multiplayer seats, base game/Corporate Era/Prelude, drafting, private hands, saved games, and owner-private access. The sixth seat remains identified as an extended-table variant. The initial hosted launch is complete; this is a separate experience-improvement program. The existing scope decisions do not need to be asked again.
 
-The audit below is based on the deployed implementation's source and existing verification records. No new visual browser or human usability test was performed for this plan. Geometry, interaction patterns, and copy can be identified from code; judgments about rendered balance and ease of use must be checked with the planned prototype and playtests.
+The baseline audit below describes version 1 before the redesign. It is based on that implementation’s source and existing verification records. No new visual browser or human usability test was performed for this plan. Geometry, interaction patterns, and copy can be identified from code; judgments about rendered balance and ease of use must be checked with the planned prototype and playtests.
 
 ## Current issues and intended changes
 

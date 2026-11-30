@@ -102,7 +102,12 @@ async function view(row: StoredRoom, room: Room, actor: Actor, game?: Awaited<Re
   return {
     ...summary(row, room, actor), settings: room.settings, engineVersion: ENGINE_VERSION, adapterVersion: ADAPTER_VERSION,
     seats: room.seats.map(s => ({id: s.id, name: s.name, color: s.color, beginner: s.beginner, joined: s.userId !== null, yours: s.userId === actor.id, email: room.hostId === actor.id ? s.email : undefined})),
-    table: room.manifest && seat.userId === actor.id ? projectGame(game ?? await replayGame(room.manifest, room.journal), seat.id, row.revision) : null,
+    table: room.manifest && seat.userId === actor.id ? {
+      ...projectGame(game ?? await replayGame(room.manifest, room.journal), seat.id, row.revision),
+      // Own accepted-input sequence distinguishes a new choice from another
+      // player's public update without exposing anyone else's private inputs.
+      decisionSequence: room.journal.filter(input => input.seatId === seat.id).length,
+    } : null,
   };
 }
 

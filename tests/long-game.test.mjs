@@ -158,7 +158,7 @@ test('600-decision history: Worker private reads, failed input, accepted input, 
     const result = await request(actor);
     readTimes.push(result.elapsed);
     assert.equal(result.status, 200);
-    assert.deepEqual(result.data.room.table, JSON.parse(JSON.stringify(projectGame(game, actor.seatId, 600))));
+    assert.deepEqual(result.data.room.table, {...JSON.parse(JSON.stringify(projectGame(game, actor.seatId, 600))), decisionSequence: prefix.filter(input => input.seatId === actor.seatId).length});
     assert.equal(result.data.room.table.players.filter(p => p.score !== undefined).length, 1, 'unrevealed opponents have no VP breakdown');
     const encoded = JSON.stringify(result.data.room);
     for (const key of ['randomState', 'journal', 'receipts', 'drawPile', 'creationHash', 'userId']) assert.ok(!encoded.includes(`"${key}"`));
@@ -193,7 +193,7 @@ test('600-decision history: Worker private reads, failed input, accepted input, 
   assert.equal(accepted.status, 200);
   assert.equal(accepted.data.acceptedRevision, 601);
   const expected = await applyInput(manifest, prefix, next);
-  assert.deepEqual(accepted.data.room.table, JSON.parse(JSON.stringify(projectGame(expected, actor.seatId, 601))));
+  assert.deepEqual(accepted.data.room.table, {...JSON.parse(JSON.stringify(projectGame(expected, actor.seatId, 601))), decisionSequence: prefix.filter(input => input.seatId === actor.seatId).length + 1});
   const retry = await request(actor, command);
   assert.equal(retry.status, 200);
   assert.equal(retry.data.duplicate, true);

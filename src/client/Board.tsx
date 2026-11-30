@@ -1,4 +1,4 @@
-import React, {useId} from 'react';
+import React, {useId, useState} from 'react';
 import './board.css';
 
 export type BoardSpace = {
@@ -16,6 +16,7 @@ type Props = {
   allowed?: string[];
   selected?: string;
   onSelect?: (id: string) => void;
+  players?: {color:string;name:string}[];
 };
 
 const rows = ['A', 'B', 'C', 'D', 'E', 'F', 'G', 'H', 'J'];
@@ -58,17 +59,21 @@ function Glyph({type}: {type: number}) {
 }
 
 /** Board coordinates are public geometry. Legal targets come exclusively from the current server prompt. */
-export default function Board({spaces, allowed = [], selected, onSelect}: Props) {
+export default function Board({spaces, allowed = [], selected, onSelect, players=[]}: Props) {
   const id = useId().replaceAll(':', '');
   const legal = new Set(allowed);
-  const selection = spaces.find(space => space.id === selected);
+  const [inspected,setInspected]=useState('');
+  const choices=onSelect&&allowed.length?spaces.filter(s=>allowed.includes(s.id)):spaces;
+  const active=choices.some(s=>s.id===inspected)?inspected:choices.some(s=>s.id===selected)?selected:choices[0]?.id;
+  const selection = spaces.find(space => space.id === (inspected||selected));
+  const describe=(space:BoardSpace)=>[space.a9??(space.id==='c01'?'Ganymede colony':'Phobos Space Haven'),space.tileType===undefined?`${space.spaceType} space`:tileNames[space.tileType]??'Special tile',space.color?`owned by ${players.find(p=>p.color===space.color)?.name??space.color}`:'',space.tileType===undefined?bonuses(space).map(b=>`${b.count} ${b.name}`).join(', '):'',space.highlight==='noctis'?'reserved for Noctis City':space.highlight==='volcanic'?'volcanic area':'',allowed.includes(space.id)?'legal placement':''].filter(Boolean).join(' · ');
   return <section className="mars-board" aria-label="Tharsis board">
     <div className="board-header"><div><span className="board-eyebrow">THARSIS PLANITIA</span><h3>The surface of Mars</h3></div><span className="board-map-label">61 surface spaces</span></div>
-    {allowed.length > 0 && <p className="board-instruction" aria-live="polite">{selection ? `Selected ${selection.a9 ?? (selection.id === 'c01' ? 'Ganymede' : 'Phobos')}. Confirm your decision to place the tile.` : `Choose one of ${allowed.length} highlighted spaces. Selection is confirmed in your decision panel.`}</p>}
+    {allowed.length > 0 && <p className="board-instruction" aria-live="polite">{selected ? `Selected ${spaces.find(s=>s.id===selected)?.a9 ?? selected}. Confirm your decision to place the tile.` : `Choose one of ${allowed.length} highlighted spaces. Selection is confirmed in your decision panel.`}</p>}
     <div className="board-pan" tabIndex={0} aria-label="Scrollable Mars map. Use arrow keys to pan on small screens.">
       <svg className="board-svg" viewBox="0 0 600 625" role="group" aria-labelledby={`${id}-title ${id}-description`}>
         <title id={`${id}-title`}>Tharsis, original Mars map</title>
-        <desc id={`${id}-description`}>Ocean reserves are blue. Placement bonuses are printed on unoccupied spaces. Player initials identify tile ownership. {onSelect ? 'Highlighted legal targets can be selected with Enter or Space.' : 'The current board is shown for reference.'}</desc>
+        <desc id={`${id}-description`}>Ocean reserves are blue. Placement bonuses are printed on unoccupied spaces. Player initials identify tile ownership. {onSelect ? 'Use arrow keys to inspect legal targets, then Enter or Space to select.' : 'Use arrow keys to inspect spaces. Tile placement is available only when requested by the game.'}</desc>
         <defs>
           <radialGradient id={`${id}-surface`}><stop offset="0" stopColor="#813d2c" /><stop offset="0.65" stopColor="#522b25" /><stop offset="1" stopColor="#281e21" /></radialGradient>
           <pattern id={`${id}-topography`} width="100" height="100" patternUnits="userSpaceOnUse"><path d="M-20 40Q20-20 60 40T140 40M-20 55Q20-5 60 55T140 55M-20 70Q20 10 60 70T140 70" stroke="#dc9472" strokeWidth="0.7" opacity="0.16" fill="none" /></pattern>
@@ -85,8 +90,16 @@ export default function Board({spaces, allowed = [], selected, onSelect}: Props)
           const tile = space.tileType === undefined ? null : tileNames[space.tileType] ?? 'Special tile';
           const bonus = bonuses(space);
           const name = space.a9 ?? (space.id === 'c01' ? 'Ganymede colony' : 'Phobos Space Haven');
-          const description = [name, tile ?? `${space.spaceType} space`, space.color ? `owned by ${space.color}` : '', !tile && bonus.length ? bonus.map(b => `${b.count} ${b.name}`).join(', ') : '', space.highlight === 'noctis' ? 'reserved for Noctis City' : space.highlight === 'volcanic' ? 'volcanic area' : '', available ? 'legal placement' : ''].filter(Boolean).join(', ');
-          return <g key={space.id} transform={`translate(${point.x},${point.y})`} className={`board-space ${tileClass(space)} ${available ? 'is-legal' : ''} ${isSelected ? 'is-selected' : ''}`} role={available ? 'button' : 'img'} aria-label={description} aria-pressed={available ? isSelected : undefined} tabIndex={available ? 0 : undefined} onClick={available ? () => onSelect?.(space.id) : undefined} onKeyDown={available ? event => {if (event.key === 'Enter' || event.key === ' ') {event.preventDefault(); onSelect?.(space.id);}} : undefined}>
+          const description = describe(space);
+          return <g key={space.id} data-space-id={space.id} data-legal={available?'true':undefined} transform={`translate(${point.x},${point.y})`} className={`board-space ${tileClass(space)} ${available ? 'is-legal' : ''} ${isSelected ? 'is-selected' : ''}`} role="button" aria-label={description} aria-pressed={available ? isSelected : undefined} tabIndex={space.id===active?0:-1} onFocus={()=>setInspected(space.id)} onClick={()=>{setInspected(space.id);if(available)onSelect?.(space.id);}} onKeyDown={event=>{
+            if(event.key==='Enter'||event.key===' '){event.preventDefault();setInspected(space.id);if(available)onSelect?.(space.id);}
+            if(['ArrowRight','ArrowDown','ArrowLeft','ArrowUp','Home','End'].includes(event.key)){
+              event.preventDefault();const index=choices.findIndex(s=>s.id===space.id),delta=['ArrowLeft','ArrowUp'].includes(event.key)?-1:1;
+              const next=choices[event.key==='Home'?0:event.key==='End'?choices.length-1:(index+delta+choices.length)%choices.length];
+              const node=Array.from(event.currentTarget.ownerSVGElement?.querySelectorAll<SVGGElement>('[data-space-id]')??[]).find(n=>n.dataset.spaceId===next?.id);node?.focus();
+            }
+          }}>
+
             <title>{description}</title>
             <polygon className="board-hex" points="0,-32 27.7,-16 27.7,16 0,32 -27.7,16 -27.7,-16" />
             {space.a9 ? <text className="board-coordinate" y="-18">{space.a9}</text> : <text className="board-colony-label" y="-42">{space.id === 'c01' ? 'GANYMEDE' : 'PHOBOS'}</text>}
@@ -101,6 +114,7 @@ export default function Board({spaces, allowed = [], selected, onSelect}: Props)
         })}
       </svg>
     </div>
+    <p className="space-inspector" aria-live="polite">{selection?describe(selection):'Select or focus a space to inspect its tile, owner and bonuses.'}</p>
     <div className="board-legend" aria-label="Board legend"><span><b>Ti</b> Titanium</span><span><b>St</b> Steel</span><span><b>Pl</b> Plant</span><span><b>C</b> Card</span><span className="ocean-key">Ocean reserve</span><span>R / G / Y / Bu / Bk / P = owner</span></div>
     <p className="board-small-screen">On smaller screens, swipe across the map to inspect and select a space.</p>
   </section>;

@@ -1,8 +1,10 @@
-import React, {useId} from 'react';
+import React, {useId, useRef, useState} from 'react';
+import {CardContent, CardInspect} from './Card';
+import {reconcileDraft} from './table-state';
 import Board from './Board';
 import {initialResponse, LABELS, messageText, ownPlayer, paymentFields, paymentTotal, UNIT_KEYS, type Catalog, type PromptModel, type ResponseModel} from './prompt-logic';
 
-export type PromptProps = {prompt: PromptModel; value: ResponseModel; onChange: (response: ResponseModel) => void; table: any; catalog: Catalog};
+export type PromptProps = {prompt: PromptModel; value: ResponseModel; onChange: (response: ResponseModel) => void; table: any; catalog: Catalog; onBoardRequest?: (path:number[])=>void; path?:number[]};
 
 const WARNING_COPY: Record<string, string> = {
   pass: 'Passing ends your actions for this generation.',
@@ -27,19 +29,8 @@ function ConsequenceWarnings({warnings}: {warnings?: string[]}) {
 }
 
 function CardFacts({card, catalog, table, showOwner = false}: {card: any; catalog: Catalog; table?: any; showOwner?: boolean}) {
-  const info = catalog[card.name];
   const owner = showOwner ? table?.players?.find((player: any) => player.tableau?.some((played: any) => played.name === card.name)) : null;
-  return <div className="prompt-card-facts">
-    <strong>{card.name.replace(/:SP$/, '')}</strong>
-    <ConsequenceWarnings warnings={card.warnings}/>
-    <span className="muted">{info?.tags?.join(' · ')}{typeof card.calculatedCost === 'number' && !['corporation', 'prelude'].includes(info?.type) && ` · Play cost ${card.calculatedCost} M€`}</span>
-    {info?.description && <p>{typeof info.description === 'string' ? info.description : messageText(info.description)}</p>}
-    {typeof info?.startingMegaCredits === 'number' && <small>Starting funds: {info.startingMegaCredits} M€</small>}
-    {showOwner && <small className="card-owner">Owner: {owner ? `${owner.name} · ${owner.color}` : 'unavailable'}</small>}
-    {typeof card.resources === 'number' && <small>{card.resources} stored {info?.resourceType ?? 'resources'}</small>}
-    {!!card.bonusResource?.length && <small>Chosen production: {card.bonusResource.map((resource: string) => LABELS[resource] ?? resource).join(' + ')}</small>}
-    {info?.id && <small>Card {info.id}</small>}
-  </div>;
+  return <div className="prompt-card-facts"><ConsequenceWarnings warnings={card.warnings}/><CardContent card={card} catalog={catalog} owner={showOwner?(owner?`${owner.name} · ${owner.color}`:'unavailable'):undefined}/></div>;
 }
 
 function Counter({label, value, max, onChange, min = 0}: {label: string; value: number; max: number; min?: number; onChange: (n: number) => void}) {
@@ -48,29 +39,34 @@ function Counter({label, value, max, onChange, min = 0}: {label: string; value: 
 }
 
 function PaymentEditor({prompt, value, onChange, table, catalog}: PromptProps) {
+  const [autoBalance,setAutoBalance]=useState(true);
   const card = prompt.cards?.find((c: any) => c.name === value.card);
   const cost = card?.calculatedCost ?? prompt.amount ?? 0;
   const fields = paymentFields(prompt, card, table, catalog);
   const total = paymentTotal(prompt, value, table, catalog);
+  const fill=(payment:any)=>({...payment,megacredits:Math.max(0,cost-fields.filter(f=>f.key!=='megacredits').reduce((sum,f)=>sum+(payment[f.key]??0)*f.value,0))});
   return <div className="payment-editor">
-    <p className="payment-total">Cost <strong>{cost} M€</strong><span> · Selected payment <strong>{total} M€</strong></span></p>
+    <div className="payment-summary"><span>Play cost <strong>{cost} M€</strong></span><span>Payment value <strong>{total} M€</strong></span><span>{total<cost?'Still needed':'Overpayment'} <strong>{Math.abs(cost-total)} M€</strong></span></div>
+    <label className="check payment-auto"><input type="checkbox" checked={autoBalance} onChange={e=>{setAutoBalance(e.target.checked);if(e.target.checked)onChange({...value,payment:fill(value.payment)});}}/>Use M€ for the remainder</label>
     <div className="payment-grid">{fields.map(field => <div key={field.key}>
-      <Counter label={`${field.label}${field.value !== 1 ? ` (${field.value} M€ each)` : ''}`} max={field.available} value={value.payment?.[field.key] ?? 0} onChange={amount => onChange({...value, payment: {...value.payment, [field.key]: amount}})}/>
-      <small className="muted">{field.available} available</small>
+      <Counter label={`${field.label}${field.value !== 1 ? ` (${field.value} M€ each)` : ''}`} max={field.available} value={value.payment?.[field.key] ?? 0} onChange={amount => {
+        let payment={...value.payment,[field.key]:amount};
+        if(field.key==='megacredits')setAutoBalance(false);else if(autoBalance)payment=fill(payment);
+        onChange({...value,payment});
+      }}/>
+      <small>{field.available} available · {field.available-(value.payment?.[field.key]??0)} after payment</small>
     </div>)}</div>
-    <button type="button" className="subtle" onClick={() => {
-      const otherValue = fields.filter(f => f.key !== 'megacredits').reduce((sum, f) => sum + (value.payment[f.key] ?? 0) * f.value, 0);
-      onChange({...value, payment: {...value.payment, megacredits: Math.max(0, cost - otherValue)}});
-    }}>Fill remaining M€</button>
-    {total > cost && <p className="muted">This spends {total - cost} M€ more than required. No change is returned.</p>}
+    <button type="button" className="subtle" onClick={()=>{setAutoBalance(true);onChange({...value,payment:fill(value.payment)});}}>Fill remaining M€</button>
+    {total > cost && <p className="prompt-warning" role="status">This spends {total - cost} M€ more than required. No change is returned.</p>}
   </div>;
 }
 
 export default function Prompt(props: PromptProps): React.ReactElement {
-  const {prompt, value, onChange, table, catalog} = props;
+  const {prompt, value, onChange, table, catalog, onBoardRequest, path=[]} = props;
+  const branches=useRef(new Map<number,{prompt:PromptModel;value:ResponseModel}>());
   const id = useId();
   const title = messageText(prompt.title, table).trim();
-  const nested = (child: PromptModel, response: ResponseModel, change: (r: ResponseModel) => void) => <Prompt prompt={child} value={response} onChange={change} table={table} catalog={catalog}/>;
+  const nested = (child: PromptModel, response: ResponseModel, change: (r: ResponseModel) => void, index=0) => <Prompt prompt={child} value={response} onChange={change} table={table} catalog={catalog} onBoardRequest={onBoardRequest} path={[...path,index]}/>;
   const control = (() => {
     switch (prompt.type) {
       case 'option': return <p className="prompt-option-detail">{prompt.buttonLabel || 'Confirm this choice'}</p>;
@@ -81,14 +77,15 @@ export default function Prompt(props: PromptProps): React.ReactElement {
           const projectCount = value.responses.at(-1)?.cards?.length ?? 0;
           return <p className="setup-budget">Starting projects cost {cost} M€ each. Selected: {projectCount * cost} M€{typeof corporation?.startingMegaCredits === 'number' && ` · ${corporation.startingMegaCredits - projectCount * cost} M€ left from your corporation`}. Prelude effects resolve after setup.</p>;
         })()}
-        {prompt.options.map((p: PromptModel, index: number) => <div key={index}>{nested(p, value.responses[index], response => onChange({...value, responses: value.responses.map((r: ResponseModel, i: number) => i === index ? response : r)}))}</div>)}</div>;
+        {prompt.options.map((p: PromptModel, index: number) => <div key={index}>{nested(p, value.responses[index], response => onChange({...value, responses: value.responses.map((r: ResponseModel, i: number) => i === index ? response : r)}), index)}</div>)}</div>;
       case 'or': return <>
-        <label className="visually-hidden" htmlFor={id}>Choose action</label>
-        <select id={id} value={value.index} onChange={event => {
-          const index = Number(event.target.value);
-          onChange({type: 'or', index, response: initialResponse(prompt.options[index], table, catalog)});
-        }}>{prompt.options.map((p: PromptModel, index: number) => <option key={index} value={index}>{messageText(p.title, table) || p.buttonLabel || `Choice ${index + 1}`}</option>)}</select>
-        <div className="prompt-selected-option">{nested(prompt.options[value.index], value.response, response => onChange({...value, response}))}</div>
+        <div className="action-options" role="group" aria-label="Choose action">{prompt.options.map((p:PromptModel,index:number)=><button type="button" key={index} aria-pressed={value.index===index} className={value.index===index?'selected':''} onClick={()=>{
+          if(index===value.index)return;
+          branches.current.set(value.index,{prompt:prompt.options[value.index],value:value.response});
+          const saved=branches.current.get(index);
+          onChange({type:'or',index,response:saved?reconcileDraft(saved.prompt,p,saved.value,table,catalog):initialResponse(p,table,catalog)});
+        }}>{messageText(p.title,table)||p.buttonLabel||`Choice ${index+1}`}</button>)}</div>
+        <div className="prompt-selected-option">{nested(prompt.options[value.index],value.response,response=>onChange({...value,response}),value.index)}</div>
       </>;
       case 'card': {
         const selected = value.cards ?? [];
@@ -99,29 +96,24 @@ export default function Prompt(props: PromptProps): React.ReactElement {
           {prompt.showSelectAll && prompt.max >= prompt.cards.filter((c: any) => !c.isDisabled).length && <button type="button" className="subtle" onClick={() => onChange({...value, cards: prompt.cards.filter((c: any) => !c.isDisabled).map((c: any) => c.name)})}>Select all</button>}
           <div className="prompt-card-grid">{prompt.cards.map((card: any, index: number) => {
             const checked = selected.includes(card.name);
-            return <label className={`prompt-card ${checked ? 'selected' : ''} ${card.isDisabled ? 'unavailable' : ''}`} key={`${card.name}:${index}`}>
-              <input type={prompt.max === 1 ? 'radio' : 'checkbox'} name={id} disabled={card.isDisabled} checked={checked} onChange={() => {
+            return <div className={`prompt-card ${checked ? 'selected' : ''} ${card.isDisabled ? 'unavailable' : ''}`} key={`${card.name}:${index}`}>
+              <label className="card-choice-label"><input type={prompt.max === 1 ? 'radio' : 'checkbox'} name={id} disabled={card.isDisabled} checked={checked} onChange={() => {
                 const cards = prompt.max === 1 ? [card.name] : checked ? selected.filter((name: string) => name !== card.name) : [...selected, card.name];
                 onChange({...value, cards});
               }}/>
-              <CardFacts card={card} catalog={catalog} table={table} showOwner={prompt.showOwner}/>
-            </label>;
+              <CardFacts card={card} catalog={catalog} table={table} showOwner={prompt.showOwner}/></label><CardInspect card={card}/>
+            </div>;
           })}</div>
         </>;
       }
       case 'projectCard': return <>
-        <label htmlFor={id}>Project</label>
-        <select id={id} value={value.card} onChange={event => {
-          const card = prompt.cards.find((c: any) => c.name === event.target.value);
-          const response = initialResponse({...prompt, cards: [card]}, table, catalog);
-          onChange(response);
-        }}>{prompt.cards.map((card: any) => <option key={card.name} value={card.name} disabled={card.isDisabled}>{card.name.replace(/:SP$/, '')} · {card.calculatedCost ?? 0} M€{card.isDisabled ? ' · unavailable' : ''}</option>)}</select>
-        {prompt.cards.find((c: any) => c.name === value.card) && <CardFacts card={prompt.cards.find((c: any) => c.name === value.card)} catalog={catalog}/>}
-        <PaymentEditor {...props}/>
+        <div className="project-options" role="group" aria-label="Choose project">{prompt.cards.map((card:any)=><div className="project-option" key={card.name}><button type="button" disabled={card.isDisabled} aria-pressed={value.card===card.name} onClick={()=>{if(value.card!==card.name)onChange(initialResponse({...prompt,cards:[card]},table,catalog));}}><strong>{card.name.replace(/:SP$/,'')}</strong><span>{card.calculatedCost??0} M€{card.isDisabled?' · Unavailable':''}</span></button><CardInspect card={card}/></div>)}</div>
+        {prompt.cards.find((c:any)=>c.name===value.card)&&<CardFacts card={prompt.cards.find((c:any)=>c.name===value.card)} catalog={catalog}/>}
+        <PaymentEditor key={value.card} {...props}/>
       </>;
       case 'payment': return <PaymentEditor {...props}/>;
       case 'space': return <>
-        <div className="prompt-space-map"><Board spaces={table.game.spaces} allowed={prompt.spaces} selected={value.spaceId} onSelect={spaceId => onChange({...value, spaceId})}/></div>
+        <div className="prompt-space-map">{onBoardRequest?<button type="button" onClick={()=>onBoardRequest(path)}>Choose on the main map</button>:<Board spaces={table.game.spaces} allowed={prompt.spaces} selected={value.spaceId} onSelect={spaceId => onChange({...value, spaceId})}/>}</div>
         <label htmlFor={id}>Board space</label>
         <select id={id} value={value.spaceId} onChange={event => onChange({...value, spaceId: event.target.value})}><option value="">Select a highlighted space</option>{prompt.spaces.map((spaceId: string) => {
           const space = table.game.spaces.find((s: any) => s.id === spaceId);
