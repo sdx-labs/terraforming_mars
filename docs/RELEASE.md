@@ -46,8 +46,18 @@ After pushing, run its read-only `inspect` operation and verify remote `main` eq
 - The last selected inherited rules run passed **969 checks**. The known unsupported Turmoil test remains excluded from that selected gate and present in the all-contexts command.
 - Native deployment succeeded and returned the live URL. Native `get_site_version` confirms source provenance.
 - Native `read_database_overview` confirms hosted binding `DB` and both `rooms` and `replay_budgets`. The initial hosted schema therefore exists.
-- Cloud Browser navigation failed with `ERR_TUNNEL_CONNECTION_FAILED`. Attempting to inspect the resulting browser error page was denied by its URL policy. No bypass, alternate network path, or authentication workaround was attempted. Opening the live URL in the Codex panel was queued, which does not prove the page loaded.
-- Real hosted sign-in, game commands and resume, six human sessions, phone/tablet interaction, hosted capacity, and backup/restore remain unverified. The site is a private validation release, not a fully accepted six-person release.
+- Cloud Browser navigation failed with `ERR_TUNNEL_CONNECTION_FAILED`. Attempting to inspect the resulting browser error page was denied by its URL policy. No bypass, alternate network path, or authentication workaround was attempted. Opening the live URL in the Codex panel was initially queued. Subsequent native Worker logs now confirm the page and its authenticated initial APIs loaded in that browser, as detailed below; direct UI inspection is still unavailable.
+- A fresh interactive sign-in flow, game commands and resume, six human sessions, phone/tablet interaction, hosted game-replay capacity, and backup/restore remain unverified. The site is a private validation release, not a fully accepted six-person release.
+
+## Hosted initial-load evidence
+
+A later read-only native inspection reconfirmed active version 1, the same live URL, owner-only custom access, and zero external viewers. The recent Worker error query returned only five missing `/favicon.ico` requests (404, normal Worker outcome); it showed no application exception. The favicon miss does not prevent page or API loading.
+
+The surrounding native log query returned 69 events from 12:31:44 p.m. through 12:37:30 p.m. EST on November 30, 2026. For requests identified as `CodexBrowser`, `/`, the hashed JavaScript and CSS assets, `/api/me`, and `/api/catalog` returned 200. All 35 observed `/api/rooms` reads returned 200. The platform supplied the expected authenticated identity header on these requests; no identity values, headers, IP addresses, or raw logs are saved in project evidence. The remaining events were platform-renderer requests. Every event reported Worker outcome `ok`; no game-write request appeared in this bounded result.
+
+The native database viewer independently returned zero rows from `DB.rooms`, with no additional rows. This establishes a working authenticated initial page/API load and live table-list reads. It does not establish table creation, a game decision, reload recovery, a fresh sign-in interaction, or another person's access. Empty-list latency is not a game replay capacity measurement.
+
+A bounded comparison against the pinned official Sites auth addon found no concrete mismatch: the user ID/email headers, sign-in/out paths, and `return_to` handling agree; table invitations normalize email then bind to authenticated user ID. No authentication manifest field is missing. No code changes or repeated test run were needed for that review.
 
 ## Next acceptance steps
 
@@ -57,4 +67,4 @@ After pushing, run its read-only `inspect` operation and verify remote `main` eq
 4. Complete phone/tablet, nested payment/placement, identity switching, concurrent-tab, and accessibility checks. Fix observed issues before calling the interface accepted.
 5. Measure hosted replay limits and execute the isolated recovery drill in `OPERATIONS.md`. Keep independent card/edition reconciliation open within its documented limits.
 
-The friend-email question is pending. The deployment did not fabricate test identities or create production game records. Keep the overall implementation goal active while these acceptance steps remain outstanding.
+The friend-email question and a request for an owner solo create/start/decision/reload check are pending. The deployment did not fabricate test identities or create production game records. Keep the overall implementation goal active while these acceptance steps remain outstanding.

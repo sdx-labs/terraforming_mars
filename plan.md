@@ -2,7 +2,7 @@
 
 The detailed plan is [docs/DEVELOPMENT_PLAN.md](docs/DEVELOPMENT_PLAN.md). This checklist tracks execution and supersedes its original two-/five-player milestone limits with Sean's **six-player first implementation** requirement.
 
-**Release status:** [Owner-private version 1 is deployed](https://mars-private-table.deep-boar-8280.chatgpt.site) from commit `91bb462`. Live D1 provisioning and both tables are verified, and all 115 application checks pass. Cloud Browser cannot reach the Site from this environment, so hosted sign-in/play, device, capacity, restore, and invited-friend acceptance remain open. See [release evidence](docs/RELEASE.md).
+**Release status:** [Owner-private version 1 is deployed](https://mars-private-table.deep-boar-8280.chatgpt.site) from commit `91bb462`. Live D1 provisioning and both tables are verified, and all 115 application checks pass. Native logs now confirm authenticated initial page/API loading and database-backed room-list reads. Direct Cloud Browser access remains blocked; fresh sign-in, game writes/resume, device, capacity, restore, and invited-friend acceptance remain open. See [release evidence](docs/RELEASE.md).
 
 ## M0 Prove engine and hosting
 
@@ -64,6 +64,7 @@ The detailed plan is [docs/DEVELOPMENT_PLAN.md](docs/DEVELOPMENT_PLAN.md). This 
 - [ ] Finish privacy, concurrency, restart, and load validation.
 - [ ] Record measured limits, migrations, restore, and maintenance procedure.
 - [x] Package and deploy through Sites with the agreed private audience (version 1; source provenance and live D1 tables verified).
+- [x] Verify hosted authenticated initial page/API loading and database-backed table-list reads through native production logs (game writes/resume remain unverified).
 - [ ] Verify an invited friend can use the deployed site and resume their seat.
 - [x] Record released version, evidence, remaining issues, and next work in `context.md` and `docs/RELEASE.md`.
 
