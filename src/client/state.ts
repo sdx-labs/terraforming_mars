@@ -31,7 +31,17 @@ export function parseRetryAfter(header: string | null): number {
 }
 
 export function retainPendingAfter(error: RequestError): boolean {
+  if (terminalTableFailure(error)) return false;
   return error.status === 0 || error.status === 429 || error.status >= 500;
+}
+
+export function terminalTableFailure(error: RequestError): boolean {
+  return (error.status === 507 && error.code === 'table_capacity') ||
+    (error.status === 503 && ['saved_version_unavailable', 'version_unavailable'].includes(error.code));
+}
+
+export function forgetPendingRequest(actorId: string, storage?: Pick<Storage, 'removeItem'>): void {
+  try {(storage ?? sessionStorage).removeItem(`mars-pending:${actorId}`);} catch {/* Storage is optional. */}
 }
 
 export function requestDelay(cooldownUntil: number, normalDelay: number, now = Date.now()): number {

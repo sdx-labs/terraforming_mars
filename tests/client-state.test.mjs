@@ -1,6 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import {newerRoom, roomIdFromHash, messageText, requestJSON, RequestError, catalogueLookup, parseRetryAfter, requestDelay, retainPendingAfter} from '../src/client/state.ts';
+import {newerRoom, roomIdFromHash, messageText, requestJSON, RequestError, catalogueLookup, parseRetryAfter, requestDelay, retainPendingAfter, terminalTableFailure, forgetPendingRequest} from '../src/client/state.ts';
 
 test('late polls cannot replace a newer revision or a different open table', () => {
   const current = {id: 'g-open', revision: 9, hand: ['private']};
@@ -77,4 +77,49 @@ test('non-JSON throttling also communicates a bounded retry delay', async t => {
   t.after(()=>{globalThis.fetch=old;});
   globalThis.fetch=async()=>new Response('Temporarily limited',{status:429,headers:{'Retry-After':'8'}});
   await assert.rejects(requestJSON('/api/rooms/g-test'),error=>error.status===429 && error.retryAfterSeconds===8);
+});
+
+test('definitive capacity and version responses clear actor-bound persisted retries and preserve the explanation', async t => {
+  const old=globalThis.fetch;
+  t.after(()=>{globalThis.fetch=old;});
+  const command={endpoint:'/api/rooms/g-preserved-table',body:{commandId:'restored-command-id',expectedRevision:48,type:'decision',response:{type:'option'}}};
+  for(const [status,code,message] of [
+    [507,'table_capacity','This table has reached its supported save size. Your previous save is intact.'],
+    [503,'saved_version_unavailable','This saved table needs its original rules adapter. Its saved decisions have been preserved.'],
+    [503,'version_unavailable','This table needs a newer server version.'],
+  ]) {
+    const stored=new Map([['mars-pending:current',JSON.stringify(command)],['mars-pending:other','other account request']]);
+    const storage={removeItem:key=>stored.delete(key)};
+    const restored=JSON.parse(stored.get('mars-pending:current'));
+    let displayedError='';
+    globalThis.fetch=async()=>Response.json({error:{code,message}},{status});
+    try {await requestJSON(restored.endpoint,restored.body);assert.fail('Expected definitive rejection');}
+    catch(error) {
+      assert.ok(error instanceof RequestError);
+      assert.equal(retainPendingAfter(error),false,code);
+      forgetPendingRequest('current',storage);
+      assert.equal(terminalTableFailure(error),true,code);
+      displayedError=error.message;
+    }
+    assert.equal(displayedError,message);
+    assert.equal(stored.has('mars-pending:current'),false,'Reload must not restore a definitively rejected request');
+    assert.equal(stored.get('mars-pending:other'),'other account request');
+  }
+});
+
+test('uncertain errors retain exact recovery data while authentication failures discard it', () => {
+  const serialized=JSON.stringify({endpoint:'/api/rooms/g-private-table',body:{commandId:'same-id-on-retry',expectedRevision:22,type:'decision',response:{type:'card',cards:['Private choice']}}});
+  for(const [status,code,retained] of [
+    [0,'connection',true], [429,'replay_rate_limited',true], [500,'internal_error',true],
+    [503,'storage_unavailable',true], [503,'unknown_future_code',true], [507,'unknown_future_code',true],
+    [401,'sign_in_required',false], [403,'access_denied',false], [409,'stale_revision',false],
+  ]) {
+    const stored=new Map([['mars-pending:current',serialized]]);
+    const error=new RequestError('Server explanation',status,code);
+    assert.equal(retainPendingAfter(error),retained,code);
+    assert.equal(terminalTableFailure(error),false,code);
+    if(!retainPendingAfter(error)) forgetPendingRequest('current',{removeItem:key=>stored.delete(key)});
+    assert.equal(stored.get('mars-pending:current'),retained?serialized:undefined,code);
+  }
+  assert.doesNotThrow(()=>forgetPendingRequest('current',{removeItem(){throw new Error('Storage unavailable');}}));
 });

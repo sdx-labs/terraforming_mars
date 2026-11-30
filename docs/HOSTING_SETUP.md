@@ -59,6 +59,21 @@ The storage reference is unchanged. One representative previously missing resour
 
 The environment reports desktop capability as on-demand/unknown and only an SSH portal. This is not evidence that the failed preview relay recovered. No preview retry, credential request, publication, Site creation, or environment/network change was attempted in this recheck. The helper/D1 integration gap is unchanged; this is a verification of the existing limitation, not new implementation progress.
 
+## Source-access fallback review after `d9cff93`
+
+Native `get_site` reconfirmed owner-only custom access, version 0, and no live URL. A short-lived source credential was refreshed to evaluate the previously untried source-repository inspection route. It remains in tool-session memory only; no token was printed, written to a file, or passed as a command argument. Automatic publication was not requested and `publish_on_push_accepted` was false.
+
+The credential's actual `auth_mode` is `http_extra_header`. The current skill explicitly permits ordinary Git for `work_proxy`, but the available documentation does not specify the header construction/encoding for `http_extra_header`; it directs that credential object through the missing source helper's hidden stdin. No Basic/Bearer header was guessed, and no authenticated source read or push occurred. The repository has not been inspected, so whether it contains starter files remains unknown.
+
+Earlier notes did not preserve exact attempted helper resource URIs. To rule out confusing the skill directory with the plugin root, these precise paths were checked once and both failed to read:
+
+- `skill://plugin_connector_1p_689987207de08191979cf68eca2941c6/scripts/site-workflow.mjs`
+- `skill://plugin_connector_1p_689987207de08191979cf68eca2941c6/scripts/project-setup.mjs`
+
+Native version-save tools explicitly permit an omitted archive when local packaging cannot complete and remote build fallback is required. That route still needs the exact pushed source branch HEAD and a valid build/D1 declaration. It does not supply the missing enabled-D1 or migration metadata contract. The remaining concrete recovery paths are the supplied helper/starter becoming available, a documented equivalent source/auth/build contract, or a returned `work_proxy` source credential plus usable integration files in the source repository. No Site was published or audience changed during this investigation.
+
+The known starter `package.json` also supplies no package-recovery route for the Sites integration. It names `@cloudflare/vite-plugin`, `vinext`, and `wrangler`, but the starter README locates the Sites integration and its vendored license in local `scripts/vite/`. Those generic public dependencies do not establish the missing Sites-specific D1/artifact contract; no unverified package was installed as a substitute.
+
 ## Sources
 
 - [Sites skill](skill://plugin_connector_1p_689987207de08191979cf68eca2941c6/sites/SKILL.md)

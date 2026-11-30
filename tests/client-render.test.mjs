@@ -4,8 +4,8 @@ import {build} from 'esbuild';
 import {readFile} from 'node:fs/promises';
 import React from 'react';
 import {renderToStaticMarkup} from 'react-dom/server';
-import {replayGame, projectGame} from '../dist/engine.mjs';
-import {fixture} from './helpers.mjs';
+import {replayGame, projectGame, applyInput} from '../dist/engine.mjs';
+import {fixture, minimalResponse} from './helpers.mjs';
 import {initialResponse} from '../src/client/prompt-logic.ts';
 import {catalogueLookup} from '../src/client/state.ts';
 
@@ -88,4 +88,55 @@ test('cross-player card targets name their public owner and show zero stored res
   assert.ok(html.includes('Owner: Player 2 · green'));
   assert.ok(html.includes('Owner: Player 6 · purple'));
   assert.ok(html.includes('0 stored Animal'));
+});
+
+test('the real unaffordable Prelude warning explains the discard before confirmation and clears when funded', async () => {
+  // This seed naturally offers PhoboLog, Business Empire and Donation to seat 1.
+  // Buying seven starting projects leaves PhoboLog's 23 M€ at 2 M€.
+  const manifest = fixture({seed: 401});
+  const journal = [];
+  let game = await replayGame(manifest, journal);
+  for (const seat of manifest.seats) {
+    const prompt = projectGame(game, seat.id, journal.length).decision;
+    const input = minimalResponse(prompt);
+    if (seat.id === 'p-0') {
+      input.responses[0].cards = ['PhoboLog'];
+      input.responses[1].cards = ['Business Empire', 'Donation'];
+      input.responses[2].cards = prompt.options[2].cards.slice(0, 7).map(card => card.name);
+    }
+    const command = {seatId: seat.id, input};
+    game = await applyInput(manifest, journal, command);
+    journal.push(command);
+  }
+  assert.equal(game.players[0].megaCredits, 2);
+  const table = projectGame(game, 'p-0', journal.length);
+  assert.equal(table.decision.type, 'card');
+  const business = table.decision.cards.find(card => card.name === 'Business Empire');
+  assert.ok(business.warnings.includes('preludeFizzle'));
+  const html = renderToStaticMarkup(React.createElement(Prompt, {prompt: table.decision,
+    value: {type: 'card', cards: ['Business Empire']}, table, catalog, onChange() {}}));
+  assert.ok(html.includes('Choosing it will discard it and give you 15 M€ instead of its printed effects.'));
+  assert.ok(html.includes('Playing another Prelude first may make it playable.'));
+  assert.ok(html.includes('aria-label="Important consequences"'));
+  assert.ok(!html.includes('preludeFizzle'));
+
+  // The warning accurately predicts the outcome if Business Empire is chosen now.
+  const fizzled = await applyInput(manifest, journal, {seatId: 'p-0', input: {type: 'card', cards: ['Business Empire']}});
+  assert.equal(fizzled.players[0].megaCredits, 17);
+  assert.equal(fizzled.players[0].production.megacredits, 0);
+  assert.ok(fizzled.preludeDeck.discardPile.some(card => card.name === 'Business Empire'));
+
+  // Playing Donation instead changes the actual engine prompt and removes the warning.
+  const donation = {seatId: 'p-0', input: {type: 'card', cards: ['Donation']}};
+  const funded = await applyInput(manifest, journal, donation);
+  assert.equal(funded.players[0].megaCredits, 23);
+  const fundedTable = projectGame(funded, 'p-0', journal.length + 1);
+  assert.ok(!fundedTable.decision.cards.find(card => card.name === 'Business Empire').warnings?.includes('preludeFizzle'));
+  const fundedHtml = renderToStaticMarkup(React.createElement(Prompt, {prompt: fundedTable.decision,
+    value: {type: 'card', cards: ['Business Empire']}, table: fundedTable, catalog, onChange() {}}));
+  assert.ok(!fundedHtml.includes('Choosing it will discard it'));
+  const played = await applyInput(manifest, [...journal, donation], {seatId: 'p-0', input: {type: 'card', cards: ['Business Empire']}});
+  assert.equal(played.players[0].megaCredits, 17);
+  assert.equal(played.players[0].production.megacredits, 6);
+  assert.ok(played.players[0].tableau.has('Business Empire'));
 });

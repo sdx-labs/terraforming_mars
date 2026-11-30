@@ -8,7 +8,7 @@ The sixth seat is an extended-table variant; the printed base game supports two 
 
 Working documents: [current context](context.md), [execution checklist](plan.md), [project rules](agents.md), and [implementation evidence](docs/IMPLEMENTATION_EVIDENCE.md).
 
-Run `npm ci`, then `npm test` for the 106 application checks, including long engine journeys and actual Worker/D1 integration. Run `npm run test:rules` for the 969 selected inherited card checks; nine reviewed prompt assertions are updated during bundling for corrected resource-removal choices. `npm run test:rules:all-contexts` also runs the documented, currently failing Turmoil-only test. Builds use Node 24 or later.
+Run `npm ci`, then `npm test` for the 113 application checks, including long engine journeys and actual Worker/D1 integration. Run `npm run test:rules` for the 969 selected inherited card checks; nine reviewed prompt assertions are updated during bundling for corrected resource-removal choices. `npm run test:rules:all-contexts` also runs the documented, currently failing Turmoil-only test. Builds use Node 24 or later.
 
 - [Development and implementation plan](docs/DEVELOPMENT_PLAN.md) — agreed scope, milestones, estimates, risks, and release criteria.
 - [Architecture](docs/ARCHITECTURE.md) — Sites hosting, authentication, rules engine, persistence, and multiplayer protocol.

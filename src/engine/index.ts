@@ -88,8 +88,15 @@ export function projectGame(game: Game, seatId: string, revision: number) {
   const player = game.getPlayerById(seatId as PlayerId);
   const model = Server.getPlayerModel(player);
   const draftPickSaved = game.phase === Phase.DRAFTING && player.getWaitingFor()?.optional === true;
+  // Readiness is public coordination information. Expose only a boolean,
+  // never the other seat's prompt, choices, or selected cards.
+  const requiredDecisions = new Set(game.players.filter(p => {
+    const input = p.getWaitingFor();
+    return input !== undefined && input.optional !== true;
+  }).map(p => p.color));
   const publicPlayers = model.players.map(p => ({
     name: p.name, color: p.color, isActive: p.isActive, cardsInHand: p.cardsInHandNbr,
+    hasRequiredDecision: requiredDecisions.has(p.color),
     resources: {megacredits: p.megacredits, steel: p.steel, titanium: p.titanium, plants: p.plants, energy: p.energy, heat: p.heat},
     production: {megacredits: p.megacreditProduction, steel: p.steelProduction, titanium: p.titaniumProduction, plants: p.plantProduction, energy: p.energyProduction, heat: p.heatProduction},
     terraformRating: p.terraformRating, tableau: p.tableau, tags: p.tags,

@@ -4,11 +4,34 @@ import {initialResponse, LABELS, messageText, ownPlayer, paymentFields, paymentT
 
 export type PromptProps = {prompt: PromptModel; value: ResponseModel; onChange: (response: ResponseModel) => void; table: any; catalog: Catalog};
 
+const WARNING_COPY: Record<string, string> = {
+  pass: 'Passing ends your actions for this generation.',
+  maxtemp: 'Temperature is already complete. This choice will not raise temperature or award TR for that increase.',
+  maxoxygen: 'Oxygen is already complete. This choice will not raise oxygen or award TR for that increase.',
+  'maxoxygen-reduce': 'Oxygen is already complete and cannot be reduced.',
+  maxoceans: 'All nine oceans are already placed. This choice will not place another ocean or award its TR.',
+  decreaseOwnProduction: 'Your own production will have to decrease; no opponent is an eligible target.',
+  removeOwnPlants: 'This choice removes your own plants.',
+  selfTarget: 'This choice targets your own resources or production.',
+  preludeFizzle: 'This Prelude cannot be played now. Choosing it will discard it and give you 15 M€ instead of its printed effects. Playing another Prelude first may make it playable.',
+  deckTooSmall: 'The deck does not contain enough cards to resolve the normal effect.',
+  marsIsTerraformed: 'Mars is already fully terraformed; this choice cannot advance its global parameters.',
+  noMatchingCards: 'No cards match this effect, so it will not draw a matching card.',
+  noEffect: 'This choice currently has no effect.',
+};
+
+function ConsequenceWarnings({warnings}: {warnings?: string[]}) {
+  if (!warnings?.length) return null;
+  return <ul className="prompt-warning" aria-label="Important consequences">{[...new Set(warnings)].map(warning =>
+    <li key={warning}>{WARNING_COPY[warning] ?? 'The server flagged an unusual consequence for this choice. Review its effect before confirming.'}</li>)}</ul>;
+}
+
 function CardFacts({card, catalog, table, showOwner = false}: {card: any; catalog: Catalog; table?: any; showOwner?: boolean}) {
   const info = catalog[card.name];
   const owner = showOwner ? table?.players?.find((player: any) => player.tableau?.some((played: any) => played.name === card.name)) : null;
   return <div className="prompt-card-facts">
     <strong>{card.name.replace(/:SP$/, '')}</strong>
+    <ConsequenceWarnings warnings={card.warnings}/>
     <span className="muted">{info?.tags?.join(' · ')}{typeof card.calculatedCost === 'number' && !['corporation', 'prelude'].includes(info?.type) && ` · Play cost ${card.calculatedCost} M€`}</span>
     {info?.description && <p>{typeof info.description === 'string' ? info.description : messageText(info.description)}</p>}
     {typeof info?.startingMegaCredits === 'number' && <small>Starting funds: {info.startingMegaCredits} M€</small>}
@@ -50,7 +73,7 @@ export default function Prompt(props: PromptProps): React.ReactElement {
   const nested = (child: PromptModel, response: ResponseModel, change: (r: ResponseModel) => void) => <Prompt prompt={child} value={response} onChange={change} table={table} catalog={catalog}/>;
   const control = (() => {
     switch (prompt.type) {
-      case 'option': return <p className="prompt-option-detail">{prompt.buttonLabel || 'Confirm this choice'}{prompt.warnings?.includes('pass') && '. Passing ends your actions for this generation.'}</p>;
+      case 'option': return <p className="prompt-option-detail">{prompt.buttonLabel || 'Confirm this choice'}</p>;
       case 'and': case 'initialCards': return <div className="prompt-sections">
         {prompt.type === 'initialCards' && (() => {
           const corporation = catalog[value.responses[0]?.cards?.[0]];
@@ -122,6 +145,7 @@ export default function Prompt(props: PromptProps): React.ReactElement {
   return <fieldset className={`prompt-group prompt-${prompt.type}`}>
     {title && <legend>{title}</legend>}
     {prompt.warning && <p className="prompt-warning">{messageText(prompt.warning, table)}</p>}
+    <ConsequenceWarnings warnings={prompt.warnings}/>
     {control}
   </fieldset>;
 }

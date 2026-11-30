@@ -5,7 +5,7 @@ import WaitingDecision from './WaitingDecision';
 import LobbyEditors, {SeatProfileEditor} from './LobbyEditors';
 import {settingsErrors} from './lobby-logic';
 import {initialResponse, responseErrors} from './prompt-logic';
-import {catalogueLookup, messageText, newerRoom, RequestError, requestDelay, requestJSON, retainPendingAfter, roomIdFromHash} from './state';
+import {catalogueLookup, forgetPendingRequest, messageText, newerRoom, RequestError, requestDelay, requestJSON, retainPendingAfter, roomIdFromHash, terminalTableFailure} from './state';
 
 type Catalog = Record<string, any>;
 type Pending = {endpoint: string; body: any};
@@ -37,9 +37,10 @@ function ResourceStrip({player}: {player: any}) {
 }
 
 function PlayerSummaries({table}: {table: any}) {
-  return <section className="players-strip" aria-label="Players">{table.players.map((player: any) => <article key={player.color} className={`player-summary ${player.color} ${player.isActive ? 'active' : ''}`}>
+  const simultaneous = ['research', 'drafting'].includes(table.game.phase);
+  return <section className="players-strip" aria-label="Players">{table.players.map((player: any) => <article key={player.color} className={`player-summary ${player.color} ${player.hasRequiredDecision ? 'active' : ''}`}>
     <div className="player-heading"><span className={`seat-badge ${player.color}`}>{SYMBOLS[player.color]}</span><strong>{player.name}{player.color === table.color ? ' · You' : ''}</strong></div>
-    <p className="player-status">{table.game.passedPlayers.includes(player.color) ? 'Passed' : player.isActive ? 'Choosing' : 'Waiting'}{table.game.firstColor === player.color ? ' · First player' : ''}</p>
+    <p className="player-status">{table.game.phase === 'end' ? 'Finished' : player.hasRequiredDecision ? 'Choosing' : simultaneous ? 'Ready' : table.game.passedPlayers.includes(player.color) ? 'Passed' : 'Waiting'}{table.game.firstColor === player.color ? ' · First player' : ''}</p>
     <div className="player-numbers"><span><strong>{player.terraformRating}</strong> TR</span><span><strong>{player.cardsInHand}</strong> cards</span><span><strong>{player.resources.megacredits}</strong> M€</span></div>
   </article>)}</section>;
 }
@@ -183,7 +184,7 @@ export default function App() {
   }, []);
   const go = (id: string | null) => {if (!busyRef.current) location.hash = id ? `/table/${id}` : '';};
   const clearRecovery = () => {
-    if (actorRef.current) try {sessionStorage.removeItem(`mars-pending:${actorRef.current.id}`);} catch {}
+    if (actorRef.current) forgetPendingRequest(actorRef.current.id);
     setPending(null); cooldownRef.current = 0; setCooldownUntil(0); setCooldownSeconds(0);
   };
   const signedOut = () => {clearRecovery(); setActor(null); actorRef.current = null; setRoom(null); roomRef.current = null; setRooms([]);};
@@ -196,6 +197,14 @@ export default function App() {
     }
     if (e.status === 401) signedOut();
     if (e.status === 403) {clearRecovery(); setRoom(null); roomRef.current = null;}
+    if (terminalTableFailure(e)) {
+      clearRecovery(); setRoom(null); roomRef.current = null;
+      selectedRef.current = null; setSelectedId(null); setCreateOpen(false);
+      // Leave the authoritative save alone. Removing only the local route also
+      // stops repeated reads of an incompatible table without losing its error.
+      history.replaceState(null, '', location.pathname + location.search);
+      setSyncState('Saved table needs attention');
+    }
     setError(e.message || 'The request could not be completed.');
   };
 
@@ -280,7 +289,7 @@ export default function App() {
     try {
       const result = await requestJSON(operation.endpoint, operation.body, controller.signal);
       if (actorRef.current?.id !== requestActor) return;
-      try {sessionStorage.removeItem(`mars-pending:${requestActor}`);} catch {}
+      forgetPendingRequest(requestActor);
       setPending(null); setSyncState('Decision saved');
       if (operation.body.type === 'decision') setAcceptedCount(count => count + 1);
       if (result.room) {
@@ -294,7 +303,7 @@ export default function App() {
       const e = reason as RequestError;
       if (actorRef.current?.id !== requestActor) return;
       if (!retainPendingAfter(e)) {
-        try {sessionStorage.removeItem(`mars-pending:${requestActor}`);} catch {}
+        forgetPendingRequest(requestActor);
         setPending(null);
         if (e.status === 409 && selectedRef.current) {
           try {const fresh = await requestJSON(`/api/rooms/${selectedRef.current}`); if (actorRef.current?.id === requestActor) receive(fresh.room);} catch (refreshError) {if (actorRef.current?.id === requestActor) report(refreshError); return;}

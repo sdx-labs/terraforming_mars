@@ -27,6 +27,7 @@ The detailed plan is [docs/DEVELOPMENT_PLAN.md](docs/DEVELOPMENT_PLAN.md). This 
 
 - [x] Implement and locally verify lobby rule/invitation/profile editors with stale-edit protection and beginner presets.
 - [x] Prevent submitted draft picks from repeatedly growing the saved history while waiting for other seats.
+- [x] Show actual public readiness during simultaneous choices and consequential Prelude warnings before confirmation, verified with real engine states.
 - [ ] Lock supported presets and card eligibility.
 - [ ] Complete corporations, starting projects, Prelude setup, research, and optional drafting.
 - [ ] Complete one-/two-action turns, pass, production, and generation transitions.
@@ -55,6 +56,7 @@ The detailed plan is [docs/DEVELOPMENT_PLAN.md](docs/DEVELOPMENT_PLAN.md). This 
 - [x] Complete a six-seat 727-decision local game and test its 600-decision record through Worker/D1, including concurrent private reads and retry integrity.
 - [x] Add explicit rules-adapter compatibility checks that preserve incompatible saves.
 - [x] Enforce an atomic per-account replay budget with retry-safe client backoff, unchanged-poll exemption, and restart/concurrency checks.
+- [x] Allow recovery from terminal capacity/version errors without deleting the save or locking the player's other tables.
 - [x] Audit and test private history across six-seat setup/research/drafting and selected hidden draws/discards versus public reveals.
 - [ ] Run complete multiplayer games including six people, plus solo win/loss boundaries.
 - [ ] Finish privacy, concurrency, restart, and load validation.
