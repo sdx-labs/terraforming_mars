@@ -15,6 +15,7 @@ Build the complete private Terraforming Mars game described in `plan.md` and `do
 - Summarize native hosted evidence without saving raw request headers, identity values, IP addresses, or game documents. Successful initial reads do not prove game writes or resume.
 - Preserve the version 1 release provenance in `docs/RELEASE.md`. Publication success and live schema existence do not establish browser play or six-human acceptance.
 - Commit coherent, verified increments when useful. Do not claim an unrun check passed or an unpublished URL is live.
+- The exact Site-host network grant is already user-approved, as recorded in `context.md`. Distinguish failed setting application from missing authorization; do not ask for that same approval again or broaden the approved host.
 - Preserve user changes and existing authorized decisions. Ask only for genuinely missing operational information that blocks the next dependent step.
 
 These project rules supplement higher-priority tool and safety instructions; they grant no new authority or permission to delegate work.

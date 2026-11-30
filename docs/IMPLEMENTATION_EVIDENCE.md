@@ -4,7 +4,7 @@ November 30, 2026 (America/New_York). Local automated results and native release
 
 ## Current verified increment
 
-The current application suite passes 115 checks. The selected inherited gate's last run passed 969 checks; subsequent increments change no saved-input or rules behavior. The application build uses the same corrected adapter as the Worker and inherited suite. The earlier 56-test interface milestone below is historical evidence, superseded by the current implementation.
+The current application suite passes 121 checks. The selected inherited gate's last run passed 969 checks; subsequent increments change no saved-input or rules behavior. The application build uses the same corrected adapter as the Worker and inherited suite. The earlier 56-test interface milestone below is historical evidence, superseded by the current implementation.
 
 - Lobby rule, invitation, and profile editors enforce occupied-seat ownership and stale-edit protection. Beginner tables support all six independent ten-card hands and mixed beginner/regular selection; incompatible Prelude/solo settings are rejected.
 - A targeted rules review found that inherited attack prompts omitted legal partial and own-resource choices. The adapter now exposes them, with 17 independent attack checks for actual stock changes, protected targets, valid amounts, solo effects, and mandatory-cost preservation. The catalog wording was corrected alongside the behavior. See [card/rules review](CARD_RULES_REVIEW.md).
@@ -81,3 +81,9 @@ The actual managed preview command failed with `relay could not open browser por
 ## Official Sites D1 integration
 
 The full application suite passed 115 tests after adding generated Drizzle migrations and the official Sites artifact layout. Two new checks compare the generated schema with the existing fixture and exercise six-seat join/start, an accepted decision, migration rerun, persistent restart, and exact retry against actual local D1. `npm run db:generate` reports no pending schema changes. The pinned official contract is in `SITES_BUILD_INTEGRATION.md`; these checks do not claim hosted execution.
+
+## Solo final production and final greenery
+
+`tests/solo-final-greenery.test.mjs` adds six production-adapter checks independent of the card-only inherited gate. For both base and Prelude, plants cannot rescue a failed oxygen objective or a TR62 result after the deadline. An existing TR63 winner can convert plants supplied by the last production, receive the greenery point, and retain unchanged oxygen/TR. The base fixture also checks Ecoline’s seven-plant threshold against its authored summary. Expectations follow the already reviewed base game-end/solo and publisher Prelude solo rules. The tests do not assert that suppressing all post-loss greenery prompts is the only permissible UI policy.
+
+The six targeted checks passed, followed by a full `npm test` run with **121 passing, zero failing** checks. No production code, adapter semantics, catalog content, or pinned vendor source changed. Hosted game commands and resume remain separate acceptance work.

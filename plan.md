@@ -2,7 +2,7 @@
 
 The detailed plan is [docs/DEVELOPMENT_PLAN.md](docs/DEVELOPMENT_PLAN.md). This checklist tracks execution and supersedes its original two-/five-player milestone limits with Sean's **six-player first implementation** requirement.
 
-**Release status:** [Owner-private version 1 is deployed](https://mars-private-table.deep-boar-8280.chatgpt.site) from commit `91bb462`. Live D1 provisioning and both tables are verified, and all 115 application checks pass. Native logs now confirm authenticated initial page/API loading and database-backed room-list reads. Direct Cloud Browser access remains blocked; fresh sign-in, game writes/resume, device, capacity, restore, and invited-friend acceptance remain open. The user resumed the goal. Live verification now awaits approval to add the exact Site hostname to the Cloud environment’s restricted allowlist; its proxy currently rejects the connection. Friend emails are needed only for friend access, not independent work. The deployed Site remains online. See [release evidence](docs/RELEASE.md).
+**Release status:** [Owner-private version 1 is deployed](https://mars-private-table.deep-boar-8280.chatgpt.site) from commit `91bb462`. Live D1 provisioning and both tables are verified, and all 121 current application checks pass. Native logs now confirm authenticated initial page/API loading and database-backed room-list reads. Direct Cloud Browser access remains blocked; fresh sign-in, game writes/resume, device, capacity, restore, and invited-friend acceptance remain open. The user resumed the goal. The exact Site hostname grant is approved. The environment tool failed to apply it and the enforced allowlist remains unchanged; manual application of that approved setting is pending. Friend emails are needed only for friend access, not independent work. The deployed Site remains online. See [release evidence](docs/RELEASE.md).
 
 ## M0 Prove engine and hosting
 
@@ -48,7 +48,8 @@ The detailed plan is [docs/DEVELOPMENT_PLAN.md](docs/DEVELOPMENT_PLAN.md). This 
 
 ## M4 Solo and device completion
 
-- [ ] Complete base and Prelude solo, terraform and TR objectives.
+- [x] Independently verify base/Prelude final-production and final-greenery boundaries, including failed objectives, TR63 winners, and Ecoline’s conversion threshold.
+- [ ] Complete base and Prelude solo, terraform and TR objectives through the browser.
 - [ ] Complete phone/tablet turns and accessibility checks.
 - [ ] Complete pause, archive, and rematch without leaking or rewriting history.
 - [ ] Verify supported presets and all multiplayer seat counts through six.
