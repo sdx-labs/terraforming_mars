@@ -495,6 +495,54 @@ test('completed-track warnings remain readable on legal projects before selectio
  assert.equal(saved[0][1].response.response.payment.megacredits,15);
 });
 
+test('own card-action shortfalls describe rules controls and survive panel moves without leaking into another tableau',async t=>{
+ const current=actionRoom(),saved=[];
+ current.table.players[0].tableau.push({name:'Physics Complex',resources:0});
+ current.table.actionContext.unavailableCardActions=[
+   {name:'Space Mirrors',reason:{code:'payment',cost:7,reserve:{}}},
+   {name:'Physics Complex',reason:{code:'stock',resource:'energy',required:6,available:2}},
+ ];
+ current.table.players[1].tableau=[{name:'Space Mirrors'}];current.table.players[1].actionsThisGeneration=[];
+ const {container}=await mounted(t,gameElement(current,(...args)=>saved.push(args)));
+ const money=()=>[...container.querySelectorAll('.prompt-counter')].find(l=>l.textContent.startsWith('M€')).querySelector('input');
+ await input(money(),20);await click(container.querySelector('[aria-label="Inspect Player 1, you"]'));
+ const card=name=>[...container.querySelectorAll('.table-detail .game-card')].find(c=>c.querySelector('.card-name').textContent===name);
+ assert.match(card('Space Mirrors').textContent,/Cannot pay 7 M€.*card action/);
+ assert.match(card('Physics Complex').textContent,/Action needs 6 energy; you have 2 available/);
+ assert.equal(card('Physics Complex').querySelectorAll('.card-select').length,0);
+ const rules=card('Physics Complex').querySelector('.card-explain'),state=card('Physics Complex').querySelector('.card-action-state');
+ assert.equal(rules.getAttribute('aria-describedby'),state.id);
+ rules.focus();await click(rules);await click(button(container,'Close'));assert.equal(document.activeElement,rules);
+ await select(container.querySelector('[data-panel="board"] .panel-position'),'hand');
+ await eventOn(container.querySelector('.divider-bottom'),'keydown',{key:'ArrowUp'});
+ assert.equal(money().value,'20');assert.equal(saved.length,0);
+ await click(container.querySelector('[aria-label="Inspect Player 2"]'));
+ assert.equal(card('Space Mirrors').querySelector('.card-action-state').textContent,'Not used this generation');
+ assert.doesNotMatch(container.querySelector('.table-detail').textContent,/Cannot pay 7 M€/);
+ assert.ok(!localStorage.getItem(LAYOUT_KEY).includes('Physics Complex'));
+});
+
+test('actual offered/used card-action states take precedence over old failure metadata and phase changes clear it',async t=>{
+ let current=actionRoom();
+ current.table.actionContext.unavailableCardActions=[{name:'Space Mirrors',reason:{code:'payment',cost:7,reserve:{}}}];
+ const saved=[],{container,render}=await mounted(t,gameElement(current,(...args)=>saved.push(args)));
+ await click(container.querySelector('[aria-label="Inspect Player 1, you"]'));
+ const card=()=>[...container.querySelectorAll('.table-detail .game-card')].find(c=>c.querySelector('.card-name').textContent==='Space Mirrors');
+ assert.match(card().querySelector('.card-action-state').textContent,/Cannot pay/);
+ current=structuredClone(current);current.table.decision.options[2].cards.push({name:'Space Mirrors'});current.revision++;
+ await render(gameElement(current,(...args)=>saved.push(args)));
+ assert.equal(card().querySelector('.card-action-state').textContent,'Action available');
+ assert.equal(card().querySelector('.card-select').getAttribute('aria-describedby'),card().querySelector('.card-action-state').id);
+ await click(card().querySelector('.card-select'));assert.equal(saved.length,0);
+ assert.equal(container.querySelector('.confirm').textContent,'Use Space Mirrors action');
+ current=structuredClone(current);current.table.players[0].actionsThisGeneration.push('Space Mirrors');current.table.decision.options[2].cards=current.table.decision.options[2].cards.filter(c=>c.name!=='Space Mirrors');
+ await render(gameElement(current));assert.equal(card().querySelector('.card-action-state').textContent,'Used this generation');
+ assert.equal(card().querySelectorAll('.card-select').length,0);
+ current=structuredClone(current);current.table.players[0].actionsThisGeneration=[];current.table.actionContext=undefined;current.table.decision=null;current.table.game.phase='research';
+ await render(gameElement(current));assert.equal(card().querySelector('.card-action-state').textContent,'Not used this generation');
+ assert.equal(card().querySelectorAll('.card-select').length,0);
+});
+
 test('paused waiting state and unavailable reference are distinct from saving',async t=>{
  const current=room(null,{status:'paused'});const {container,render}=await mounted(t,gameElement(current));
  assert.match(container.textContent,/Table paused by the host/);assert.doesNotMatch(container.textContent,/Your turn is saved/);

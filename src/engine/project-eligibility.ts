@@ -41,8 +41,8 @@ function paymentFailure(options: CanAffordOptions): Extract<ProjectFailure, {cod
 }
 
 /** Observe the pinned engine's ORIGINAL synchronous checks. Every delegate is called
- * exactly once, with the same receiver/arguments/result/error. No check is run by a
- * projection, no callbacks/options are replaced, and nothing is added to a save.
+ * exactly once, with the same receiver/arguments/result/error. The diagnostic
+ * projection runs no checks, replaces no callbacks/options, and adds no save data.
  * Traces are bound to the returned menu object, so they cannot outlive that decision.
  * These presentation observers do not change rules or adapter/input compatibility. */
 export function installEligibilityObservers() {

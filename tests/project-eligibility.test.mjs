@@ -10,18 +10,22 @@ import {catalogueLookup} from '../src/client/state.ts';
 // The comparison bundle runs the pinned engine and existing rule corrections with
 // the presentation observers removed. This verifies original menus and outcomes.
 await build({...engineBuildOptions,entryPoints:['src/engine/index.ts'],outfile:'dist/test-eligibility-baseline.mjs',plugins:[
-  {name:'without-eligibility-observers',setup(build){build.onLoad({filter:/src\/engine\/project-eligibility\.ts$/},()=>({contents:'export function installEligibilityObservers(){}; export function unavailableProjects(){return undefined;}; export function unavailableStandardProjects(){return undefined;}',loader:'ts'}));}},
+  {name:'without-eligibility-observers',setup(build){
+    build.onLoad({filter:/src\/engine\/project-eligibility\.ts$/},()=>({contents:'export function installEligibilityObservers(){}; export function unavailableProjects(){return undefined;}; export function unavailableStandardProjects(){return undefined;}',loader:'ts'}));
+    build.onLoad({filter:/src\/engine\/card-action-eligibility\.ts$/},()=>({contents:'export function installCardActionObservers(){}; export function unavailableCardActions(){return undefined;}',loader:'ts'}));
+  }},
   ...engineBuildOptions.plugins,
 ]});
 const baseline=await import('../dist/test-eligibility-baseline.mjs');
 await build({entryPoints:['src/client/action-state.ts','src/client/table-state.ts'],outdir:'dist/test-eligibility-client',bundle:true,splitting:true,format:'esm',platform:'node',packages:'external'});
-const {projectFailureText,projectUnavailableReason,handCardPlayState,standardProjectUnavailableReason}=await import('../dist/test-eligibility-client/action-state.js');
+const {projectFailureText,projectUnavailableReason,handCardPlayState,standardProjectUnavailableReason,playedCardActionState}=await import('../dist/test-eligibility-client/action-state.js');
 const {selectProject,selectCardAction}=await import('../dist/test-eligibility-client/table-state.js');
 const catalog=catalogueLookup(JSON.parse(await readFile('dist/catalog.json','utf8')));
 const projectOptions=view=>view.decision?.options?.find(p=>p.type==='projectCard'&&titleText(p.title)==='Play project card');
 const failure=(view,name)=>view.actionContext?.unavailableProjects?.find(card=>card.name===name)?.reason;
 const standardFailure=(view,name)=>view.actionContext?.unavailableStandardProjects?.find(card=>card.name===name)?.reason;
 const standardOptions=view=>view.decision?.options?.find(p=>p.type==='projectCard'&&titleText(p.title)==='Standard projects');
+const actionFailure=(view,name)=>view.actionContext?.unavailableCardActions?.find(card=>card.name===name)?.reason;
 
 async function scenario(names) {
   const game=await replayGame(fixture({prelude:false,beginner:true}),[]),player=game.players[0];
@@ -36,6 +40,112 @@ async function scenario(names) {
   };
   return {game,player,card,view};
 }
+
+async function actionScenario(names,engine={replayGame,projectGame}) {
+  const game=await engine.replayGame(fixture({prelude:true}),[]),player=game.players[0];
+  const pool=[...game.projectDeck.drawPile,...game.corporationDeck.drawPile,...game.players.flatMap(p=>[...p.dealtProjectCards,...p.dealtCorporationCards])];
+  const card=name=>{const found=pool.find(c=>c.name===name);assert.ok(found,`Missing action fixture ${name}`);return found;};
+  // Isolated eligibility fixture. Accepted setup/action/replay journeys run separately.
+  game.phase='action';for(const name of names)player.playedCards.push(card(name));
+  const view=()=>{const menu=player.getActions();player.waitingFor=undefined;player.setWaitingFor(menu);return engine.projectGame(game,player.id,0);};
+  return {game,player,card,view};
+}
+
+test('reusable action payment explanations honor explicit metal/heat permissions and ignore project-card discounts',async()=>{
+  const s=await actionScenario(['Aquifer Pumping','Space Mirrors','Water Import From Europa']);
+  Object.assign(s.player,{megaCredits:0,steel:3,titanium:4,heat:0});
+  let view=s.view();
+  assert.equal(actionFailure(view,'Aquifer Pumping').cost,8);assert.equal(actionFailure(view,'Space Mirrors').cost,7);
+  assert.equal(actionFailure(view,'Water Import From Europa'),undefined,'explicit titanium payment is eligible');
+  s.player.steel=4;view=s.view();assert.equal(actionFailure(view,'Aquifer Pumping'),undefined);
+  assert.equal(actionFailure(view,'Space Mirrors').cost,7,'a space tag does not allow titanium for a reusable action');
+  s.player.playedCards.push(s.card('Research Outpost'));s.player.megaCredits=6;
+  view=s.view();assert.equal(actionFailure(view,'Space Mirrors').cost,7,'project discounts do not reduce an action cost');
+  s.player.canUseHeatAsMegaCredits=true;s.player.heat=1;
+  view=s.view();assert.equal(actionFailure(view,'Space Mirrors'),undefined);
+  assert.ok(selectCardAction(view.decision,'Space Mirrors'));
+});
+
+test('failed literal action costs report own energy, steel, titanium and observed heat without confusing alternatives',async()=>{
+  const s=await actionScenario(['Ironworks','Physics Complex','Space Elevator','Security Fleet','Caretaker Contract','Power Infrastructure','Electro Catapult','Regolith Eaters']);
+  Object.assign(s.player,{megaCredits:100,energy:0,steel:0,titanium:0,heat:7,plants:0});
+  let view=s.view();
+  for(const [name,resource,required,available] of [['Ironworks','energy',4,0],['Physics Complex','energy',6,0],['Space Elevator','steel',1,0],['Security Fleet','titanium',1,0],['Caretaker Contract','heat',8,7],['Power Infrastructure','energy',1,0]]){
+    assert.deepEqual(actionFailure(view,name),{code:'stock',resource,required,available});
+  }
+  assert.deepEqual(actionFailure(view,'Electro Catapult'),{code:'condition'},'neither alternative is a mandatory individual cost');
+  assert.equal(actionFailure(view,'Regolith Eaters'),undefined,'the free add-microbe alternative remains available');
+  Object.assign(s.player,{energy:6,steel:1,titanium:1,heat:8});view=s.view();
+  assert.deepEqual(view.actionContext.unavailableCardActions,[]);
+});
+
+test('action draw failures observe both piles without exposing cards, drawing or advancing random state',async()=>{
+  const s=await actionScenario(['AI Central','Development Center','Search For Life']);
+  s.player.megaCredits=10;s.player.energy=0;s.game.projectDeck.drawPile=[];s.game.projectDeck.discardPile=[];
+  const rng=s.game.rng.serialize();let view=s.view();
+  assert.deepEqual(actionFailure(view,'AI Central'),{code:'draw',count:2});
+  assert.deepEqual(actionFailure(view,'Development Center'),{code:'draw',count:1},'the observed draw failure precedes the literal energy shortfall');
+  assert.deepEqual(actionFailure(view,'Search For Life'),{code:'draw',count:1});
+  s.game.projectDeck.discardPile=[s.card('Mining Area')];s.player.energy=1;view=s.view();
+  assert.equal(actionFailure(view,'Development Center'),undefined);assert.equal(actionFailure(view,'Search For Life'),undefined);
+  assert.deepEqual(actionFailure(view,'AI Central'),{code:'draw',count:2});
+  assert.equal(s.game.projectDeck.drawPile.length,0);assert.equal(s.game.projectDeck.discardPile.length,1);
+  assert.deepEqual(s.game.rng.serialize(),rng);
+  assert.ok(!JSON.stringify(view.actionContext.unavailableCardActions).includes('Mining Area'));
+});
+
+test('corporation prerequisites, used actions and other seats stay distinct from own current eligibility',async()=>{
+  const s=await actionScenario(['United Nations Mars Initiative','Robinson Industries','Space Mirrors']);
+  s.player.megaCredits=0;let view=s.view();
+  assert.deepEqual(actionFailure(view,'United Nations Mars Initiative'),{code:'terraform-rating'});
+  assert.equal(actionFailure(view,'Robinson Industries').cost,4);
+  s.player.hasIncreasedTerraformRatingThisGeneration=true;view=s.view();assert.equal(actionFailure(view,'United Nations Mars Initiative').cost,3);
+  s.player.actionsThisGeneration.add('Space Mirrors');view=s.view();assert.equal(actionFailure(view,'Space Mirrors'),undefined);
+  assert.equal(playedCardActionState(view,view.players[0],'Space Mirrors',catalog).status,'used');
+  for(const player of s.game.players.slice(1)){
+    const other=projectGame(s.game,player.id,0);assert.equal(other.actionContext,undefined);
+    const owner=other.players.find(p=>p.color===s.player.color);
+    assert.equal(playedCardActionState(other,owner,'Space Mirrors',catalog).status,'used');
+    assert.equal(playedCardActionState(other,owner,'Robinson Industries',catalog).status,'unused');
+  }
+  s.player.megaCredits=4;view=s.view();assert.equal(actionFailure(view,'Robinson Industries'),undefined);
+  s.game.phase='production';assert.equal(projectGame(s.game,s.player.id,1).actionContext,undefined);
+});
+
+test('all 38 supported reusable actions match the unobserved engine across scarce, funded and empty-deck states',async()=>{
+  const names=Object.values(catalog).filter(c=>c.hasAction).map(c=>c.name);assert.equal(names.length,38);
+  for(const state of ['scarce','funded','empty-deck']){
+    const records=[];
+    for(const engine of [{replayGame,projectGame},baseline]){
+      const s=await actionScenario(names,engine),calls={};
+      Object.assign(s.player,{megaCredits:state==='scarce'?0:100,energy:state==='scarce'?0:8,steel:state==='scarce'?0:8,titanium:state==='scarce'?0:8,heat:state==='scarce'?0:8,plants:state==='scarce'?0:8,hasIncreasedTerraformRatingThisGeneration:state!=='scarce'});
+      s.player.production.energy=2;
+      if(state==='empty-deck'){s.game.projectDeck.drawPile=[];s.game.projectDeck.discardPile=[];}
+      for(const name of names){const card=s.card(name),original=card.canAct;card.canAct=function(...args){calls[name]=(calls[name]??0)+1;return original.apply(this,args);};}
+      for(const method of ['canAfford','canAffordInternal','availableHeat']){const original=s.player[method];s.player[method]=function(...args){calls[method]=(calls[method]??0)+1;return original.apply(this,args);};}
+      const draw=s.game.projectDeck.canDraw;s.game.projectDeck.canDraw=function(...args){calls.canDraw=(calls.canDraw??0)+1;return draw.apply(this,args);};
+      const view=s.view();delete view.actionContext.unavailableProjects;delete view.actionContext.unavailableStandardProjects;delete view.actionContext.unavailableCardActions;
+      records.push({view,calls,rng:s.game.rng.serialize()});
+    }
+    assert.deepEqual(records[0],records[1],'original gate calls, warnings, prompt order and public/private projections are unchanged');
+    for(const name of names)assert.equal(records[0].calls[name],2,'one menu check plus the existing upstream display-model check');
+  }
+});
+
+test('card-action observers preserve read purity, original errors and clean tracing after a failed menu build',async()=>{
+  const s=await actionScenario(['Space Mirrors','Development Center']),error=new Error('fixture draw-check failure');
+  const draw=s.game.projectDeck.canDraw;s.game.projectDeck.canDraw=()=>{throw error;};
+  assert.throws(()=>s.player.getActions(),e=>e===error);
+  s.game.projectDeck.canDraw=draw;s.player.megaCredits=0;s.player.energy=0;
+  const view=s.view(),menu=s.player.getWaitingFor(),before=JSON.stringify(s.game.serialize());
+  const calls={};
+  for(const name of ['Space Mirrors','Development Center']){const original=s.card(name).canAct;s.card(name).canAct=function(...args){calls[name]=(calls[name]??0)+1;return original.apply(this,args);};}
+  s.player.getActions=()=>{throw new Error('projection rebuilt the action menu');};
+  assert.deepEqual(projectGame(s.game,s.player.id,0),view);
+  assert.deepEqual(calls,{'Space Mirrors':1,'Development Center':1},'only the existing upstream display-model pass runs');
+  assert.equal(s.player.getWaitingFor(),menu);assert.equal(JSON.stringify(s.game.serialize()),before);
+  s.player.waitingFor=undefined;assert.equal(projectGame(s.game,s.player.id,1).actionContext,undefined);
+});
 
 test('ordinary-turn failures are viewer-only, projection-only reads never rerun a gate or change state',async()=>{
   const game=await replayGame(fixture({prelude:false,beginner:true}),[]),player=game.players[0];
@@ -186,7 +296,7 @@ test('standard-project observers match original gate calls and outcomes for scar
       for(const method of ['getAvailableSpacesForCity','getAvailableSpacesForGreenery']){const original=game.board[method];game.board[method]=function(...args){calls[method]=(calls[method]??0)+1;return original.apply(this,args);};}
       for(const card of game.standardProjects){const original=card.canAct;card.canAct=function(...args){calls[this.name]=(calls[this.name]??0)+1;return original.apply(this,args);};}
       const menu=player.getActions();player.waitingFor=undefined;player.setWaitingFor(menu);
-      const view=engine.projectGame(game,player.id,0);delete view.actionContext.unavailableProjects;delete view.actionContext.unavailableStandardProjects;
+      const view=engine.projectGame(game,player.id,0);delete view.actionContext.unavailableProjects;delete view.actionContext.unavailableStandardProjects;delete view.actionContext.unavailableCardActions;
       records.push({view,calls,rng:game.rng.serialize()});
     }
     assert.deepEqual(records[0],records[1]);
@@ -204,7 +314,7 @@ test('a failed standard-project gate propagates its original error and leaves no
 test('observers preserve six-seat decisions, accepted outcomes, replay and generation transitions against the unobserved engine',async()=>{
   const manifest=fixture({prelude:false,beginner:true}),journal=[];
   const game=await replayGame(manifest,[]),plain=await baseline.replayGame(manifest,[]);
-  const withoutMetadata=view=>{const copy=structuredClone(view);if(copy.actionContext){delete copy.actionContext.unavailableProjects;delete copy.actionContext.unavailableStandardProjects;}return copy;};
+  const withoutMetadata=view=>{const copy=structuredClone(view);if(copy.actionContext){delete copy.actionContext.unavailableProjects;delete copy.actionContext.unavailableStandardProjects;delete copy.actionContext.unavailableCardActions;}return copy;};
   const compare=()=>{
     assert.deepEqual(game.rng.serialize(),plain.rng.serialize());
     for(const seat of manifest.seats)assert.deepEqual(withoutMetadata(projectGame(game,seat.id,journal.length)),withoutMetadata(baseline.projectGame(plain,seat.id,journal.length)));
@@ -245,7 +355,7 @@ test('observed and unobserved menus evaluate the full base/Corporate Era project
       for(const card of pool){const check=card.canPlay;card.canPlay=function(...args){calls[this.name]=(calls[this.name]??0)+1;return check.apply(this,args);};}
       const menu=player.getActions();player.waitingFor=undefined;player.setWaitingFor(menu);
       const view=engine.projectGame(game,player.id,0);
-      if(view.actionContext){delete view.actionContext.unavailableProjects;delete view.actionContext.unavailableStandardProjects;}
+      if(view.actionContext){delete view.actionContext.unavailableProjects;delete view.actionContext.unavailableStandardProjects;delete view.actionContext.unavailableCardActions;}
       records.push({view,calls,paymentChecks,rng:game.rng.serialize(),cards:pool.map(c=>({name:c.name,warnings:[...c.warnings],additionalProjectCosts:c.additionalProjectCosts}))});
     }
     assert.deepEqual(records[0],records[1],'same callbacks, payment checks, warnings, costs, RNG and prompt indices');

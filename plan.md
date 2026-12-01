@@ -18,6 +18,8 @@ Version 12 publishes the locally verified project-eligibility increment after 20
 
 Version 13 publishes the locally verified standard-project explanation increment after 210 passing application checks. It observes payment/placement failures and presents existing warnings before selection without changing eligibility. Blue-action, finer effect/target and special-follow-up explanations remain in progress.
 
+The next reusable-action explanation increment is locally verified after 218 passing application checks and awaits publication. It covers payment/draw, literal resource shortfalls and UNMI’s prerequisite, preserves the existing display-model pass, and adds no diagnostic rules checks. Finer effect/target, alternative-action and special-follow-up explanations remain in progress.
+
 - [x] Audit current layout, cards/reference, turn flow, recovery, and accessibility from source; distinguish visual verification limits.
 - [x] Define desktop/tablet/phone layouts, card and object-help coverage, implementation dependencies, and measurable acceptance.
 - [ ] A: Validate representative fixtures, wireframes, and design tokens.

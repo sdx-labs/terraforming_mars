@@ -1,4 +1,4 @@
-import React from 'react';
+import React, {useId} from 'react';
 import {useReference} from './reference-context';
 import {requirementText, type Catalog} from './reference-data';
 import {LABELS} from './prompt-logic';
@@ -43,9 +43,10 @@ export function CardInspect({card, describedBy}: {card:any;describedBy?:string})
 }
 
 export default function Card({card, catalog, compact=false, select, selected=false, disabled=false, selectLabel='Choose to play', actionState}: {card:any;catalog:Catalog;compact?:boolean;select?:()=>void;selected?:boolean;disabled?:boolean;selectLabel?:string;actionState?:CardActionState}) {
+  const stateId=useId(),describedBy=actionState?stateId:undefined;
   return <article className={`game-card type-${catalog[card.name]?.type??''} ${selected?'selected':''}`}>
     <CardContent card={card} catalog={catalog} compact={compact}/>
-    {actionState&&<p className="card-action-state" data-state={actionState.status}>{actionState.label}</p>}
-    <div className="card-controls"><CardInspect card={card}/>{select&&<button type="button" disabled={disabled} className="card-select" onClick={select} aria-label={`${selectLabel}: ${card.name}`}>{selected?'Selected':selectLabel}</button>}</div>
+    {actionState&&<p id={stateId} className="card-action-state" data-state={actionState.status}>{actionState.label}</p>}
+    <div className="card-controls"><CardInspect card={card} describedBy={describedBy}/>{select&&<button type="button" disabled={disabled} className="card-select" aria-describedby={describedBy} onClick={select} aria-label={`${selectLabel}: ${card.name}`}>{selected?'Selected':selectLabel}</button>}</div>
   </article>;
 }

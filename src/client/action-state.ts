@@ -2,6 +2,7 @@ import {ACTION_GROUP_LABELS, type ActionGroup} from '../shared/action-context';
 import {selectCardAction} from './table-state';
 import type {Catalog} from './reference-data';
 import type {ProjectFailure, RequirementFailure, StandardProjectFailure} from '../shared/project-eligibility';
+import type {CardActionFailure} from '../shared/card-action-eligibility';
 
 export type CardActionState = {status: 'used' | 'offered' | 'unavailable' | 'unused' | 'blocked'; label: string};
 
@@ -61,13 +62,24 @@ export function handCardPlayState(table:any, name:string, offered:boolean, block
   return {status:'unavailable',label:projectUnavailableReason(table,name) ?? 'Not available in the current decision.'};
 }
 
+export function cardActionFailureText(reason:CardActionFailure):string {
+  if(reason.code==='payment')return projectFailureText(reason,'card action');
+  if(reason.code==='stock')return `Action needs ${reason.required} ${reason.resource}; you have ${reason.available} available.`;
+  if(reason.code==='draw')return `The project deck and discard pile cannot supply the required ${reason.count} card${reason.count===1?'':'s'}.`;
+  if(reason.code==='terraform-rating')return 'First raise your Terraform Rating this generation to use this action.';
+  return 'An action condition or target is unavailable. Check the action in the card rules.';
+}
+
 /** The used list is public. Availability belongs only to the viewer's actual prompt. */
 export function playedCardActionState(table:any, owner:any, name:string, catalog:Catalog, blocked=''):CardActionState|undefined {
   if(!catalog[name]?.hasAction||!owner.tableau?.some((card:any)=>card.name===name)||!Array.isArray(owner.actionsThisGeneration))return undefined;
   if(owner.actionsThisGeneration.includes(name))return {status:'used',label:'Used this generation'};
   if(owner.color===table.color) {
     if(selectCardAction(table.decision,name))return blocked?{status:'blocked',label:blocked}:{status:'offered',label:'Action available'};
-    if(table.actionContext?.kind==='turnActions')return {status:'unavailable',label:'Action unavailable now'};
+    if(table.actionContext?.kind==='turnActions'){
+      const failure=table.actionContext.unavailableCardActions?.find((card:any)=>card.name===name);
+      return {status:'unavailable',label:failure?cardActionFailureText(failure.reason):'Action unavailable now'};
+    }
   }
   return {status:'unused',label:'Not used this generation'};
 }
