@@ -1,8 +1,8 @@
 # UI/UX implementation evidence
 
-November 30, 2026. This record follows the [UI/UX plan](UI_UX_IMPROVEMENT_PLAN.md). Version 2 delivered the first table/reference/recovery increment; version 3 added game management and adjustable panels; **version 4** adds structured card explanations from source `416cbd501efd70e785d66952edbeb8ef9542ffb3`. Native deployment and exact source provenance are confirmed in [RELEASE.md](RELEASE.md), with owner-only access preserved. The complete program remains in progress.
+November 30, 2026 (America/New_York). This record follows the [UI/UX plan](UI_UX_IMPROVEMENT_PLAN.md). Versions 2–4 delivered the first table/reference/recovery, game-management, adjustable-panel and structured-card increments. **Version 5** adds grouped turn choices and current card-action state from source `545f0061a9c52c94e94d675a3e29d51aec2e2be0`. Native deployment and exact source provenance are confirmed in [RELEASE.md](RELEASE.md), with owner-only access preserved. The complete program remains in progress.
 
-## Next increment: grouped turn choices and card-action state
+## Version 5: grouped turn choices and card-action state
 
 Ordinary turn menus now group cards, standard projects/resource conversion, milestones/awards and ending the turn. The authorized projection adds `actionContext` with group IDs and original option indices. It inspects the existing input classes and the pinned normal-turn titles; it never calls an action, recreates the legal menu or reorders its actual options. Unknown options have an Other actions group. Setup, waiting and follow-up decisions do not receive ordinary-turn grouping. The client validates complete index coverage and falls back to the full original menu if metadata is missing or incompatible.
 

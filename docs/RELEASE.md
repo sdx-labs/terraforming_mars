@@ -1,6 +1,24 @@
 # Private Site release record
 
-**Current release: version 4**, deployed successfully on November 30, 2026, at 6:56:27 p.m. EST (23:56:27 UTC). It adds structured card explanations to the existing table, game-management and adjustable-panel interface. Earlier release provenance and hosted evidence are retained below.
+**Current release: version 5**, deployed successfully on December 1, 2026, at 00:13:00 UTC (November 30, 7:13:00 p.m. EST). It adds grouped turn choices and current card-action state to the existing table, card reference, game-management and adjustable-panel interface. Earlier release provenance and hosted evidence are retained below.
+
+## Version 5: grouped turn choices and card-action state
+
+| Item | Verified value |
+| --- | --- |
+| Source commit | `545f0061a9c52c94e94d675a3e29d51aec2e2be0` |
+| Saved version | `appgprj_6b0d9e90cdfc819189d70e26ce2587ce~appgver_602dcd17dbcc819184ab6caf1c9e3fa4` |
+| Deployment | `appgdep_6b0e1106ff648191bbf8b5d70b16fb95` |
+| Result | `succeeded` |
+| Local archive | `/workspace/terraforming-mars-ui-release-v5.tar` |
+| Archive SHA-256 | `ab0f1f7528c4079a90dfd499c4bab62e401124c72d2f9f806e375f9bf73136a1` |
+| Game rules adapter / catalog / schema | `2` / `2` / unchanged |
+
+Ordinary turn choices are grouped without changing their server indices or payloads. Public tableaux show used/unused action state. The requesting player's actual offered actions can be selected from their tableau, with a separate named confirmation. Other players' availability is not inferred; specific reasons for unavailability remain future work. Selection moves focus to the decision region, and switching from an edited payment to a tableau action preserves the earlier draft. Setup and follow-up decisions remain distinct from the normal turn menu.
+
+The final full application gate passed **153/153**, following a 24-check focused action/interaction run. A real six-seat card-action journey verifies usage, all-seat replay equality, production reset and generation-two availability, including the last remaining player's actual options. Grouping coverage/fallback, original response indices, disabled controls, ownership, pause, draft preservation and focus have automated evidence. The additive view metadata changes neither rules nor saved inputs; the pinned vendor remains unchanged. The previously verified 969 selected inherited checks were not rerun.
+
+The exact source was fast-forwarded into the clean separate deployment checkout, built there, pushed without force and read back from remote `main`. Native deployment and `get_site_version` confirm version 5 and the same source SHA, with nine normalized archive files. `get_site` confirms active status, one owner, no groups and zero external visitors. No browser opening, audience change or production-game mutation occurred. Rendered/device, assistive-technology, independent content and six-human acceptance remain open.
 
 ## Version 4: structured card explanations
 
