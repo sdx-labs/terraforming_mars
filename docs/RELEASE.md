@@ -1,6 +1,26 @@
 # Private Site release record
 
-**Current release: version 33**, deployed successfully on December 1, 2026, at 08:36:41 UTC (3:36:41 a.m. EST). It makes draft cards readable in constrained, resizable panels while preserving selected choices and confirmation. Earlier release provenance and hosted evidence are retained below.
+**Current release: version 34**, deployed successfully on December 1, 2026, at 09:03:49 UTC (4:03:49 a.m. EST). It keeps starting-card counts and purchase budgets visible during comparison, with compact phone review and focus-only shortcuts. Earlier release provenance and hosted evidence are retained below.
+
+## Version 34: persistent setup review
+
+| Item | Verified value |
+| --- | --- |
+| Source commit | `5b17e942727c31905e6b564351a096ff6c83e8a8` |
+| Saved version | `appgprj_6b0d9e90cdfc819189d70e26ce2587ce~appgver_0a5ab1196cb881918eed6c9db1f84223` |
+| Deployment | `appgdep_6b0e8d70693881918c0c8801b81d6775` |
+| Result | `succeeded` |
+| Site | https://mars-private-table.deep-boar-8280.chatgpt.site |
+| Local archive | `/workspace/terraforming-mars-ui-release-v34.tar` |
+| Local archive SHA-256 | `f4df40a84d74595cbf3688c0ed98cbc7bdcb6b25651002ea8b52c11c9dc4ea29` |
+| Normalized archive SHA-256 | `b6589c2410e151c76f5c545a536eedf737eca20027713a79253a7fcebc34ea17` |
+| Rules adapter / catalog / schema | `2` / `2` / unchanged |
+
+Setup counts, purchase cost and corporation balance stay visible while browsing starting cards. Desktop shows the full review and group/confirmation shortcuts; phones show a compact expandable strip. Group review and **Review confirmation** only move focus, retaining cards, filters and original responses until explicit confirmation. Scroll padding follows the actual review height so it does not cover focused fields. The phone disclosure returns focus on Escape and closes before a shortcut reveals its destination.
+
+The release passes **371/371 application checks** in 80.742 seconds, **16/16 rendered interface journeys** in 96.756 seconds and **6/6 real client/Worker/D1 browser tests** in 493.711 seconds. Chromium 156.0.8078.79 verifies visible budgets at four sizes, 393/406px desktop and 208.22px phone card-reading areas, unchanged hidden selections and purchase responses, native keyboard/rules focus and phone panel transitions. Real-service coverage retains unfinished lifecycle controls, exact retry and fresh six-seat recovery, all four solo win/loss presets, both drafting directions and saved-pick recovery, and complete six-player scoring/restart/rematch. All six integration evidence groups report zero external requests. [The implementation record](UI_UX_IMPLEMENTATION_EVIDENCE.md#starting-card-review-during-comparison) contains logs, artifacts, prior failures and fixture boundaries. Rules and adapter behavior are unchanged; the inherited-rule suite was not rerun.
+
+The clean deployment checkout built the exact source into a nine-file, 1,884,160-byte archive. Its Worker matches the tested build after normalizing 25 dependency path-label lines from the node_modules symlink; no other bytes differ. The source was pushed without force and read back from Sites main. Native private publication succeeded at **09:03:49.030971 UTC**. `get_site_version` confirms version 34, its source and archive; `get_site` confirms active status, one owner, no groups and zero external visitors. No production game was mutated, audience changed or user-facing preview opened. Broader setup/comparison, actual devices, screen readers, hosted sign-in/sharing/recovery/capacity and six-human acceptance remain open. The broader UI/UX goal remains active.
 
 ## Version 33: readable draft cards in resized panels
 
