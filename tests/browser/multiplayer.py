@@ -12,9 +12,10 @@ import re
 import shutil
 import subprocess
 import threading
+import time
 import unittest
 from urllib.parse import urlparse
-from playwright.sync_api import sync_playwright, expect
+from playwright.sync_api import sync_playwright, expect, Error as PlaywrightError
 
 ROOT=Path(__file__).resolve().parents[2]
 OUTPUT=Path(os.environ.get('MARS_INTEGRATION_OUTPUT',ROOT/'outputs/browser-integration'))
@@ -404,6 +405,30 @@ class MultiplayerBrowserTests(unittest.TestCase):
         self.assertEqual(len(evidence),4);self.assertEqual(self.errors,[]);self.assertEqual(self.unexpected,[])
         (OUTPUT/'solo-evidence.json').write_text(json.dumps({'browser':self.browser.version,'presets':evidence,'externalRequests':len(self.unexpected)},indent=2))
 
+    def submit_saved_command(self,page,room_id,saved,label,choice=None,button=None,kind='decision'):
+        """Honor the real throttle while checking the exact command and unchanged rejected save."""
+        def matches(response):
+            request=response.request
+            return request.method=='POST' and request.url==self.base+'/api/rooms/'+room_id and request.post_data_json.get('type')==kind
+        with page.expect_response(matches) as pending:(button if button is not None else page.locator('.confirm')).click()
+        response=pending.value;sent=response.request.post_data_json
+        self.assertEqual(sent['expectedRevision'],saved['revision'])
+        if choice is not None:self.assertEqual(sent['response'],choice)
+        throttled=response.status==429
+        if throttled:
+            self.assertEqual(self.control('summary',roomId=room_id),saved)
+            delay=int(response.headers['retry-after'])
+            self.assertGreaterEqual(delay,1);self.assertLessEqual(delay,60)
+            print(f'{label}: honoring the real {delay}s replay-budget wait before exact UI retry.',flush=True)
+            retry=page.get_by_role('button',name='Retry last request',exact=True)
+            expect(retry).to_be_enabled(timeout=65000)
+            result=self.post(page,retry,kind)
+            self.assertEqual(self.commands[-1]['body'],sent)
+        else:
+            self.assertEqual(response.status,200,response.text());result=response.json()
+        self.assertFalse(result['duplicate'])
+        return result,throttled
+
     def play_recorded_winner(self,actor,preset,expected_score,expected_final_placements):
         fixture=json.loads((ROOT/'tests/fixtures/solo-winners'/f'{preset}.json').read_text())
         solo_tr=fixture['manifest']['settings']['soloTR']
@@ -455,25 +480,8 @@ class MultiplayerBrowserTests(unittest.TestCase):
                 expect(page.locator('[data-validation-field="spaceId"]')).to_have_value(choice['response']['spaceId'])
                 self.assertEqual(len(self.commands),before)
                 page.screenshot(path=str(OUTPUT/f'winning-{preset}-final-greenery.png'),full_page=True)
-            def matches(response):
-                request=response.request
-                return request.method=='POST' and '/api/rooms/'+room_id in request.url and request.post_data_json.get('type')=='decision'
-            with page.expect_response(matches) as pending:page.locator('.confirm').click()
-            response=pending.value;sent=response.request.post_data_json
-            self.assertEqual(sent['response'],choice)
-            if response.status==429:
-                throttles+=1
-                self.assertEqual(self.control('summary',roomId=room_id),saved)
-                delay=int(response.headers['retry-after'])
-                self.assertGreaterEqual(delay,1);self.assertLessEqual(delay,60)
-                print(f'{preset}: honoring the real {delay}s replay-budget wait before exact UI retry.',flush=True)
-                retry=page.get_by_role('button',name='Retry last request',exact=True)
-                expect(retry).to_be_enabled(timeout=65000)
-                result=self.post(page,retry,'decision')
-                self.assertEqual(self.commands[-1]['body'],sent)
-            else:
-                self.assertEqual(response.status,200,response.text());result=response.json()
-            self.assertFalse(result['duplicate']);room=result['room']
+            result,throttled=self.submit_saved_command(page,room_id,saved,preset,choice)
+            throttles+=int(throttled);room=result['room']
             self.assertEqual(room['table']['decisionSequence'],index+1)
             if final:
                 self.assertEqual(room['table']['game']['oxygen'],game['oxygen'])
@@ -528,5 +536,120 @@ class MultiplayerBrowserTests(unittest.TestCase):
         for actor,preset,score,finals in [(1,'terraform-base',[56,14,0,0,0,0,70],0),(4,'terraform-prelude',[58,15,-1,0,0,0,72],1)]:
             with self.subTest(preset=preset):evidence.append(self.play_recorded_winner(actor,preset,score,finals))
         self.record_winners('terraform-winning-evidence.json',evidence)
+
+    def test_z_complete_six_player_game_scores_restart_and_rematch(self):
+        fixture=json.loads((ROOT/'tests/fixtures/multiplayer/complete-six.json').read_text())
+        room_id=self.control('seedSixPlayerGame')['roomId']
+        self.assertEqual(self.control('summary',roomId=room_id)['decisions'],0)
+        latest={};initial=[]
+        for actor in range(6):
+            page=self.session(actor,'/#/table/'+room_id)
+            def observed(response,actor=actor):
+                if response.request.method!='GET' or response.status!=200 or response.url.split('?')[0]!=self.base+'/api/rooms/'+room_id:return
+                try:room=response.json().get('room')
+                except (PlaywrightError,ValueError):return # Native focus can cancel an older poll.
+                if room and room['revision']>=latest.get(actor,{}).get('revision',-1):latest[actor]=room
+            page.on('response',observed)
+            expect(page.get_by_role('heading',name='Choose your starting cards',exact=True)).to_be_visible()
+            latest[actor]=self.read(actor,room_id);initial.append(latest[actor])
+            self.assertEqual(latest[actor]['table']['seatId'],fixture['manifest']['seats'][actor]['id'])
+            self.assertTrue(latest[actor]['table']['game']['extendedTable'])
+            if actor:expect(page.locator('.table-management')).to_have_count(0)
+        self.assertEqual(len({c['name'] for room in initial for c in room['table']['offers']['projects']}),60)
+        for actor,room in enumerate(initial):
+            encoded=json.dumps(room)
+            for other,view in enumerate(initial):
+                if other!=actor:
+                    for card in view['table']['offers']['projects']:self.assertNotIn(json.dumps(card['name']),encoded)
+
+        def synchronized(actor,revision):
+            page=self.pages[actor];page.bring_to_front()
+            deadline=time.monotonic()+90
+            while latest[actor]['revision']<revision and time.monotonic()<deadline:page.wait_for_timeout(100)
+            self.assertEqual(latest[actor]['revision'],revision,f'Seat {actor+1} did not receive the current game through normal polling/focus refresh')
+            return latest[actor]
+
+        counts=[0]*6;generations=set();finals=0;throttles=0
+        for index,step in enumerate(fixture['steps']):
+            actor=step['actor'];page=self.pages[actor];room=synchronized(actor,index);table=room['table']
+            seat=fixture['manifest']['seats'][actor]
+            self.assertEqual(table['seatId'],seat['id']);self.assertEqual(table['decisionSequence'],counts[actor])
+            self.assertIsNotNone(table['decision']);generations.add(table['game']['generation'])
+            expect(page.locator('.decision-fields')).to_be_enabled(timeout=65000)
+            self.fill_recorded_choice(page,table['decision'],step['input'],table)
+            saved=self.control('summary',roomId=room_id)
+            self.assertEqual(saved['decisions'],index)
+            result,throttled=self.submit_saved_command(page,room_id,saved,'six-player',step['input'])
+            self.assertEqual(self.commands[-1]['actor'],actor)
+            throttles+=int(throttled);counts[actor]+=1;latest[actor]=result['room']
+            self.assertEqual(result['room']['revision'],index+1)
+            self.assertEqual(result['room']['table']['decisionSequence'],counts[actor])
+            if table['game']['phase']=='production':
+                finals+=1
+                before=next(p for p in table['players'] if p['color']==seat['color'])
+                after=next(p for p in result['room']['table']['players'] if p['color']==seat['color'])
+                self.assertEqual(result['room']['table']['game']['oxygen'],table['game']['oxygen'])
+                self.assertEqual(after['terraformRating'],before['terraformRating'])
+                self.assertEqual(after['score']['greenery'],before['score']['greenery']+1)
+            if (index+1)%20==0:print(f'Six-player game: {index+1}/120 UI decisions saved; generation {table["game"]["generation"]}.',flush=True)
+        self.assertEqual(counts,[22,18,17,22,20,21]);self.assertEqual(generations,{1,2,3,4});self.assertEqual(finals,2)
+        expected_tr=[28,27,25,28,25,29];expected_green=[2,1,1,3,4,3];expected_total=[30,28,26,31,29,32]
+        views=[]
+        for actor in range(6):
+            room=synchronized(actor,len(fixture['steps']));table=room['table'];views.append(table)
+            self.assertEqual(room['status'],'finished')
+            self.assertEqual([table['game'][k] for k in ['generation','oxygen','temperature','oceans']],[4,14,8,9])
+            for index,seat in enumerate(fixture['manifest']['seats']):
+                player=next(p for p in table['players'] if p['color']==seat['color']);score=player['score']
+                self.assertEqual([score[k] for k in ['terraformRating','greenery','victoryPoints','city','milestones','awards','total']],
+                    [expected_tr[index],expected_green[index],0,0,0,0,expected_total[index]])
+                self.assertEqual(sum(s.get('tileType')==0 and s.get('color')==seat['color'] for s in table['game']['spaces']),expected_green[index])
+            for key in ['journal','randomState','creationHash','receipts','hostId','userId']:self.assertNotIn('"'+key+'"',json.dumps(room))
+            page=self.pages[actor]
+            expect(page.locator('.results h2')).to_have_text('Player 6 wins')
+            rows=page.locator('.results tbody tr');expect(rows).to_have_count(6)
+            for row,index in enumerate(sorted(range(6),key=lambda i:-expected_total[i])):
+                player=next(p for p in table['players'] if p['color']==fixture['manifest']['seats'][index]['color'])
+                expect(rows.nth(row).locator('th')).to_have_text(f'Player {index+1}')
+                self.assertEqual(rows.nth(row).locator('td').all_text_contents(),[str(n) for n in
+                    [expected_total[index],expected_tr[index],0,expected_green[index],0,0,0,player['resources']['megacredits']]])
+            if actor:expect(page.get_by_role('button',name='New game with these players',exact=True)).to_have_count(0)
+        private_cards=sum(len(table['hand']) for table in views);self.assertEqual(private_cards,11)
+        self.pages[0].screenshot(path=str(OUTPUT/'complete-six-results.png'),full_page=True)
+        saved=self.control('summary',roomId=room_id);self.assertTrue(saved['finished']);self.assertEqual(saved['decisions'],120)
+        for context in self.contexts:context.close()
+        self.contexts=[];self.pages={}
+        self.assertGreaterEqual(self.control('restart')['restarts'],1)
+        self.assertEqual(self.control('summary',roomId=room_id),saved)
+        for actor in range(6):
+            page=self.session(actor,'/#/table/'+room_id)
+            expect(page.locator('.results h2')).to_have_text('Player 6 wins')
+            self.assertEqual(self.read(actor,room_id)['table'],views[actor])
+        self.pages[5].screenshot(path=str(OUTPUT/'complete-six-resumed-winner.png'),full_page=True)
+
+        host=self.pages[0]
+        result,throttled=self.submit_saved_command(host,room_id,saved,'six-player rematch',
+            button=host.get_by_role('button',name='New game with these players',exact=True),kind='rematch')
+        throttles+=int(throttled);rematch=result['room'];new_id=rematch['id']
+        self.assertNotEqual(new_id,room_id);self.assertEqual(rematch['joinedCount'],1)
+        self.assertEqual(rematch['settings'],fixture['manifest']['settings'])
+        self.assertEqual(rematch['playerCount'],6);self.assertEqual(rematch['status'],'lobby')
+        for actor in range(1,6):
+            page=self.pages[actor];page.goto(self.base+'/#/table/'+new_id)
+            rematch=self.post(page,page.get_by_role('button',name='Join your seat',exact=True),'join')['room']
+            self.assertEqual(rematch['joinedCount'],actor+1)
+        expect(host.get_by_role('button',name='Start game',exact=True)).to_be_enabled(timeout=65000)
+        started=self.post(host,host.get_by_role('button',name='Start game',exact=True),'start')['room']
+        self.assertEqual(started['table']['game']['generation'],1);self.assertEqual(started['joinedCount'],6)
+        expect(host.get_by_role('heading',name='Choose your starting cards',exact=True)).to_be_visible()
+        self.assertEqual(self.control('summary',roomId=new_id)['decisions'],0)
+        self.assertEqual(self.control('summary',roomId=room_id),saved)
+        self.assertEqual(self.errors,[]);self.assertEqual(self.unexpected,[])
+        (OUTPUT/'complete-six-evidence.json').write_text(json.dumps({'browser':self.browser.version,'seats':6,
+            'acceptedDecisions':120,'decisionsBySeat':counts,'generations':4,'finalGreeneryPlacements':finals,
+            'scores':expected_total,'winner':'Player 6','privateCardsResumed':private_cards,'workerRestarts':1,
+            'freshBrowserResumes':6,'rematchJoinedAndStarted':True,'completedGameUnchanged':True,
+            'budgetRetries':throttles,'externalRequests':len(self.unexpected)},indent=2))
+        print('All six completed projections survived Worker restart; all six seats joined and started a separate rematch.',flush=True)
 
 if __name__=='__main__':unittest.main(verbosity=2)

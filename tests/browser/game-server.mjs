@@ -66,6 +66,15 @@ controls.on('line',async line=>{
       await database.prepare('INSERT INTO rooms (id,revision,document,audience,updated_at) VALUES (?,0,?,?,?)')
         .bind(manifest.gameId,JSON.stringify(record),JSON.stringify([`user:${actor}`]),manifest.createdAt).run();
       data={roomId:manifest.gameId};
+    }else if(message.action==='seedSixPlayerGame'){
+      const {manifest}=JSON.parse(await readFile(new URL('../fixtures/multiplayer/complete-six.json',import.meta.url),'utf8'));
+      const record={version:1,title:'Complete six-player browser game',hostId:'browser-actor-0',createdAt:manifest.createdAt,
+        creationHash:'0'.repeat(64),settings:manifest.settings,
+        seats:manifest.seats.map((seat,index)=>({...seat,userId:`browser-actor-${index}`,email:`browser-player${index}@example.com`})),
+        manifest,journal:[],receipts:[],paused:false,archived:false};
+      await database.prepare('INSERT INTO rooms (id,revision,document,audience,updated_at) VALUES (?,0,?,?,?)')
+        .bind(manifest.gameId,JSON.stringify(record),JSON.stringify(record.seats.map(seat=>`user:${seat.userId}`)),manifest.createdAt).run();
+      data={roomId:manifest.gameId};
     }else if(message.action==='summary'){
       const row=await database.prepare('SELECT revision,document FROM rooms WHERE id = ?').bind(message.roomId).first();
       if(!row)throw Error('Missing test room');
