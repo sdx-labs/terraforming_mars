@@ -2,7 +2,7 @@
 
 A persistent online table for Sean and friends, delivered through ChatGPT Sites. The first release covers the original game with Corporate Era and Prelude, private games for 2–6 players, and official solo play.
 
-**Current stage:** [Private Site version 10 is live](https://mars-private-table.deep-boar-8280.chatgpt.site), supporting six-player tables, solo, base/Corporate Era/Prelude, resumable decisions, archive/delete at any phase, and resizable/movable panels. The latest update adds public milestone/award comparison, explicit production-estimate labels and completed-game objective browsing. All 187 application checks pass. Access remains owner-only. Version 1’s hosted create/action/resume evidence is preserved; visual/device and six-person acceptance remain open. See [release evidence and next checks](docs/RELEASE.md).
+**Current stage:** [Private Site version 11 is live](https://mars-private-table.deep-boar-8280.chatgpt.site), supporting six-player tables, solo, base/Corporate Era/Prelude, resumable decisions, archive/delete at any phase, and resizable/movable panels. The latest update adds searchable activity grouped by generation, public/private labels, typed reference links and stable review of new events. All 193 application checks pass. Access remains owner-only. Version 1’s hosted create/action/resume evidence is preserved; visual/device and six-person acceptance remain open. See [release evidence and next checks](docs/RELEASE.md).
 
 The sixth seat is an extended-table variant; the printed base game supports two to five people. The first multiplayer implementation supports all six seats from the beginning.
 
@@ -10,7 +10,7 @@ Working documents: [current context](context.md), [execution checklist](plan.md)
 
 The next experience program is defined in the [UI/UX improvement plan](docs/UI_UX_IMPROVEMENT_PLAN.md): persistent desktop table, readable mobile turns, shared card details, contextual rules, and clear decision/recovery states. Its [28 work packages](docs/ui-ux-backlog.csv) now track the published table/reference, management, adjustable-panel, structured-card, grouped-action, follow-up-context, saved-table and field-validation increments. [Implementation evidence](docs/UI_UX_IMPLEMENTATION_EVIDENCE.md) separates local checks from visual and human acceptance.
 
-Run `npm ci`, then `npm test` for the 187 application checks, including long engine journeys and actual Worker/D1 integration. Run `npm run test:rules` for the 969 selected inherited card checks; nine reviewed prompt assertions are updated during bundling for corrected resource-removal choices. `npm run test:rules:all-contexts` also runs the documented, currently failing Turmoil-only test. Builds use Node 24 or later.
+Run `npm ci`, then `npm test` for the 193 application checks, including long engine journeys and actual Worker/D1 integration. Run `npm run test:rules` for the 969 selected inherited card checks; nine reviewed prompt assertions are updated during bundling for corrected resource-removal choices. `npm run test:rules:all-contexts` also runs the documented, currently failing Turmoil-only test. Builds use Node 24 or later.
 
 - [Development and implementation plan](docs/DEVELOPMENT_PLAN.md) — agreed scope, milestones, estimates, risks, and release criteria.
 - [Architecture](docs/ARCHITECTURE.md) — Sites hosting, authentication, rules engine, persistence, and multiplayer protocol.

@@ -1,6 +1,26 @@
 # Private Site release record
 
-**Current release: version 10**, deployed successfully on December 1, 2026, at 01:25:54 UTC (November 30, 8:25:54 p.m. EST). It adds public milestone/award comparisons, explicit production-estimate labels and solo/completed-game objective paths. Earlier release provenance and hosted evidence are retained below.
+**Current release: version 11**, deployed successfully on December 1, 2026, at 01:39:07 UTC (November 30, 8:39:07 p.m. EST). It adds searchable grouped activity, public/own labels, typed reference links and stable review of new events. Earlier release provenance and hosted evidence are retained below.
+
+## Version 11: grouped activity and stable event review
+
+| Item | Verified value |
+| --- | --- |
+| Source commit | `ec1cd7310c9a7e97bd7930f3166efffa744b4727` |
+| Saved version | `appgprj_6b0d9e90cdfc819189d70e26ce2587ce~appgver_51d9b3b4ff688191bed53bf9eded49c5` |
+| Deployment | `appgdep_6b0e25362f9481918cd1f2445f18b8ad` |
+| Result | `succeeded` |
+| Local archive | `/workspace/terraforming-mars-ui-release-v11.tar` |
+| Archive SHA-256 | `356973bac0c2b10f50116a4345e04dc4c64000fa9a985238a437decd2456617b` |
+| Game rules adapter / catalog / schema | `2` / `2` / unchanged |
+
+Activity groups authorized events by recorded generation and supports text, visibility, player-mention and generation filters. Typed references open cards, public players and rules without changing a pending payment. Raw color words remain literal; text is escaped. The player panel shows the latest explicitly public event. The activity list renders 50 matching entries at first, with older batches on request; arrivals wait behind Show new events so polling preserves the displayed list and focus. Filters stay in memory through panel browsing/moves and clear on table/seat/account/access changes.
+
+Additive history metadata is assigned after the existing public-or-viewer-only filter. Viewer-relative sequence numbers reveal no hidden-event gaps; explicit public generation markers establish chronology. Reserved player IDs and replay-generated timestamps remain excluded. No cross-visit unseen-event claim is made. Client paging bounds the displayed list, while the table response still contains complete authorized history. No stored field, command, rule, input ordering, vendor, adapter, catalog or schema changed.
+
+The focused privacy/logic/DOM gate passed **51 checks**; the final full application gate passed **193/193**. Six new checks cover metadata privacy/generation, typed text/links/filters and legacy fields, preserved payments/reference focus, frozen arrivals and 50/100/108-entry paging, and scope resets. Existing real six-seat setup/research/draft tests now verify the metadata boundary; actual App 403/404 checks clear private activity and its open reference. Full replay, Worker/D1, privacy and interaction checks pass. The earlier 969 selected inherited-rule result was not rerun.
+
+The separate clean deployment checkout built, pushed without force and read back the exact source above. Native publication succeeded; `get_site_version` confirms version 11, its source and nine normalized archive files. `get_site` confirms active status, one owner, no groups and zero external visitors. No browser was opened and no production game was mutated. UX-24 is locally verified within available recorded events; rendered/device, assistive-technology, independent source/edition and six-human acceptance remain open. The broader UI/UX goal remains active.
 
 ## Version 10: public objective comparison and award timing
 
