@@ -6,7 +6,11 @@ The detailed plan is [docs/DEVELOPMENT_PLAN.md](docs/DEVELOPMENT_PLAN.md). This 
 
 Version 34 is privately deployed after **371/371 application checks**, **16/16 rendered interface journeys** and **6/6 real client/Worker/D1 browser tests** passed. Native publication confirms the exact source and unchanged owner-only access. Setup counts and corporation-funded purchase totals stay visible during comparison, with a compact phone disclosure and focus-only group/confirmation shortcuts. Four rendered sizes preserve hidden selections, rules-return focus, phone panel browsing and the original explicit response. Earlier resized-panel, preset, drafting and complete solo/six-player scoring/recovery/rematch evidence is retained. Broader setup/comparison, hosted/device/screen-reader and six-human acceptance remain open. See [the setup review evidence](docs/UI_UX_IMPLEMENTATION_EVIDENCE.md#starting-card-review-during-comparison).
 
+Additional verification after publication passes **18/18 interface journeys**, including real native-audio output and lifecycle checks. No application or deployment change is needed; the 371 application checks and six real-service browser tests above remain the original version 34 release gate. [Native-audio evidence and limits](docs/UI_UX_IMPLEMENTATION_EVIDENCE.md#additional-validation-native-browser-turn-audio) distinguish numeric browser output from physical-device and background-policy acceptance.
+
 ## UI/UX improvement program
+
+- [x] Verify native Chromium audio output, explicit activation, retained edits and notification/cleanup boundaries. All 18 rendered interface journeys pass; physical-device audibility and background-policy acceptance remain separate.
 
 - [x] Privately publish the persistent setup review, compact phone budget/count strip and focus-only confirmation shortcut as version 34. Local gates pass 371 application checks, 16 interface journeys and six real-service browser tests; selections and original purchase responses are preserved.
 

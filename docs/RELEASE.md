@@ -2,6 +2,8 @@
 
 **Current release: version 34**, deployed successfully on December 1, 2026, at 09:03:49 UTC (4:03:49 a.m. EST). It keeps starting-card counts and purchase budgets visible during comparison, with compact phone review and focus-only shortcuts. Earlier release provenance and hosted evidence are retained below.
 
+Additional local validation after publication passes **18/18 rendered interface journeys**, adding native Chromium turn-audio checks for real output, trusted activation, retained edits, silent non-turn updates, native suspension and cleanup/reopening. Only tests and documentation change; version 34 remains the current publication, and its 371 application/six real-service browser checks below were not rerun. No production game or audience was changed. See [native-audio evidence and its physical-device limits](UI_UX_IMPLEMENTATION_EVIDENCE.md#additional-validation-native-browser-turn-audio).
+
 ## Version 34: persistent setup review
 
 | Item | Verified value |

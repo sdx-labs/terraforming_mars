@@ -53,11 +53,12 @@ class WorkspaceBrowserTests(unittest.TestCase):
         cls.server.stdout.close()
         cls.server_log.close()
 
-    def open_fixture(self, name="placement", width=1366, height=768):
+    def open_fixture(self, name="placement", width=1366, height=768, init_script=None):
         self.current = copy.deepcopy(self.fixtures["rooms"][name])
         self.commands, self.errors, self.unexpected = [], [], []
         self.context = self.browser.new_context(viewport={"width": width, "height": height})
         self.addCleanup(self.context.close)
+        if init_script:self.context.add_init_script(path=str(init_script))
         self.page = self.context.new_page()
         self.page.set_default_timeout(6000)
         self.page.on("pageerror", lambda error: self.errors.append(str(error)))
@@ -104,6 +105,99 @@ class WorkspaceBrowserTests(unittest.TestCase):
     def assert_clean(self):
         self.assertEqual(self.errors, [])
         self.assertEqual(self.unexpected, [])
+
+    def native_sound(self, number):
+        self.page.wait_for_function('(n)=>window.__marsAudioProbe.voices.length===n&&window.__marsAudioProbe.voices[n-1].ended',arg=number)
+        report=self.page.evaluate('window.__marsAudioProbe.report()')
+        voice=report['voices'][number-1];context=report['contexts'][voice['context']]
+        self.assertTrue(voice['native'] and voice['gain']['native'] and context['native'])
+        self.assertTrue(context['createdWithUserActivation'],'The native context must be created during a real user gesture')
+        self.assertTrue(voice['gain']['destination'])
+        self.assertEqual(len(voice['starts']),1)
+        self.assertAlmostEqual(voice['stops'][0]-voice['starts'][0],0.3,places=5)
+        self.assertGreaterEqual(voice['disconnects'],1);self.assertGreaterEqual(voice['gain']['disconnects'],1)
+        samples=[sample for sample in voice['gain']['samples'] if sample['rms']>0.002]
+        self.assertTrue(samples,'The real audio graph must produce nonzero PCM samples')
+        self.assertGreater(max(sample['peak'] for sample in samples),0.02)
+        self.assertLessEqual(max(sample['peak'] for sample in samples),0.061)
+        for frequency in [523.25,659.25]:
+            self.assertTrue(any(abs(sample['frequency']-frequency)<=context['sampleRate']/2048*1.5 for sample in samples),(frequency,samples))
+        return report
+
+    def apply_audio_room(self, update):
+        next_room=copy.deepcopy(self.current);next_room['revision']+=1;next_room['table']['revision']=next_room['revision'];update(next_room)
+        with self.page.expect_response(lambda response:response.url.startswith(self.base+'/api/rooms/'+next_room['id']) and response.status==200):
+            self.current=next_room
+        # Allow React effects and a complete real 300ms cue; never advance a fake clock.
+        self.page.wait_for_timeout(400)
+
+    def test_turn_sound_uses_native_audio_and_preserves_edited_moves(self):
+        reports=[]
+        for width,height in [(1366,768),(390,844)]:
+            with self.subTest(viewport=(width,height)):
+                page=self.open_fixture(width=width,height=height,init_script=ROOT/'tests/browser/native_audio.js')
+                self.edit_payment();layout=page.evaluate("localStorage.getItem('mars-table-layout:v1')")
+                page.locator('.display-controls summary').click();toggle=page.locator('.turn-sound input')
+                expect(toggle).not_to_be_checked();self.assertEqual(page.evaluate('window.__marsAudioProbe.contexts.length'),0)
+                toggle.check();expect(page.locator('.turn-sound-status')).to_contain_text('Sound is ready in this tab.')
+                self.native_sound(1)
+                page.get_by_role('button',name='Test sound',exact=True).click();self.native_sound(2)
+                self.assert_payment();self.screenshot(f'native-sound-{width}x{height}')
+                toggle.uncheck();page.wait_for_function("window.__marsAudioProbe.contexts[0].node.state==='closed'")
+                self.assert_payment();toggle.check()
+                expect(page.locator('.turn-sound-status')).to_contain_text('Sound is ready in this tab.')
+                page.get_by_role('button',name='Reset display',exact=True).click()
+                page.wait_for_function("window.__marsAudioProbe.contexts.every(c=>c.node.state==='closed')")
+                expect(toggle).not_to_be_checked();self.assert_payment()
+                self.assertIsNone(page.evaluate("localStorage.getItem('mars-table-display:v1')"))
+                self.assertEqual(page.evaluate("localStorage.getItem('mars-table-layout:v1')"),layout)
+                self.assertEqual(page.evaluate('window.__marsAudioProbe.voices.length'),3)
+                reports.append({'viewport':[width,height],**page.evaluate('window.__marsAudioProbe.report()')})
+                self.assert_clean();self.context.close()
+        (OUTPUT/'native-audio-preferences.json').write_text(json.dumps(reports,indent=2))
+
+    def test_turn_sound_announces_only_new_own_choices_with_native_audio(self):
+        page=self.open_fixture('waiting',init_script=ROOT/'tests/browser/native_audio.js')
+        page.locator('.display-controls summary').click();page.locator('.turn-sound input').check();self.native_sound(1)
+        page.get_by_role('button',name='Done',exact=True).click()
+        ready=copy.deepcopy(self.fixtures['rooms']['placement']['table']['decision'])
+        self.apply_audio_room(lambda room:room['table'].update(decision=ready))
+        self.native_sound(2)
+        self.apply_audio_room(lambda room:room['table']['players'][1].update(hasRequiredDecision=True))
+        self.assertEqual(page.evaluate('window.__marsAudioProbe.voices.length'),2,'A public update is silent')
+        self.apply_audio_room(lambda room:room['table'].update(decisionSequence=1,decision={'type':'amount','title':'Choose a follow-up amount','min':0,'max':3}))
+        self.assertEqual(page.evaluate('window.__marsAudioProbe.voices.length'),2,'An immediate follow-up is silent')
+        self.apply_audio_room(lambda room:(room.update(status='paused'),room['table'].update(decision=None)))
+        self.apply_audio_room(lambda room:(room.update(status='playing'),room['table'].update(decision=ready)))
+        self.assertEqual(page.evaluate('window.__marsAudioProbe.voices.length'),2,'Restoring a paused table is silent')
+        self.apply_audio_room(lambda room:room['table'].update(decision=None))
+        page.evaluate('window.__marsAudioProbe.contexts[0].node.suspend()')
+        resumes=page.evaluate('window.__marsAudioProbe.contexts[0].resumes')
+        self.apply_audio_room(lambda room:room['table'].update(decision=ready))
+        self.assertEqual(page.evaluate('window.__marsAudioProbe.voices.length'),2)
+        self.assertEqual(page.evaluate('window.__marsAudioProbe.contexts[0].resumes'),resumes,'A cue must not resume suspended audio')
+        page.locator('.display-controls summary').click()
+        expect(page.locator('.turn-sound-status')).to_contain_text('Test sound to enable it in this tab.')
+        page.get_by_role('button',name='Test sound',exact=True).click();before_reload=self.native_sound(3)
+        self.assertEqual(before_reload['contexts'][0]['resumes'],resumes+1)
+        page.get_by_role('button',name='Done',exact=True).click()
+        self.current=copy.deepcopy(self.current);self.current['id']='g-browser-sound-other'
+        page.goto(self.base+'/#/table/'+self.current['id'])
+        expect(page.locator('.sync-state')).to_have_text('Saved and connected')
+        page.wait_for_function("window.__marsAudioProbe.contexts[0].node.state==='closed'")
+        self.assertEqual(page.evaluate('window.__marsAudioProbe.voices.length'),3,'Changing tables is silent and releases audio')
+        before_reload=page.evaluate('window.__marsAudioProbe.report()')
+        page.reload();expect(page.locator('.sync-state')).to_have_text('Saved and connected')
+        self.assertEqual(page.evaluate('window.__marsAudioProbe.contexts.length'),0)
+        self.apply_audio_room(lambda room:room['table'].update(decision=None))
+        self.apply_audio_room(lambda room:room['table'].update(decision=ready))
+        self.assertEqual(page.evaluate('window.__marsAudioProbe.contexts.length'),0,'Remembered preferences do not create audio')
+        page.locator('.display-controls summary').click()
+        page.get_by_role('button',name='Test sound',exact=True).click();after_reload=self.native_sound(1)
+        self.assertEqual(len(after_reload['voices']),1,'No old notification is queued for activation')
+        self.assertEqual(page.evaluate("JSON.parse(localStorage.getItem('mars-table-display:v1'))"),{'density':'comfortable','motion':'system','turnSound':True})
+        self.assertEqual(self.commands,[]);self.assert_clean()
+        (OUTPUT/'native-audio-transitions.json').write_text(json.dumps({'beforeReload':before_reload,'afterReload':after_reload,'externalRequests':len(self.unexpected)},indent=2))
 
     def assert_page_fits(self):
         widths = self.page.evaluate("[innerWidth,document.documentElement.scrollWidth]")
