@@ -1,6 +1,26 @@
 # Private Site release record
 
-**Current release: version 6**, deployed successfully on December 1, 2026, at 00:31:06 UTC (November 30, 7:31:06 p.m. EST). It adds current-effect and confirmed-choice context to the existing table, card reference, action controls, game management and adjustable panels. Earlier release provenance and hosted evidence are retained below.
+**Current release: version 7**, deployed successfully on December 1, 2026, at 00:46:17 UTC (November 30, 7:46:17 p.m. EST). It adds saved-table progress summaries and a manual copy-link fallback to the existing table/reference, action controls, game management and adjustable panels. Earlier release provenance and hosted evidence are retained below.
+
+## Version 7: saved-table progress and copy-link fallback
+
+| Item | Verified value |
+| --- | --- |
+| Source commit | `ceda9bf732a9809308a6842c6657394800f74fc8` |
+| Saved version | `appgprj_6b0d9e90cdfc819189d70e26ce2587ce~appgver_1e9d7ed3886c8191a26fdf877d28ec29` |
+| Deployment | `appgdep_6b0e18d2f1bc8191ae8389f451ba1636` |
+| Result | `succeeded` |
+| Local archive | `/workspace/terraforming-mars-ui-release-v7.tar` |
+| Archive SHA-256 | `461397d3b4a380c338ed05c56ae35db33c34c1cfea1c9d324dcd7b39a4cf3519` |
+| Game rules adapter / catalog / schema | `2` / `2` / unchanged |
+
+The list prioritizes your action and join/start needs, with generation/phase, public waiting players and last saved time when available. A small optional progress cache is saved atomically with starts/accepted decisions; version, journal length, engine/adapter and field checks prevent stale claims. Old records stay usable and are not rewritten by reads. Opening a table uses its normal authoritative replay; the next accepted move fills its list cache. The D1 list query selects metadata without sending journals, receipts or RNG state into the Worker, and listing never replays games or consumes replay budget. Recovery authority remains the original manifest and journal.
+
+Clipboard denial or absence reveals and selects a read-only canonical table link for manual copying. Successful retry is announced only after acknowledgement, and a late result cannot label a different table's link as copied. Copying does not send an invitation, alter Site sharing or send a game command.
+
+The focused gate passed **51 checks** and the full application gate passed **168/168**. New checks cover D1 payload bounds, concurrency/restart/lifecycle summaries, compatibility fallback and next-move cache population, list privacy and budget isolation, ordering/focus, both clipboard failure modes and late-copy handling. Existing setup/research/draft readiness checks cover the shared summary helper. Saved-input semantics, engine rules, vendor code and schema are unchanged; the room's derived cache is additive. The earlier 969 selected inherited rules checks were not rerun.
+
+The clean deployment checkout was fast-forwarded, built, pushed without force and read back at the exact source SHA. Native publication succeeded; `get_site_version` confirms version 7, source and nine normalized archive files. `get_site` confirms active status, one owner, no groups and zero external visitors. No browser was opened or production game mutated. Visual/device, assistive-technology, independent content and six-human acceptance remain open. The broader UI/UX goal remains active.
 
 ## Version 6: current effect and confirmed-choice context
 
