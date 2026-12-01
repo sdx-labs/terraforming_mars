@@ -1,6 +1,24 @@
 # Private Site release record
 
-**Current release: version 25**, deployed successfully on December 1, 2026, at 04:28:59 UTC (November 30, 11:28:59 p.m. EST). It adds solo goal progress, deadline reminders and final-greenery guidance. Earlier release provenance and hosted evidence are retained below.
+**Current release: version 26**, deployed successfully on December 1, 2026, at 04:41:14 UTC (November 30, 11:41:14 p.m. EST). It fixes decision-arrival focus and rules-reference return focus across movable panels. Earlier release provenance and hosted evidence are retained below.
+
+## Version 26: decision and reference focus
+
+| Item | Verified value |
+| --- | --- |
+| Source commit | `504eabe3df7742c837489ac409af939c3a31a2fb` |
+| Saved version | `appgprj_6b0d9e90cdfc819189d70e26ce2587ce~appgver_814b1ddb272081919a8c758a1d93239d` |
+| Deployment | `appgdep_6b0e4fe5f68c8191a267deb38bb18058` |
+| Result | `succeeded` |
+| Local archive | `/workspace/terraforming-mars-ui-release-v26.tar` |
+| Archive SHA-256 | `17f7abaa64bc1ceb3376192d12c98544934093fb3ec1d98d33176c34172017d5` |
+| Game rules adapter / catalog / schema | `2` / `2` / unchanged |
+
+New decision arrivals preserve other-panel/position-control focus and defer to reference, management, recovery and panel dragging. When the decision owns focus or document focus is unclaimed during active play, the panel is revealed before its heading receives focus. Waiting-to-ready detection no longer depends on an increased own-decision count. The existing ready/change notice has one stable atomic status region outside mobile-hidden panels, with no duplicate live in-panel copy; waiting/results clear it. Closing rules retains a usable original control or reveals/focuses the current decision, named waiting panel or Results heading when the origin disappeared or cannot receive focus. Registration cleanup prevents retaining a previous table's fallback.
+
+All **281/281** application checks pass, including the build, six-seat/full-game replay, Worker/D1, privacy/access-loss and retry/restart gates. Three initial DOM regression checks reproduced real focus failures before the fix. Seven focused journeys now pass, covering moved panel/position controls, waiting-to-ready without a sequence increase, uninterrupted rules search, visibility at the actual heading-focus call, exact explicit follow-up submission, surviving-origin restoration, waiting/results fallback, stale deletion review and uncertain-request recovery. Edited choices and focus survive ordinary polls, and clearing recovery does not apply a delayed focus request. The earlier selected inherited-rule suite was not rerun.
+
+No API, engine, vendor, rules, command, accepted-input order, save, adapter, catalog or schema change. A clean deployment checkout built and pushed the exact source without force and read it back. Native publication succeeded at **04:41:14.822643 UTC**. `get_site_version` confirms version 26, its source and nine normalized archive files (1,873,920 bytes; normalized hash `e9301e9d5cc7528b80cd0ca27b15ad45a9688c452addae79d009f51f3e6fd8d7`). `get_site` confirms active status, one owner, no groups and zero external visitors. No browser was opened or production game mutated. DOM checks do not establish actual CSS visibility, pointer/device behavior or screen-reader announcements. UX-22 remains in progress for rendered/device and assistive-technology acceptance; independent content review, finer eligibility, real browser audio and six-human checks remain open. The broader UI/UX goal remains active.
 
 ## Version 25: solo progress and final greenery
 
