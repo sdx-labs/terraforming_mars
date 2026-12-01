@@ -1,6 +1,24 @@
 # Private Site release record
 
-**Current release: version 28**, deployed successfully on December 1, 2026, at 05:11:05 UTC (12:11:05 a.m. EST). It fixes phone economy labels and table-name readability and adds repeatable rendered workspace validation. Earlier release provenance and hosted evidence are retained below.
+**Current release: version 29**, deployed successfully on December 1, 2026, at 05:33:19 UTC (12:33:19 a.m. EST). It adds readable map zoom, a fitted overview and a selected-space shortcut. Earlier release provenance and hosted evidence are retained below.
+
+## Version 29: readable map zoom and fitted overview
+
+| Item | Verified value |
+| --- | --- |
+| Source commit | `64923fd7e6a5849f2d35218005a996b36e9bb41f` |
+| Saved version | `appgprj_6b0d9e90cdfc819189d70e26ce2587ce~appgver_da7f0b6f884c8191aae05ccee1926f4b` |
+| Deployment | `appgdep_6b0e5c1aab6c81918939eb3ee527c4a3` |
+| Result | `succeeded` |
+| Local archive | `/workspace/terraforming-mars-ui-release-v29.tar` |
+| Archive SHA-256 | `3902d9e63628df66b9698608ce1dd09dc90d62d27154fe63301c226958ad09f0` |
+| Game rules adapter / catalog / schema | `2` / `2` / unchanged |
+
+The single map defaults to readable 100% detail, offers 80–200% zoom and an explicit Fit overview, and reveals the selected space on request. Map tools groups placement rules, legal/all-space navigation and keyboard help. Map scrolling preserves detail size in small panels; Fit scales the whole SVG to the viewport and reveals it through containing-panel clips. The shortcut focuses without selecting or resubmitting. Unknown geometry does not offer a destination. Zoom stays in memory and adds no private data to device preferences. Fit is an overview and may have smaller targets; detail zoom and the original text picker remain available.
+
+All **286/286** application checks and **8/8** rendered Chromium journeys pass. The version 28 artifact reproduces a **10.53px** selected-hex width at 1366×768; the new default measures **55.40px**, and minimum detail zoom **44.32px**, using direct DOM polygon geometry. Three new browser journeys cover zoom bounds/focus, fit through all panel clips, rules return, native Home/End through off-Mars spaces, the roving tab stop, selection-only legality, short bottom/narrow left panels and 320/390px phones. Edited payments and exact original choices survive these controls. A focused map/placement DOM gate passes 18 checks, and the missing-space case now rejects a nonfunctional shortcut. Detail, overview and phone captures were visually inspected. The selected inherited-rule suite was not rerun. Browser API responses remain synthetic; this is not hosted authentication or game-acceptance evidence.
+
+Only board presentation, tests and documentation change; rules, vendor, API, commands, accepted-input order, saves, adapter, catalog and schema are unchanged. A clean deployment checkout built and pushed the exact source without force and read it back. Native publication succeeded at **05:33:19.813417 UTC**. `get_site_version` confirms version 29, its source and nine normalized archive files (1,873,920 bytes; normalized hash `8c9dd111c14435d0d55a3701b9e827f7207d1059783d8a8837140ff9e3f10a20`). `get_site` confirms active status, one owner, no groups and zero external visitors. No production game was mutated or user-facing preview opened. Broader prompt/keyboard coverage, contrast, actual devices, screen readers, browser audio, other browsers, hosted save comparison and six-human/formative acceptance remain open. The broader UI/UX goal remains active.
 
 ## Version 28: phone readability and rendered workspace checks
 
