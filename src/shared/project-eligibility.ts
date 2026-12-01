@@ -7,11 +7,12 @@ export type RequirementFailure = {
   tag?: string;
   resource?: string;
 };
+export type PlacementConstraint = 'metal-bonus' | 'owned-adjacent-metal-bonus' | 'city-adjacent' | 'two-cities-adjacent' | 'ocean-on-land';
 export type ProjectFailure =
   | {code: 'payment'; cost: number; reserve: Partial<Record<'megacredits'|'steel'|'titanium'|'plants'|'energy'|'heat', number>>}
   | {code: 'requirements'; requirement?: RequirementFailure}
   | {code: 'production'; resource: 'megacredits'|'steel'|'titanium'|'plants'|'energy'|'heat'; reduction: number; current: number; minimum: number}
-  | {code: 'placement'}
+  | {code: 'placement'; constraint?: PlacementConstraint}
   | {code: 'condition'};
 export type UnavailableProject = {name: string; reason: ProjectFailure};
 export type StandardProjectFailure =

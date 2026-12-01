@@ -372,7 +372,68 @@ test('project placement explanations preserve original land, ocean, city, greene
   }
 });
 
-test('placement reasons retain earlier failures, ignore optional and bespoke checks, and preserve completed-ocean play',async()=>{
+test('special placement reasons observe the complete original filters without adding checks or changing menus',async()=>{
+  const names=['Mining Area','Mining Rights','Industrial Center','Urbanized Area','Artificial Lake'];
+  const constraints=['owned-adjacent-metal-bonus','metal-bonus','city-adjacent','two-cities-adjacent','ocean-on-land'];
+  const cases={open:[false,true,false,false,true],'owned-greenery':[true,true,false,false,true],'other-city':[false,true,true,false,true],'two-cities':[true,true,true,true,true],'metals-full':[false,false,false,false,true],'land-full':[false,false,false,false,false],'land-claimed':[false,false,false,false,false],'oceans-complete':[false,false,false,false,true]};
+  for(const [state,expected] of Object.entries(cases)){
+    const records=[];
+    for(const engine of [{replayGame,projectGame},baseline]){
+      const s=await scenario(names,engine),board=s.game.board;s.player.megaCredits=100;s.player.production.energy=1;Reflect.set(s.game,'temperature',0);
+      const space=coordinate=>board.getSpaceOrThrow(s.view().game.spaces.find(space=>space.a9===coordinate).id);
+      if(state==='owned-greenery'){const target=space('B3');target.tile={tileType:0};target.player=s.player;}
+      if(state==='other-city'){const target=space('B3');target.tile={tileType:2};target.player=s.game.players[1];}
+      if(state==='two-cities')for(const [coordinate,owner] of [['B3',s.player],['C2',s.game.players[1]]]){const target=space(coordinate);target.tile={tileType:2};target.player=owner;}
+      if(state==='metals-full')for(const target of board.spaces)if(target.spaceType==='land'&&target.bonus.some(b=>b===0||b===1))target.tile={tileType:0};
+      if(['land-full','oceans-complete'].includes(state))for(const target of board.spaces)if(target.spaceType==='land')target.tile={tileType:0};
+      if(state==='land-claimed')for(const target of board.spaces)if(target.spaceType==='land')target.player=s.game.players[1];
+      if(state==='oceans-complete')board.spaces.filter(space=>space.spaceType==='ocean').slice(0,9).forEach(space=>{space.tile={tileType:1};});
+      const calls={};
+      for(const method of ['getAvailableSpacesForType','getAvailableSpacesOnLand','getAdjacentSpaces']){
+        const check=board[method];board[method]=function(...args){calls[method]=(calls[method]??0)+1;return check.apply(this,args);};
+      }
+      for(const card of s.player.cardsInHand)for(const method of ['canPlay','bespokeCanPlay','getAvailableSpaces'])if(typeof card[method]==='function'){
+        const check=card[method];card[method]=function(...args){const key=this.name+':'+method;calls[key]=(calls[key]??0)+1;return check.apply(this,args);};
+      }
+      const view=s.view();
+      for(const [index,name] of names.entries()){
+        assert.equal(!!selectProject(view.decision,null,name,view,catalog),expected[index],state+': '+name);
+        if(engine!==baseline)assert.deepEqual(failure(view,name),expected[index]?undefined:{code:'placement',constraint:constraints[index]},state+': '+name);
+      }
+      delete view.actionContext.unavailableProjects;delete view.actionContext.unavailableStandardProjects;delete view.actionContext.unavailableCardActions;
+      records.push({view,calls,rng:s.game.rng.serialize(),warnings:names.map(name=>[name,[...s.card(name).warnings]])});
+    }
+    assert.deepEqual(records[0],records[1],state+': original menus, callbacks, filter calls, warnings and RNG');
+  }
+});
+
+test('special placement observations preserve earlier payment and requirement gates and do not blame energy failures on space',async()=>{
+  const s=await scenario(['Mining Area','Urbanized Area','Artificial Lake']),board=s.game.board;
+  s.player.megaCredits=0;assert.equal(failure(s.view(),'Mining Area').code,'payment');
+  s.player.megaCredits=100;assert.equal(failure(s.view(),'Artificial Lake').code,'requirements');
+  Reflect.set(s.game,'temperature',0);
+  const projected=s.view().game.spaces;
+  for(const a9 of ['B3','C2']){const space=board.getSpaceOrThrow(projected.find(space=>space.a9===a9).id);space.tile={tileType:2};space.player=s.player;}
+  s.player.production.energy=0;assert.deepEqual(failure(s.view(),'Urbanized Area'),{code:'condition'},'a nonempty filtered list does not explain the later energy-coverage failure');
+  s.player.production.energy=1;assert.equal(failure(s.view(),'Urbanized Area'),undefined);
+  const outside=s.card('Mining Area');outside.getAvailableSpaces(s.player);
+  assert.equal(failure(s.view(),'Mining Area'),undefined,'an unrelated call cannot leave a stale placement reason');
+});
+
+test('special placement errors unwind tracing and projections never scan a board or expose another seat failure',async()=>{
+  const s=await scenario(['Mining Area','Industrial Center','Artificial Lake']),board=s.game.board;s.player.megaCredits=100;Reflect.set(s.game,'temperature',0);
+  const original=board.getAvailableSpacesOnLand,error=new Error('fixture custom placement failure');
+  board.getAvailableSpacesOnLand=()=>{throw error;};assert.throws(()=>s.player.getActions(),e=>e===error);board.getAvailableSpacesOnLand=original;
+  const view=s.view(),waiting=s.player.getWaitingFor(),before=JSON.stringify(s.game.serialize());
+  assert.deepEqual(failure(view,'Mining Area'),{code:'placement',constraint:'owned-adjacent-metal-bonus'});
+  board.getAvailableSpacesOnLand=()=>{throw new Error('projection repeated the placement check');};
+  for(const player of s.game.players){const next=projectGame(s.game,player.id,0);if(player===s.player)assert.deepEqual(next,view);else assert.equal(next.actionContext,undefined);assert.ok(next.players.every(p=>p.unavailableProjects===undefined));}
+  assert.equal(s.player.getWaitingFor(),waiting);assert.equal(JSON.stringify(s.game.serialize()),before);
+  s.player.waitingFor=undefined;assert.equal(projectGame(s.game,s.player.id,1).actionContext,undefined);
+  const next=await scenario(['Mining Rights']);next.player.megaCredits=100;assert.equal(failure(next.view(),'Mining Rights'),undefined);
+});
+
+test('placement reasons retain earlier failures, ignore unsupported checks, and preserve completed-ocean play',async()=>{
   const s=await scenario(['Natural Preserve','Cupola City','Tardigrades','Mining Rights','Artificial Lake','Phobos Space Haven']);
   const board=s.game.board,open=board.getAvailableSpacesOnLand(s.player)[0];
   for(const space of board.spaces)if(space.spaceType==='land')space.tile={tileType:0};
@@ -380,7 +441,7 @@ test('placement reasons retain earlier failures, ignore optional and bespoke che
   s.player.megaCredits=100;Reflect.set(s.game,'oxygenLevel',10);assert.equal(failure(s.view(),'Natural Preserve').code,'requirements');
   Reflect.set(s.game,'oxygenLevel',0);s.player.production.energy=0;assert.equal(failure(s.view(),'Cupola City').code,'production');
   s.player.production.energy=1;assert.deepEqual(failure(s.view(),'Cupola City'),{code:'placement'});
-  assert.deepEqual(failure(s.view(),'Mining Rights'),{code:'condition'},'bespoke placement checks remain outside this observer');
+  assert.deepEqual(failure(s.view(),'Mining Rights'),{code:'placement',constraint:'metal-bonus'},'the original final mining-space list is observed');
   Reflect.set(s.game,'temperature',0);board.spaces.filter(space=>space.spaceType==='ocean').forEach((space,index)=>{space.tile={tileType:index<9?1:0};});
   assert.equal(failure(s.view(),'Artificial Lake'),undefined,'a completed ocean track permits this card even without land');
   board.getSpaceOrThrow(s.card('Phobos Space Haven').behavior.city.space).tile={tileType:2};

@@ -87,7 +87,8 @@ export default function GameTable({room,catalog,disabled,managementDisabled=disa
   const isNew=epoch!==draft.epoch;
   const changed=signature!==draft.signature;
   const value=isNew?(prompt?initialResponse(prompt,table,catalog):null):changed?(prompt?reconcileDraft(draft.prompt,prompt,draft.value,table,catalog):null):draft.value;
-  const notice=!prompt?'':isNew||!draft.prompt?'Your next decision is ready.':changed&&draft.edited?'The table changed. Review your selections; unavailable choices have been cleared.':draft.notice;
+  const selectionsKept=changed&&draft.edited&&JSON.stringify(value)===JSON.stringify(draft.value);
+  const notice=!prompt?'':isNew||!draft.prompt?'Your next decision is ready.':changed&&draft.edited?(selectionsKept?'The table changed. Your selections were kept; review them before confirming.':'The table changed. Review your selections; any unavailable choices have been cleared.'):draft.notice;
   const heading=useRef<HTMLHeadingElement>(null);
   const setupConfirmation=useRef<HTMLHeadingElement>(null);
   const form=useRef<HTMLFormElement>(null),errorsId=useId(),reviewId=useId();

@@ -415,7 +415,7 @@ class WorkspaceBrowserTests(unittest.TestCase):
                 expect(self.page.get_by_role('main')).to_have_attribute('id','main-content')
                 expect(self.page.get_by_role('banner')).to_have_count(1)
         try:
-            names=[name for name in self.fixtures['rooms'] if name.startswith('keyboard-')]+['waiting','late','solo','drafting']
+            names=[name for name in self.fixtures['rooms'] if name.startswith('keyboard-')]+['waiting','late','solo','drafting','placement-unavailable']
             for width,height in [(1366,768),(390,844)]:
                 for name in names:
                     page=self.open_fixture(name,width=width,height=height)
@@ -472,6 +472,61 @@ class WorkspaceBrowserTests(unittest.TestCase):
             self.assertEqual(self.commands,[]);self.assert_clean()
         finally:
             (OUTPUT/'semantic-accessibility.json').write_text(json.dumps(reports,indent=2))
+
+    def test_special_placement_reasons_keep_edits_and_follow_updated_legality(self):
+        phrases={
+            'Mining Area':'steel or titanium bonus next to one of your non-ocean tiles',
+            'Mining Rights':'steel or titanium bonus',
+            'Industrial Center':'space next to a city',
+            'Urbanized Area':'space next to at least two cities',
+            'Artificial Lake':'unreserved land space for this ocean',
+        }
+        for width,height in [(1366,768),(390,844)]:
+            with self.subTest(viewport=(width,height)):
+                page=self.open_fixture('placement-unavailable',width=width,height=height)
+                hand=lambda name:page.locator('.hand-cards .game-card').filter(has=page.get_by_role('heading',name=name,exact=True))
+                index=next(i for i,p in enumerate(self.current['table']['decision']['options']) if p['type']=='projectCard' and any(c['name']=='Tardigrades' for c in p['cards']))
+                if width==390:page.locator('.mobile-table-nav').get_by_role('button',name='Hand (6)',exact=True).click()
+                for name,phrase in phrases.items():
+                    card=hand(name);expect(card.locator('.card-action-state')).to_contain_text(phrase)
+                    expect(card.locator('.card-select')).to_have_count(0)
+                    expect(card.locator('.card-explain')).to_have_accessible_description(card.locator('.card-action-state').inner_text())
+                hand('Tardigrades').locator('.card-select').click()
+                money=page.locator('[data-validation-field="payment.megacredits"]');money.fill('5')
+                for name,phrase in phrases.items():
+                    row=page.locator('.project-option').filter(has=page.get_by_text(name,exact=True))
+                    expect(row.locator(':scope > button[aria-pressed]')).to_be_disabled()
+                    expect(row.locator('.project-unavailable')).to_contain_text(phrase)
+                row=page.locator('.project-option').filter(has=page.get_by_text('Mining Area',exact=True))
+                rules=row.get_by_role('button',name='Details & rules: Mining Area',exact=True)
+                rules.click();expect(page.get_by_role('dialog',name='Rules & reference')).to_be_visible()
+                page.keyboard.press('Escape');expect(rules).to_be_focused()
+                if width==1366:
+                    page.locator('[data-panel="action"] .panel-position').select_option('board')
+                    page.locator('.divider-bottom').focus();page.keyboard.press('ArrowUp')
+                else:
+                    page.locator('.mobile-table-nav').get_by_role('button',name='Players',exact=True).click()
+                    page.locator('.mobile-table-nav').get_by_role('button',name='Decision',exact=True).click()
+                expect(money).to_have_value('5');self.assertEqual(self.commands,[])
+                self.screenshot(f'special-placement-{width}x{height}')
+                self.current=copy.deepcopy(self.fixtures['rooms']['placement-restored'])
+                if width==390:page.locator('.mobile-table-nav').get_by_role('button',name='Hand (6)',exact=True).click()
+                for name in phrases:expect(hand(name).locator('.card-action-state')).to_have_text('Available to play')
+                if width==390:page.locator('.mobile-table-nav').get_by_role('button',name='Decision',exact=True).click()
+                for name in phrases:
+                    row=page.locator('.project-option').filter(has=page.get_by_text(name,exact=True))
+                    expect(row.locator(':scope > button[aria-pressed]')).to_be_enabled()
+                    expect(row.locator('.project-unavailable')).to_have_count(0)
+                expect(money).to_have_value('5');self.assertEqual(self.commands,[])
+                expect(page.locator('.decision-announcement')).to_have_text('The table changed. Your selections were kept; review them before confirming.')
+                page.locator('.confirm').click();self.assertEqual(len(self.commands),1)
+                response=self.commands[0]['response']
+                self.assertEqual(set(response),{'type','index','response'});self.assertEqual(response['type'],'or');self.assertEqual(response['index'],index)
+                choice=response['response'];self.assertEqual(set(choice),{'type','card','payment'})
+                self.assertEqual(choice['type'],'projectCard');self.assertEqual(choice['card'],'Tardigrades')
+                self.assertEqual(choice['payment']['megacredits'],5)
+                self.assertTrue(all(value==0 for key,value in choice['payment'].items() if key!='megacredits'))
+                self.assert_clean();self.context.close()
 
     def test_all_decision_types_with_only_the_keyboard(self):
         units = {key: 0 for key in ['megacredits', 'steel', 'titanium', 'plants', 'energy', 'heat']}

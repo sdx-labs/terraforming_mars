@@ -13,9 +13,16 @@ import {GlobalParameterRequirement} from '../../vendor/terraforming-mars/src/ser
 import {getBehaviorExecutor} from '../../vendor/terraforming-mars/src/server/behavior/BehaviorExecutor';
 import type {Behavior} from '../../vendor/terraforming-mars/src/server/behavior/Behavior';
 import {MarsBoard} from '../../vendor/terraforming-mars/src/server/boards/MarsBoard';
+import {MiningCard} from '../../vendor/terraforming-mars/src/server/cards/base/MiningCard';
+import {MiningArea} from '../../vendor/terraforming-mars/src/server/cards/base/MiningArea';
+import {IndustrialCenter} from '../../vendor/terraforming-mars/src/server/cards/base/IndustrialCenter';
+import {UrbanizedArea} from '../../vendor/terraforming-mars/src/server/cards/base/UrbanizedArea';
+import {ArtificialLake} from '../../vendor/terraforming-mars/src/server/cards/base/ArtificialLake';
+import {CardName} from '../../vendor/terraforming-mars/src/common/cards/CardName';
+import type {Space} from '../../vendor/terraforming-mars/src/server/boards/Space';
 import {Production} from '../../vendor/terraforming-mars/src/server/player/Production';
 import {PRODUCTION_MINIMUMS} from '../../vendor/terraforming-mars/src/common/constants';
-import type {ProjectFailure, RequirementFailure, StandardProjectFailure, UnavailableProject, UnavailableStandardProject} from '../shared/project-eligibility';
+import type {PlacementConstraint, ProjectFailure, RequirementFailure, StandardProjectFailure, UnavailableProject, UnavailableStandardProject} from '../shared/project-eligibility';
 
 type Candidate = {player: IPlayer; card: IProjectCard; paymentObserved: boolean; reason?: ProjectFailure};
 type RequirementTrace = {player: IPlayer; card: IProjectCard; results: Map<CardRequirement, boolean>};
@@ -28,6 +35,7 @@ let candidate: Candidate | undefined;
 let production: {candidate: Candidate; pending: boolean} | undefined;
 let placement: {candidate: Candidate; behavior: Behavior; options?: CanAffordOptions} | undefined;
 let standardCandidate: StandardCandidate | undefined;
+let customPlacement: Candidate | undefined;
 let requirements: RequirementTrace | undefined;
 let installed = false;
 
@@ -113,6 +121,44 @@ export function installEligibilityObservers() {
       else turn.failures.set(card.name, trace.reason ?? {code: 'condition'});
       return result;
     } finally { candidate = previous; }
+  };
+
+  // These pinned bespoke checks consume their own final filtered space list.
+  // Observe that existing list exactly once, including adjacency/bonus/cost filters;
+  // never infer a failure from an intermediate list or scan the board again.
+  const constraints = new Map<string, PlacementConstraint>([
+    [CardName.MINING_RIGHTS, 'metal-bonus'], [CardName.MINING_AREA, 'owned-adjacent-metal-bonus'],
+    [CardName.INDUSTRIAL_CENTER, 'city-adjacent'], [CardName.URBANIZED_AREA, 'two-cities-adjacent'],
+  ]);
+  type SpaceCheck = {getAvailableSpaces(this: IProjectCard, player: IPlayer, options?: CanAffordOptions): ReadonlyArray<Space>};
+  for (const cardPrototype of [MiningCard.prototype, MiningArea.prototype, IndustrialCenter.prototype, UrbanizedArea.prototype]) {
+    const prototype = cardPrototype as unknown as SpaceCheck, check = prototype.getAvailableSpaces;
+    prototype.getAvailableSpaces = function(player, options) {
+      const trace = candidate?.player === player && candidate.card === this ? candidate : undefined;
+      if (!trace) return check.apply(this, arguments as unknown as Parameters<typeof check>);
+      const previous = customPlacement;
+      customPlacement = trace;
+      try {
+        const result = check.apply(this, arguments as unknown as Parameters<typeof check>);
+        const constraint = constraints.get(this.name);
+        // Mining Area calls its parent's less restrictive filter first. Only the
+        // outer result describes this card's complete placement constraint.
+        if (previous !== trace && candidate === trace && result.length === 0 && constraint) {
+          trace.reason = {code: 'placement', constraint};
+        }
+        return result;
+      } finally { customPlacement = previous; }
+    };
+  }
+  // Artificial Lake's only false branch is its original affordable-land check.
+  // A completed ocean track returns true before that check and remains playable.
+  const lakeCanPlay = ArtificialLake.prototype.bespokeCanPlay;
+  ArtificialLake.prototype.bespokeCanPlay = function(player, options) {
+    const result = lakeCanPlay.apply(this, arguments as unknown as Parameters<typeof lakeCanPlay>);
+    if (result === false && candidate?.player === player && candidate.card === this) {
+      candidate.reason = {code: 'placement', constraint: 'ocean-on-land'};
+    }
+    return result;
   };
 
   // Only mandatory gates of this card's root play behavior.

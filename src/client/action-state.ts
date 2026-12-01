@@ -31,7 +31,17 @@ export function projectFailureText(reason: ProjectFailure, subject = 'card'): st
     return detail ? `Requirement not met: ${detail}. Your requirement modifiers are included.` : 'The card requirements cannot all be met, including your requirement modifiers and wild tags.';
   }
   if (reason.code === 'production') return `Cannot reduce ${reason.resource === 'megacredits' ? 'M€' : reason.resource} production by ${reason.reduction}: your current production is ${reason.current} (minimum ${reason.minimum}).`;
-  if (reason.code === 'placement') return 'No legal placement is available for this card with your current resources. Check its placement rules.';
+  if (reason.code === 'placement') {
+    const spaces = {
+      'metal-bonus': 'space with a steel or titanium bonus',
+      'owned-adjacent-metal-bonus': 'space with a steel or titanium bonus next to one of your non-ocean tiles',
+      'city-adjacent': 'space next to a city',
+      'two-cities-adjacent': 'space next to at least two cities',
+      'ocean-on-land': 'unreserved land space for this ocean',
+    };
+    const detail = reason.constraint && spaces[reason.constraint];
+    return detail ? `No legal ${detail} is available with your current resources.` : 'No legal placement is available for this card with your current resources. Check its placement rules.';
+  }
   return 'Another play condition is not met. Check the required effects, production, and targets in the card rules.';
 }
 

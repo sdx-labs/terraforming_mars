@@ -72,7 +72,22 @@ for(const [index,color] of ['red','green','yellow','blue','black','purple'].entr
 Object.assign(contrast.table.game.spaces.find(s=>s.a9==='A1'),{highlight:'noctis'});
 Object.assign(contrast.table.game.spaces.find(s=>s.a9==='A2'),{spaceType:'ocean'});
 contrast.table.decision.options[1].spaces.push(spaceId('A2'));
-const fixtures={catalog,rooms:{setup,placement,action,late,waiting,solo,contrast,drafting,'drafting-waiting':draftingWaiting,...keyboardRooms},spaceId:spaceId('E5')};
+// Deliberately edited public-board fixtures; the real engine supplies all
+// availability metadata. These are presentation states, not accepted play journals.
+const specialGame=await replayGame(fixture({prelude:false,beginner:true}),[]),specialPlayer=specialGame.players[0];
+const specialPool=[...specialGame.projectDeck.drawPile,...specialGame.players.flatMap(player=>player.cardsInHand)];
+specialPlayer.cardsInHand=['Mining Area','Mining Rights','Industrial Center','Urbanized Area','Artificial Lake','Tardigrades'].map(name=>specialPool.find(card=>card.name===name));
+specialPlayer.megaCredits=100;specialPlayer.production.energy=1;Reflect.set(specialGame,'temperature',0);
+const specialView=()=>{specialPlayer.waitingFor=undefined;specialPlayer.setWaitingFor(specialPlayer.getActions());return room(structuredClone(projectGame(specialGame,specialPlayer.id,0)));};
+for(const space of specialGame.board.spaces)if(space.spaceType==='land')space.tile={tileType:0};
+const placementUnavailable=specialView();placementUnavailable.title='Special placement choices';
+for(const space of specialGame.board.spaces)if(space.spaceType==='land')delete space.tile;
+for(const [a9,owner] of [['B3',specialPlayer],['C2',specialGame.players[1]]]){
+  const id=placementUnavailable.table.game.spaces.find(space=>space.a9===a9).id;
+  const space=specialGame.board.getSpaceOrThrow(id);space.tile={tileType:2};space.player=owner;
+}
+const placementRestored=specialView();placementRestored.title=placementUnavailable.title;placementRestored.revision=2;placementRestored.table.revision=2;
+const fixtures={catalog,rooms:{setup,placement,action,late,waiting,solo,contrast,drafting,'placement-unavailable':placementUnavailable,'placement-restored':placementRestored,'drafting-waiting':draftingWaiting,...keyboardRooms},spaceId:spaceId('E5')};
 const runtime=new Miniflare({modules:true,scriptPath:process.env.MARS_BROWSER_WORKER??'dist/server/index.js',compatibilityDate:'2026-01-01',cf:false});
 await runtime.dispatchFetch('http://fixture.local/');
 const server=createServer(async(req,res)=>{
