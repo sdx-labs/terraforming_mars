@@ -126,6 +126,142 @@ class WorkspaceBrowserTests(unittest.TestCase):
         expect(self.page.locator('[data-validation-field="spaceId"]')).to_have_value(self.fixtures["spaceId"])
         self.assertEqual(self.commands, [])
 
+    def keyboard_to(self, locator, backwards=False):
+        # Only real Tab presses move focus; never force focus or scroll to a field.
+        for _ in range(160):
+            if locator.count() == 1 and locator.evaluate('e=>e===document.activeElement'):
+                self.assertTrue(locator.evaluate("""e=>{
+                    const r=e.getBoundingClientRect(),hit=document.elementFromPoint(r.x+r.width/2,r.y+r.height/2);
+                    return !!hit&&(hit===e||e.contains(hit));
+                }"""), 'Keyboard focus must be visible and unobscured')
+                return
+            self.page.keyboard.press('Shift+Tab' if backwards else 'Tab')
+        self.fail('The requested control was not reachable through the tab order')
+
+    def keyboard_decision(self):
+        self.keyboard_to(self.page.locator('.skip-link'))
+        self.page.keyboard.press('Enter')
+        layout = self.page.locator('.workspace-controls summary')
+        mobile = self.page.locator('.mobile-table-nav').get_by_role('button', name='Decision', exact=True)
+        if mobile.is_visible():
+            self.keyboard_to(mobile)
+            self.page.keyboard.press('Enter')
+        elif layout.is_visible():
+            self.keyboard_to(layout)
+            self.page.keyboard.press('Space')
+            self.keyboard_to(self.page.locator('.panel-shortcuts').get_by_role('button', name='Decision', exact=True))
+            self.page.keyboard.press('Enter')
+
+    def keyboard_number(self, field, value):
+        self.keyboard_to(self.page.locator(f'.decision-form [data-validation-field="{field}"]'))
+        self.page.keyboard.press('ControlOrMeta+A')
+        self.page.keyboard.type(str(value))
+
+    def keyboard_select(self, field, first=False):
+        self.keyboard_to(self.page.locator(f'.decision-form [data-validation-field="{field}"]'))
+        self.page.keyboard.press('Enter')
+        self.page.keyboard.press('Home' if first else 'End')
+        if first:
+            self.page.keyboard.press('ArrowDown')  # Skip the empty placeholder.
+        self.page.keyboard.press('Enter')
+
+    def test_all_decision_types_with_only_the_keyboard(self):
+        units = {key: 0 for key in ['megacredits', 'steel', 'titanium', 'plants', 'energy', 'heat']}
+        payment = {key: 0 for key in ['auroraiData', 'floaters', 'heat', 'lunaArchivesScience', 'spireScience', 'megacredits', 'microbes', 'seeds', 'steel', 'titanium', 'graphene', 'kuiperAsteroids', 'plants']}
+        expected = {
+            'option': {'type': 'option'},
+            'amount': {'type': 'amount', 'amount': 3},
+            'player': {'type': 'player', 'player': 'purple'},
+            'resource': {'type': 'resource', 'resource': 'heat'},
+            'space': {'type': 'space', 'spaceId': self.fixtures['spaceId']},
+            'card': {'type': 'card', 'cards': ['Birds']},
+            'projectCard': {'type': 'projectCard', 'card': 'Mining Area', 'payment': {**payment, 'steel': 2, 'megacredits': 13}},
+            'payment': {'type': 'payment', 'payment': {**payment, 'steel': 2, 'megacredits': 7}},
+            'resources': {'type': 'resources', 'units': {**units, 'plants': 2, 'heat': 1}},
+            'productionToLose': {'type': 'productionToLose', 'units': {**units, 'megacredits': 1, 'energy': 1}},
+            'and': {'type': 'and', 'responses': [{'type': 'amount', 'amount': 3}, {'type': 'player', 'player': 'purple'}]},
+            'or': {'type': 'or', 'index': 1, 'response': {'type': 'amount', 'amount': 3}},
+            'initialCards': {'type': 'initialCards', 'responses': [{'type': 'card', 'cards': ['Mining Guild']}, {'type': 'card', 'cards': ['Donation', 'Business Empire']}, {'type': 'card', 'cards': ['Tardigrades']}]},
+        }
+        for width, height in [(1366, 768), (390, 844)]:
+            for kind, response in expected.items():
+                with self.subTest(viewport=(width, height), decision=kind):
+                    page = self.open_fixture('keyboard-' + kind, width=width, height=height)
+                    self.keyboard_decision()
+                    if kind in ['amount', 'and', 'or']:
+                        if kind == 'or':
+                            self.keyboard_to(page.locator('.action-options').get_by_role('button', name='Take resources', exact=True))
+                            page.keyboard.press('Enter')
+                        self.keyboard_number('amount', 3)
+                        page.keyboard.press('Enter')
+                    if kind in ['player', 'and']:
+                        self.keyboard_select('player')
+                    elif kind == 'resource':
+                        self.keyboard_select('resource')
+                    elif kind == 'space':
+                        self.keyboard_select('spaceId', first=True)
+                    elif kind == 'card':
+                        expect(page.locator('.prompt-card-grid > .prompt-card:first-child input')).to_be_disabled()
+                        self.keyboard_to(page.locator('.prompt-card-grid > .prompt-card:nth-child(2) input'))
+                        page.keyboard.press('Space')
+                        page.keyboard.press('ArrowRight')
+                        expect(page.locator('.prompt-card-grid > .prompt-card:nth-child(3) input')).to_be_checked()
+                        page.keyboard.press('Enter')
+                    elif kind in ['projectCard', 'payment']:
+                        if kind == 'projectCard':
+                            expect(page.locator('.project-option > button').first).to_be_disabled()
+                            self.keyboard_to(page.locator('.project-option > button').nth(2))
+                            page.keyboard.press('Enter')
+                        self.keyboard_number('payment.steel', 2)
+                        page.keyboard.press('Enter')
+                    elif kind in ['resources', 'productionToLose']:
+                        for key, count in response['units'].items():
+                            if count:
+                                self.keyboard_number('units.' + key, count)
+                        page.keyboard.press('Enter')
+                    elif kind == 'initialCards':
+                        for path, index in [('0', 1), ('1', 1), ('1', 2), ('2', 1)]:
+                            self.keyboard_to(page.locator(f'[data-prompt-path="{path}"] .prompt-card-grid > .prompt-card:nth-child({index}) input'))
+                            page.keyboard.press('Space')
+                            page.keyboard.press('Enter')
+                    self.keyboard_to(page.locator('.confirm'))
+                    self.assertEqual(self.commands, [], 'Only the explicit Confirm button may submit')
+                    self.screenshot(f'keyboard-{kind}-{width}x{height}')
+                    page.keyboard.press('Enter')
+                    expect(page.locator('.decision-form')).to_have_count(0)
+                    self.assertEqual(len(self.commands), 1)
+                    command = self.commands[0]
+                    self.assertTrue(command.pop('commandId'))
+                    self.assertEqual(command, {'expectedRevision': 1, 'type': 'decision', 'response': response, 'promptId': '1:p-0'})
+                    self.assert_page_fits()
+                    self.assert_clean()
+                    self.context.close()
+
+    def test_enter_in_fields_does_not_submit_a_choice(self):
+        for kind in ['amount', 'card']:
+            with self.subTest(field=kind):
+                page = self.open_fixture('keyboard-' + kind)
+                self.keyboard_decision()
+                if kind == 'amount':
+                    self.keyboard_number('amount', 3)
+                else:
+                    self.keyboard_to(page.locator('.prompt-card-grid > .prompt-card:nth-child(2) input'))
+                    page.keyboard.press('Space')
+                    self.keyboard_to(page.locator('.choice-filter-toggle'), backwards=True)
+                    page.keyboard.press('Enter')
+                    self.keyboard_to(page.get_by_role('searchbox', name='Search these choices'))
+                    page.keyboard.type('Tardigrades')
+                page.keyboard.press('Enter')
+                # Let the next UI state paint; any unexpected POST fails this assertion.
+                expect(page.locator('.decision-form')).to_be_visible()
+                self.assertEqual(self.commands, [], 'Editing a field must not implicitly confirm a game decision')
+                self.keyboard_to(page.locator('.confirm'))
+                page.keyboard.press('Enter')
+                expect(page.locator('.decision-form')).to_have_count(0)
+                self.assertEqual(len(self.commands), 1)
+                self.assert_clean()
+                self.context.close()
+
     def test_phone_economy_and_title_fit(self):
         for width, height in [(320, 720), (390, 844), (760, 1024)]:
             with self.subTest(viewport=(width, height)):

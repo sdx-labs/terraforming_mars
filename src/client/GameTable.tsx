@@ -147,7 +147,11 @@ export default function GameTable({room,catalog,disabled,managementDisabled=disa
       {paused&&<p className="notice" role="status">{archived?'This game is archived. Its progress is saved; the host can restore it from Manage game.':'Table paused by the host. Saved choices are preserved.'}</p>}
       {!prompt?<WaitingDecision table={table}/>:<>
         <div className="decision-title"><span className="private-label">Your private choice</span><h2 ref={heading} tabIndex={-1}>{prompt.type==='initialCards'?'Choose your starting cards':messageText(prompt.title,table)||'Choose an action'}</h2></div>
-        <form ref={form} noValidate className="decision-form" onSubmit={event=>{event.preventDefault();if(disabled||paused)return;if(issues.length)reviewIssue(issues[0]);else command('decision',{response:value,promptId:table.promptId});}}>
+        <form ref={form} noValidate className="decision-form" onKeyDown={event=>{
+          // Editing a field must not implicitly activate the default Confirm button.
+          // Keep native select, disclosure, button and IME interactions intact.
+          if(event.key==='Enter'&&!event.nativeEvent.isComposing&&event.target instanceof HTMLInputElement&&!['submit','button','reset','image'].includes(event.target.type))event.preventDefault();
+        }} onSubmit={event=>{event.preventDefault();if(disabled||paused)return;if(issues.length)reviewIssue(issues[0]);else command('decision',{response:value,promptId:table.promptId});}}>
           <div className="decision-scroll">{solo?.stage==='final-greenery'&&<p className="notice final-greenery-note">{FINAL_SOLO_GREENERY} <button type="button" className="text-button" onClick={()=>help.topic('solo')}>Solo rules</button></p>}<ResolutionContext context={resolution} spaces={table.game.spaces}/>{notice&&<p className="notice">{notice}</p>}
             <fieldset disabled={disabled||paused} className="decision-fields"><Prompt key={epoch} prompt={prompt} value={value} onChange={update} table={table} catalog={catalog} onBoardRequest={showBoard} issues={issues}/></fieldset>
           </div>

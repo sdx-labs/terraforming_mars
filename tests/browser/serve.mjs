@@ -38,7 +38,28 @@ const waiting=structuredClone(placement);waiting.table.decision=null;
 const solo=room(projectGame(await replayGame(fixture({count:1,soloTR:true}),[]),'p-0',0));
 solo.settings.soloTR=true;solo.title='Solo final greenery';solo.table.game.phase='production';solo.table.game.generation=12;
 solo.table.decision={type:'space',title:'Place final greenery',spaces:[spaceId('E5'),spaceId('A1')]};
-const fixtures={catalog,rooms:{setup,placement,action,late,waiting,solo},spaceId:spaceId('E5')};
+const cards=(title,names,min,max)=>({type:'card',title,min,max,cards:names.map(name=>({name}))});
+const keyboardPrompts={
+  option:{type:'option',title:'Accept the benefit',buttonLabel:'Take this benefit'},
+  amount:{type:'amount',title:'Choose an amount',min:0,max:5},
+  player:{type:'player',title:'Choose a player',players:['red','purple']},
+  resource:{type:'resource',title:'Choose a resource',include:['steel','heat']},
+  space:{type:'space',title:'Choose a space',spaces:[spaceId('E5'),spaceId('A1')]},
+  card:{...cards('Choose a card',['Fish','Tardigrades','Birds'],1,1),cards:[{name:'Fish',isDisabled:true},{name:'Tardigrades'},{name:'Birds'}]},
+  projectCard:{type:'projectCard',title:'Play a project',cards:[{name:'Artificial Lake',calculatedCost:15,isDisabled:true},{name:'Mining Area',calculatedCost:17}]},
+  payment:{type:'payment',title:'Pay 11 M€',amount:11,paymentOptions:{steel:true}},
+  resources:{type:'resources',title:'Gain three resources',count:3},
+  productionToLose:{type:'productionToLose',title:'Lose two production',payProduction:{cost:2,units:{megacredits:-4,steel:1,titanium:0,plants:0,energy:1,heat:0}}},
+  and:{type:'and',title:'Choose amount and player',options:[{type:'amount',title:'Choose an amount',min:0,max:5},{type:'player',title:'Choose a player',players:['red','purple']}]},
+  or:{type:'or',title:'Choose one benefit',options:[{type:'option',title:'Take a card'},{type:'amount',title:'Take resources',min:0,max:5}]},
+  initialCards:{type:'initialCards',title:'Choose starting cards',options:[cards('Corporation',['Mining Guild','PhoboLog'],1,1),cards('Preludes',['Donation','Business Empire'],2,2),cards('Buy projects',['Tardigrades','Birds'],0,2)]},
+};
+const keyboardRooms=Object.fromEntries(Object.entries(keyboardPrompts).map(([type,prompt])=>{
+  const current=structuredClone(placement);current.title=`Keyboard ${type}`;current.table.decision=prompt;
+  if(type==='initialCards')current.table.game.phase='research';
+  return [`keyboard-${type}`,current];
+}));
+const fixtures={catalog,rooms:{setup,placement,action,late,waiting,solo,...keyboardRooms},spaceId:spaceId('E5')};
 const runtime=new Miniflare({modules:true,scriptPath:process.env.MARS_BROWSER_WORKER??'dist/server/index.js',compatibilityDate:'2026-01-01',cf:false});
 await runtime.dispatchFetch('http://fixture.local/');
 const server=createServer(async(req,res)=>{
