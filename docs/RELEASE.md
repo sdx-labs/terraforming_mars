@@ -1,6 +1,24 @@
 # Private Site release record
 
-**Current release: version 7**, deployed successfully on December 1, 2026, at 00:46:17 UTC (November 30, 7:46:17 p.m. EST). It adds saved-table progress summaries and a manual copy-link fallback to the existing table/reference, action controls, game management and adjustable panels. Earlier release provenance and hosted evidence are retained below.
+**Current release: version 8**, deployed successfully on December 1, 2026, at 01:01:52 UTC (November 30, 8:01:52 p.m. EST). It adds field-linked validation, draft-preserving issue review and explicit payment reset to the existing table, reference, game management and adjustable panels. Earlier release provenance and hosted evidence are retained below.
+
+## Version 8: field-linked validation and issue navigation
+
+| Item | Verified value |
+| --- | --- |
+| Source commit | `aa730249afb78b826b9783b7387e31650e182dd0` |
+| Saved version | `appgprj_6b0d9e90cdfc819189d70e26ce2587ce~appgver_44143c6c9ddc8191b68a307fe9593e6f` |
+| Deployment | `appgdep_6b0e1c7a59b08191aae906fa1e8de677` |
+| Result | `succeeded` |
+| Local archive | `/workspace/terraforming-mars-ui-release-v8.tar` |
+| Archive SHA-256 | `0ac4d0caf01fc38b0cfdc6168486a70b514f08c895e065670387469dc2ec00c2` |
+| Game rules adapter / catalog / schema | `2` / `2` / unchanged |
+
+Advisory errors now retain their original nested prompt path and affected field. Messages are associated with controls/groups, and **Review first issue** or the complete issue list focuses the actual choice without changing the draft. Nested space review aligns the one main map. Starting-card affordability points to projects, individual numeric failures remain distinct from aggregate totals, and **Reset payment** explicitly restores only the current payment. Confirmation and the form submit handler continue to reject invalid drafts; the server remains authoritative.
+
+The focused gate passed **45 checks**, then the full application gate passed **174/174** after the focus guards. Six new checks cover original paths, unchanged responses/legacy messages, precise payment and unit failures, nested placement/target correction, setup affordability, retained selections and paused review. A final CSS-only adjustment adds scrolling for small/narrow decision panels and compacts the review footer; its build passes. The container-query layout has not been rendered or measured in a browser. Existing panel, payment, six-seat, solo, replay and Worker checks pass, and the earlier 969 selected inherited-rule result was not rerun. No rules, server API, save, vendor, adapter, catalog or schema change occurred.
+
+The clean separate deployment checkout was fast-forwarded, built, pushed without force and read back as the exact source above. Native deployment succeeded; `get_site_version` confirms version 8, that source and nine normalized archive files. `get_site` confirms active status, one owner, no groups and zero external visitors. No browser was opened or production game mutated. UX-22 remains in progress: rendered/device, assistive-technology and broader keyboard acceptance remain open, alongside independent content and six-human validation. The broader UI/UX goal stays active.
 
 ## Version 7: saved-table progress and copy-link fallback
 
