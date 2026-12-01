@@ -1,6 +1,24 @@
 # Private Site release record
 
-**Current release: version 19**, deployed successfully on December 1, 2026, at 03:22:58 UTC (November 30, 10:22:58 p.m. EST). It adds selected-card counts and purchase review beside confirmation, with shortcuts that preserve current choices. Earlier release provenance and hosted evidence are retained below.
+**Current release: version 20**, deployed successfully on December 1, 2026, at 03:33:40 UTC (November 30, 10:33:40 p.m. EST). It explains failed resource alternatives and missing eligible resource targets for the viewer’s own unused card actions without changing eligibility. Earlier release provenance and hosted evidence are retained below.
+
+## Version 20: action alternatives and resource targets
+
+| Item | Verified value |
+| --- | --- |
+| Source commit | `0f6abd40cfa57a589d27715c0fdf1a45deebd152` |
+| Saved version | `appgprj_6b0d9e90cdfc819189d70e26ce2587ce~appgver_02be2d98744481919389e6d4d764c802` |
+| Deployment | `appgdep_6b0e400d275c8191a847bca5bb858768` |
+| Result | `succeeded` |
+| Local archive | `/workspace/terraforming-mars-ui-release-v20.tar` |
+| Archive SHA-256 | `d29c7ca35f693cbdce984ab8fd571a7b8149a3ef1542019074ff74082c94ee5e` |
+| Game rules adapter / catalog / schema | `2` / `2` / unchanged |
+
+Electro Catapult explains both failed stock alternatives while preserving either plant or steel as a valid route. An alternative explanation requires every actual immediate branch to have failed with a known stock shortage, with a four-branch cap; unsupported/nested/mixed/skipped cases remain general. Predators explains an observed empty eligible animal-target list without another scan or target identities. Protected Habitats, Pets, own cards, Predators itself and the solo exception follow original rules. Used/actually offered actions remain authoritative, and opponents receive only public action-use state.
+
+The final application gate passed **248/248**; the focused eligibility gate passed 23 tests and the new DOM journey passed separately. Four new engine/logic checks cover either resource route, free alternatives and conservative fallback; seven target scenarios against the unobserved engine; error propagation/trace cleanup and viewer-only projection. Fixture naming and wall-clock fields are normalized for saved-state comparison. Existing comparisons across all 38 reusable actions now count target queries as well as eligibility/payment/draw calls. Menus, warnings, RNG and normalized saves match. The new DOM journey retains an edited 20 M€ payment through help and moved/resized panels, limits detail to the viewer, honors actual-offer precedence and submits the original option index only after confirmation. Six-seat/full-game, Worker/D1, privacy/access-loss, restart/retry and other eligibility gates pass. The earlier selected inherited-rule suite was not rerun.
+
+Only additive diagnostic reason variants changed. No vendor, rules callback, command input, saved-input order, adapter, catalog or schema changed, and no extra gate or action callback is invoked. The existing upstream display-model check remains outside diagnostic capture. A separate clean deployment checkout built and pushed the exact source without force and read it back. Native publication succeeded at **03:33:40.092650 UTC**; `get_site_version` confirms version 20, its source and nine normalized archive files (1,853,440 bytes; normalized hash `5b16fba0ab310cf0aa555c65776e5ad1447a5897311e3aa61916e93ac6271a60`). `get_site` confirms active status, one owner, no groups and zero external visitors. No browser was opened or production game mutated. Finer bespoke effects, unsupported alternative/special-follow-up explanations, content/edition review and rendered/device/assistive-technology/six-human acceptance remain open. UX-16 and the broader UI/UX goal remain active.
 
 ## Version 19: confirmation-adjacent card review
 
