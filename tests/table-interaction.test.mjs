@@ -9,6 +9,7 @@ import {fixture} from './helpers.mjs';
 import {catalogueLookup} from '../src/client/state.ts';
 import {LAYOUT_KEY, PANEL_IDS} from '../src/client/table-layout.ts';
 import {DISPLAY_KEY} from '../src/client/display-preferences.ts';
+import {audioFixture} from './audio-fixture.mjs';
 
 const dom=new JSDOM('<!doctype html><html><body></body></html>',{url:'https://mars.example/',pretendToBeVisual:true});
 for(const key of ['window','document','HTMLElement','HTMLInputElement','HTMLSelectElement','Element','Node','Event','MouseEvent','KeyboardEvent','navigator','sessionStorage','localStorage','location','history']) Object.defineProperty(globalThis,key,{configurable:true,value:dom.window[key],writable:true});
@@ -1363,7 +1364,7 @@ test('table display changes preserve card content, filters, panel layout and an 
  assert.equal(surface.dataset.density,'compact');assert.equal(surface.dataset.motion,'reduce');
  assert.ok(field('Steel')===edited);assert.ok(container.querySelector('.hand-cards .game-card')===card);assert.equal(card.textContent,content);
  assert.equal(field('Steel').value,'2');assert.equal(field('M€').value,'13');assert.equal(container.querySelector('.hand-dock input').value,'Mining');assert.equal(localStorage.getItem(LAYOUT_KEY),layout);
- assert.deepEqual(JSON.parse(localStorage.getItem(DISPLAY_KEY)),{density:'compact',motion:'reduce'});assert.equal(saved.length,0);
+ assert.deepEqual(JSON.parse(localStorage.getItem(DISPLAY_KEY)),{density:'compact',motion:'reduce',turnSound:false});assert.equal(saved.length,0);
  const rules=card.querySelector('.card-explain');rules.focus();await click(rules);assert.match(container.querySelector('.reference-card').textContent,/Mining Area/);await click(button(container,'Close'));assert.ok(document.activeElement===rules);
  displayControl(container,'Table motion').focus();await eventOn(displayControl(container,'Table motion'),'keydown',{key:'Escape'});assert.equal(menu.open,false);assert.ok(document.activeElement===menu.querySelector('summary'));
  await click(menu.querySelector('summary'));await click(button(menu,'Reset display'));
@@ -1387,7 +1388,7 @@ test('remembered table display survives reopening and stays available through se
  assert.ok(container.querySelector('.waiting'));assert.ok(container.querySelector('.display-controls'));assert.equal(container.querySelector('.table-surface').dataset.motion,'reduce');
  current={...current,status:'archived'};await render(gameElement(current));await select(displayControl(container,'Table spacing'),'compact');
  assert.equal(container.querySelector('.table-surface').dataset.density,'compact');assert.match(container.querySelector('.action-region').textContent,/archived/);assert.equal(saved.length,0);
- assert.deepEqual(JSON.parse(localStorage.getItem(DISPLAY_KEY)),{density:'compact',motion:'reduce'});
+ assert.deepEqual(JSON.parse(localStorage.getItem(DISPLAY_KEY)),{density:'compact',motion:'reduce',turnSound:false});
 });
 
 test('unavailable preference storage never blocks display controls or game drafts and recovers on a successful write',async t=>{
@@ -1398,9 +1399,69 @@ test('unavailable preference storage never blocks display controls or game draft
  const choice=container.querySelector('.prompt-card input');await click(choice);
  const menu=container.querySelector('.display-controls'),surface=container.querySelector('.table-surface');
  assert.match(menu.textContent,/apply for this visit/);await select(displayControl(container,'Table spacing'),'compact');assert.equal(surface.dataset.density,'compact');assert.equal(storage.getItem(DISPLAY_KEY),null);assert.equal(choice.checked,true);
- failRead=false;failWrite=false;await select(displayControl(container,'Table motion'),'reduce');assert.doesNotMatch(menu.textContent,/could not remember/);assert.deepEqual(JSON.parse(storage.getItem(DISPLAY_KEY)),{density:'compact',motion:'reduce'});
+ failRead=false;failWrite=false;await select(displayControl(container,'Table motion'),'reduce');assert.doesNotMatch(menu.textContent,/could not remember/);assert.deepEqual(JSON.parse(storage.getItem(DISPLAY_KEY)),{density:'compact',motion:'reduce',turnSound:false});
  failRemove=true;await click(button(menu,'Reset display'));assert.equal(surface.dataset.density,'comfortable');assert.equal(surface.dataset.motion,'system');assert.match(menu.textContent,/apply for this visit/);assert.ok(storage.getItem(DISPLAY_KEY));assert.equal(choice.checked,true);
  failRemove=false;await click(button(menu,'Reset display'));assert.equal(storage.getItem(DISPLAY_KEY),null);assert.match(menu.textContent,/Default table display restored/);assert.equal(saved.length,0);
+});
+
+function mockTurnAudio(t,options={}){
+ const fixture=audioFixture(options),previous=Object.getOwnPropertyDescriptor(window,'AudioContext');
+ Object.defineProperty(window,'AudioContext',{configurable:true,value:fixture.AudioContext});
+ t.after(()=>{if(previous)Object.defineProperty(window,'AudioContext',previous);else delete window.AudioContext;});
+ return fixture;
+}
+
+test('turn sound is off by default and explicit previews, disabling and reset preserve an edited payment',async t=>{
+ const audio=mockTurnAudio(t),saved=[],current=room({type:'projectCard',title:'Play a project',cards:[{name:'Mining Area',calculatedCost:17}]});
+ const {container}=await mounted(t,gameElement(current,(...args)=>saved.push(args)));
+ const field=name=>[...container.querySelectorAll('.prompt-counter')].find(l=>l.textContent.startsWith(name))?.querySelector('input');
+ await input(field('Steel'),2);const edited=field('Steel'),toggle=container.querySelector('.turn-sound input');
+ assert.equal(toggle.checked,false);assert.equal(audio.contexts.length,0);assert.equal(button(container,'Test sound'),undefined);
+ await click(toggle);assert.equal(audio.voices.length,1);assert.equal(toggle.checked,true);assert.match(container.querySelector('.turn-sound-status').textContent,/Sound is ready/);
+ assert.deepEqual(JSON.parse(localStorage.getItem(DISPLAY_KEY)),{density:'comfortable',motion:'system',turnSound:true});
+ await select(container.querySelector('[data-panel="hand"] .panel-position'),'players');await eventOn(container.querySelector('.divider-right'),'keydown',{key:'ArrowLeft'});
+ await select(displayControl(container,'Table spacing'),'compact');await select(displayControl(container,'Table motion'),'reduce');
+ const layout=localStorage.getItem(LAYOUT_KEY),rules=container.querySelector('.hand-cards .card-explain');rules.focus();await click(rules);await click(button(container,'Close'));
+ assert.ok(field('Steel')===edited);assert.equal(field('Steel').value,'2');assert.equal(field('M€').value,'13');assert.equal(saved.length,0);assert.equal(audio.voices.length,1);
+ await click(toggle);assert.equal(audio.contexts[0].state,'closed');assert.equal(audio.voices[0].disconnected,true);
+ await click(toggle);assert.equal(audio.voices.length,2);await click(button(container.querySelector('.display-controls'),'Reset display'));
+ assert.equal(toggle.checked,false);assert.equal(audio.contexts[1].state,'closed');assert.equal(localStorage.getItem(DISPLAY_KEY),null);assert.equal(localStorage.getItem(LAYOUT_KEY),layout);assert.equal(field('Steel').value,'2');assert.equal(saved.length,0);
+ await click(container.querySelector('.confirm'));assert.equal(saved.length,1);assert.equal(saved[0][1].response.payment.steel,2);assert.equal(saved[0][1].response.payment.megacredits,13);
+});
+
+test('turn sound plays once after own waiting and stays silent on polls, follow-ups, retries, restore and identity changes',async t=>{
+ const audio=mockTurnAudio(t),saved=[];localStorage.setItem(DISPLAY_KEY,JSON.stringify({turnSound:true}));
+ let current=room(null);const element=(extra={})=>gameElement(current,(...args)=>saved.push(args),extra);
+ const {container,render}=await mounted(t,element());
+ assert.equal(audio.contexts.length,0);assert.match(container.querySelector('.turn-sound-status').textContent,/Test sound to enable/);
+ await click(button(container,'Test sound'));assert.equal(audio.voices.length,1);
+ current=structuredClone(current);current.revision++;current.table.players[1].hasRequiredDecision=true;await render(element());assert.equal(audio.voices.length,1,'another seat being ready is silent');
+ current=structuredClone(current);current.revision++;current.table.decision={type:'projectCard',title:'Play a project',cards:[{name:'Mining Area',calculatedCost:17}]};await render(element());assert.equal(audio.voices.length,2);
+ current=structuredClone(current);current.revision++;current.table.promptId='new-public-revision';await render(element());assert.equal(audio.voices.length,2);
+ current=structuredClone(current);current.table.decisionSequence++;current.table.decision={type:'amount',title:'Choose a follow-up amount',min:0,max:3};await render(element());assert.equal(audio.voices.length,2);
+ await render(element({disabled:true,blocked:'Check your last request'}));await render(element());assert.equal(audio.voices.length,2,'retry controls do not announce a new turn');
+ current=structuredClone(current);current.status='paused';current.table.decision=null;await render(element());
+ current=structuredClone(current);current.status='playing';current.table.decision={type:'option',title:'Continue'};await render(element());assert.equal(audio.voices.length,2,'restoring a paused table is silent');
+ current=structuredClone(current);current.table.game.phase='drafting';current.table.decision=null;current.table.draftPickSaved=true;await render(element());
+ current=structuredClone(current);current.table.decisionSequence++;current.table.draftPickSaved=false;current.table.decision={type:'card',title:'Choose a card',min:1,max:1,cards:[{name:'Fish'}]};await render(element());assert.equal(audio.voices.length,3);
+ current={...current,id:'another-table'};await render(element());assert.equal(audio.contexts[0].state,'closed');assert.equal(audio.voices.length,3);assert.match(container.querySelector('.turn-sound-status').textContent,/Test sound to enable/);
+ await render(null);await render(element());assert.equal(audio.contexts.length,1,'reopening saved-on preferences does not create audio');
+ await click(button(container,'Test sound'));assert.equal(audio.voices.length,4);
+ current=structuredClone(current);current.table.seatId='another-seat';current.table.color=current.table.players[1].color;await render(element());assert.equal(audio.contexts[1].state,'closed');assert.equal(audio.voices.length,4);assert.equal(saved.length,0);
+ assert.deepEqual(JSON.parse(localStorage.getItem(DISPLAY_KEY)),{turnSound:true},'no observed table/seat/readiness data is persisted');
+});
+
+test('pending turn-sound samples cancel on reset and unmount, and blocked audio remains recoverable without losing a choice',async t=>{
+ const audio=mockTurnAudio(t,{deferResume:true}),saved=[],current=room({type:'card',title:'Choose a card',min:1,max:1,cards:[{name:'Fish'}]});
+ const element=()=>gameElement(current,(...args)=>saved.push(args)),{container,render}=await mounted(t,element());
+ let choice=container.querySelector('.prompt-card input');await click(choice);await click(container.querySelector('.turn-sound input'));
+ assert.equal(button(container,'Test sound').disabled,true);assert.equal(audio.pending.length,1);
+ await click(button(container.querySelector('.display-controls'),'Reset display'));await act(async()=>audio.pending[0].resolve());assert.equal(audio.voices.length,0);assert.equal(choice.checked,true);assert.equal(audio.contexts[0].state,'closed');
+ await click(container.querySelector('.turn-sound input'));assert.equal(audio.pending.length,2);await render(null);await act(async()=>audio.pending[1].resolve());assert.equal(audio.voices.length,0);assert.equal(audio.contexts[1].state,'closed');
+ await render(element());choice=container.querySelector('.prompt-card input');await click(choice);await click(button(container,'Test sound'));assert.equal(audio.pending.length,3);
+ await act(async()=>audio.pending[2].reject(new Error('blocked by browser')));assert.match(container.querySelector('.turn-sound-status').textContent,/could not play sound/);assert.equal(choice.checked,true);assert.equal(audio.voices.length,0);
+ audio.options.deferResume=false;await click(button(container,'Test sound'));assert.equal(audio.voices.length,1);assert.match(container.querySelector('.turn-sound-status').textContent,/Sound is ready/);assert.equal(choice.checked,true);assert.equal(saved.length,0);
+ await click(container.querySelector('.turn-sound input'));assert.equal(audio.voices[0].disconnected,true);assert.equal(choice.checked,true);
 });
 
 test('dragging and position menus reorder actual panels, preserve choices, and reset without submitting',async t=>{

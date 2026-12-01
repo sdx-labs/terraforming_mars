@@ -36,6 +36,8 @@ Version 21 publishes the locally verified production-explanation increment after
 
 Version 22 publishes the locally verified display-preference increment after 256 passing application checks: comfortable/compact spacing, device-following/manual reduced table motion, device-only allowlisted settings and a reset independent of panel layout. Private choices and payments survive preference changes and storage failures. Opt-in sound/feedback and rendered/device acceptance remain open; UX-25 is in progress.
 
+The next opt-in turn-sound increment is implemented locally. Off-by-default sound uses only the viewer's waiting-to-choice transition, requires per-tab activation, and cancels pending playback on disabling/reset, identity changes or leaving. All 263 application checks, including four new logic/audio-controller checks and three DOM journeys, pass; publication is pending. Actual browser/device audio and rendered acceptance remain open; UX-25 is in progress.
+
 - [x] Audit current layout, cards/reference, turn flow, recovery, and accessibility from source; distinguish visual verification limits.
 - [x] Define desktop/tablet/phone layouts, card and object-help coverage, implementation dependencies, and measurable acceptance.
 - [ ] A: Validate representative fixtures, wireframes, and design tokens.

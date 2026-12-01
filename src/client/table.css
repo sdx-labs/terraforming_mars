@@ -216,6 +216,9 @@ button,.button-link,input,select,.panel,.notice,.error-banner{border-radius:5px}
 .display-controls select{width:100%;min-height:44px;font-size:1rem}
 .display-controls p{font-size:.9375rem;line-height:1.5;margin:6px 0 16px}
 .display-controls .display-storage{color:var(--table-muted)}
+.display-controls .turn-sound{flex-direction:row;align-items:center;gap:8px;min-height:44px}
+.display-controls .turn-sound input{width:20px;height:20px;margin:0;flex:none}
+.table-tools .turn-sound-status button{min-height:44px;font-size:.9375rem}
 .display-buttons{display:flex;flex-wrap:wrap;gap:8px}
 .table-tools .display-buttons button{min-height:44px;padding:6px 10px;font-size:.9375rem}
 .table-surface[data-density=compact] .game-card{padding:10px}
