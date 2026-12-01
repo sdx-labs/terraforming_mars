@@ -38,6 +38,7 @@ async function mounted(t,element) {
 }
 async function click(element){assert.ok(element,'Expected an interactive element');await act(async()=>element.dispatchEvent(new dom.window.MouseEvent('click',{bubbles:true,cancelable:true})));}
 async function input(element,value){assert.ok(element);await act(async()=>{Object.getOwnPropertyDescriptor(dom.window.HTMLInputElement.prototype,'value').set.call(element,String(value));element.dispatchEvent(new dom.window.Event('input',{bubbles:true}));});}
+async function select(element,value){assert.ok(element);await act(async()=>{element.value=value;element.dispatchEvent(new dom.window.Event('change',{bubbles:true}));});}
 function button(container,text){return [...container.querySelectorAll('button')].find(b=>b.textContent.trim()===text);}
 function gameElement(current,command=()=>{},extra={}){return React.createElement(Reference,{catalog,notes:rawCatalog.rulesNotes},React.createElement(GameTable,{room:current,catalog,command,disabled:false,acceptedCount:0,...extra}));}
 const spaces=original.game.spaces.filter(s=>s.spaceType==='ocean').slice(0,3).map(s=>s.id);
@@ -132,6 +133,87 @@ test('one main map supplies both nested placement choices without submitting unt
  await click(container.querySelector('.confirm'));
  assert.equal(saved.length,1);
  assert.deepEqual(saved[0][1].response.responses.map(r=>r.spaceId),[spaces[0],spaces[1]]);
+});
+
+test('error review focuses the exact nested choice, preserves placements and submits only after correction',async t=>{
+ const prompt={type:'and',title:'Resolve the effect',options:[{type:'space',title:'First ocean',spaces:[spaces[0]]},{type:'space',title:'Second ocean',spaces:spaces.slice(1)},{type:'player',title:'Choose a target',players:['green','purple']}]};
+ const saved=[];const {container}=await mounted(t,gameElement(room(prompt),(...args)=>saved.push(args)));
+ const group=path=>container.querySelector(`[data-prompt-path="${path}"]`);
+ const field=path=>group(path).querySelector('select');
+ await click(button(container,'Review first issue'));
+ assert.equal(document.activeElement,field('0'));assert.equal(field('0').getAttribute('aria-invalid'),'true');
+ const described=field('0').getAttribute('aria-describedby');assert.equal(document.getElementById(described).textContent,'Select a highlighted space.');
+ await select(field('0'),spaces[0]);assert.equal(field('0').hasAttribute('aria-invalid'),false);
+ await click(button(container,'Review first issue'));assert.equal(document.activeElement,field('1'));
+ assert.equal(field('0').value,spaces[0]);
+ await click(container.querySelector(`[data-space-id="${spaces[1]}"]`));
+ assert.equal(field('1').value,spaces[1],'error navigation aligns the shared board with the second choice');
+ await act(async()=>container.querySelector('.decision-form').dispatchEvent(new Event('submit',{bubbles:true,cancelable:true})));
+ assert.equal(saved.length,0);assert.equal(document.activeElement,field('2'));
+ await select(field('2'),'purple');assert.equal(container.querySelector('.decision-validation'),null);
+ assert.equal(container.querySelectorAll('[aria-invalid=true]').length,0);
+ await click(container.querySelector('.confirm'));
+ assert.deepEqual(saved[0][1].response.responses,[{type:'space',spaceId:spaces[0]},{type:'space',spaceId:spaces[1]},{type:'player',player:'purple'}]);
+});
+
+test('payment errors describe the exact input and reset only the payment after an explicit request',async t=>{
+ const prompt={type:'projectCard',title:'Play project',cards:[{name:'Mining Area',calculatedCost:17}]};
+ const saved=[];const {container}=await mounted(t,gameElement(room(prompt),(...args)=>saved.push(args)));
+ const field=key=>container.querySelector(`[data-validation-field="payment.${key}"]`);
+ await input(field('steel'),11);await click(button(container,'Review first issue'));
+ assert.equal(document.activeElement,field('steel'));assert.equal(field('steel').getAttribute('aria-invalid'),'true');
+ assert.match(document.getElementById(field('steel').getAttribute('aria-describedby')).textContent,/enough Steel/);
+ await input(field('steel'),2);await input(field('megacredits'),12);
+ await click(button(container,'Review first issue'));assert.equal(document.activeElement,field('megacredits'));
+ assert.match(document.getElementById(field('megacredits').getAttribute('aria-describedby')).textContent,/does not cover the cost/);
+ assert.equal(field('megacredits').hasAttribute('aria-invalid'),false,'a total-cost issue belongs to the payment group, not every valid number');
+ await input(field('megacredits'),13);assert.equal(container.querySelector('.decision-validation'),null);
+ await input(field('steel'),1.5);assert.equal(field('steel').getAttribute('aria-invalid'),'true');
+ await click(button(container,'Reset payment'));
+ assert.equal(field('megacredits').value,'17');assert.equal(field('steel').value,'0');assert.equal(saved.length,0);
+ assert.match(container.querySelector('.confirm').textContent,/Mining Area/);
+ assert.equal(container.querySelector('.decision-validation'),null);
+ await click(container.querySelector('.confirm'));
+ assert.equal(saved[0][1].response.card,'Mining Area');assert.equal(saved[0][1].response.payment.megacredits,17);
+});
+
+test('setup affordability is associated with the starting projects and review keeps every selected card',async t=>{
+ const card=(title,names,min,max)=>({type:'card',title,cards:names.map(name=>({name})),min,max,showSelectAll:true});
+ const prompt={type:'initialCards',title:'Starting cards',options:[card('Select corporation',['PhoboLog'],1,1),card('Select Preludes',['Great Aquifer','Mohole'],2,2),card('Select projects',['Fish','Birds','Mining Area','Media Group','Tardigrades','Aquifer Pumping','Space Mirrors','Ironworks'],0,8)]};
+ const saved=[];const {container}=await mounted(t,gameElement(room(prompt),(...args)=>saved.push(args)));
+ const group=path=>container.querySelector(`[data-prompt-path="${path}"]`);
+ await click(group('0').querySelector('input'));
+ await click(button(group('1'),'Select all'));await click(button(group('2'),'Select all'));
+ assert.match(group('2').querySelector('.field-errors').textContent,/cannot afford/);
+ assert.equal(group('0').querySelector('.field-errors'),null);assert.equal(group('1').querySelector('.field-errors'),null);
+ const selected=[...group('2').querySelectorAll('input')];assert.ok(selected.every(input=>input.checked));
+ await click(button(container,'Review first issue'));assert.equal(document.activeElement,selected[0]);
+ assert.ok(selected.every(input=>input.checked));assert.equal(saved.length,0);
+ await click(selected[0]);assert.equal(container.querySelector('.decision-validation'),null);
+ assert.match(container.querySelector('.setup-budget').textContent,/2 M€ left/);
+ await click(container.querySelector('.confirm'));assert.equal(saved[0][1].response.responses[2].cards.length,7);
+});
+
+test('allocation totals and production limits stay attached to the correct counters, including paused review',async t=>{
+ const units={megacredits:-3,steel:0,titanium:0,plants:0,energy:0,heat:0};
+ const current=room({type:'and',title:'Allocate resources',options:[{type:'resources',title:'Gain resources',count:3},{type:'productionToLose',title:'Reduce production',payProduction:{cost:2,units}},{type:'amount',title:'Choose amount',min:1,max:3}]});
+ const saved=[];const {container,render}=await mounted(t,gameElement(current,(...args)=>saved.push(args)));
+ const group=path=>container.querySelector(`[data-prompt-path="${path}"]`);
+ const field=(path,key)=>group(path).querySelector(`[data-validation-field="units.${key}"]`);
+ await click(button(container,'Review first issue'));assert.equal(document.activeElement,field('0','megacredits'));
+ assert.match(document.getElementById(field('0','megacredits').getAttribute('aria-describedby')).textContent,/exactly 3 resources/);
+ await input(field('0','plants'),3);await input(field('1','steel'),2);
+ await click(button(container,'Review first issue'));assert.equal(document.activeElement,field('1','steel'));
+ assert.equal(field('1','steel').getAttribute('aria-invalid'),'true');assert.match(group('1').querySelector('.field-errors').textContent,/cannot be reduced/);
+ await render(gameElement({...current,status:'paused'},(...args)=>saved.push(args)));
+ assert.equal(button(container,'Review first issue').disabled,true);assert.equal(field('0','plants').value,'3');
+ await render(gameElement(current,(...args)=>saved.push(args)));
+ await input(field('1','steel'),0);await input(field('1','megacredits'),2);
+ const amount=group('2').querySelector('input');await input(amount,4);await click(button(container,'Review first issue'));
+ assert.equal(document.activeElement,amount);assert.equal(amount.getAttribute('aria-invalid'),'true');
+ await input(amount,3);assert.equal(container.querySelector('.decision-validation'),null);assert.equal(saved.length,0);
+ await click(container.querySelector('.confirm'));assert.equal(saved[0][1].response.responses[0].units.plants,3);
+ assert.equal(saved[0][1].response.responses[1].units.megacredits,2);
 });
 
 test('choosing steel balances only M€ and submits the exact payment; manual overpayment is explicit',async t=>{

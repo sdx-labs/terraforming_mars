@@ -1,4 +1,17 @@
 /* The table uses stable regions; long choices scroll without moving confirmation. */
+.field-errors{font-size:.9375rem;color:#f3c29c;line-height:1.5;padding-left:1.25rem;margin:10px 0 0}
+.prompt-group input[aria-invalid=true],.prompt-group select[aria-invalid=true]{border-color:#f3c29c;box-shadow:inset 3px 0 #f3c29c}
+.prompt-group:focus{outline:2px solid var(--table-accent);outline-offset:3px}
+.decision-validation{color:#f3c29c;font-size:.875rem;line-height:1.4}
+.decision-validation>p{display:inline;font-size:inherit;margin:0 10px 0 0}
+.decision-validation>.text-button{padding:4px 0;min-height:32px;text-align:left}
+.decision-validation details{margin-top:4px}
+.decision-validation summary{min-height:32px;padding:4px 0}
+.decision-validation ul{margin:4px 0;padding:0;list-style:none;max-height:150px;overflow:auto}
+.decision-validation li+li{margin-top:4px}
+.decision-validation li button{display:flex;flex-direction:column;align-items:flex-start;gap:3px;width:100%;text-align:left;background:transparent;font-size:inherit;padding:6px 8px}
+.decision-validation li strong{font-size:.8125rem;font-weight:500;color:var(--table-muted)}
+.payment-editor>.subtle{margin:4px 6px 0 0}
 .room-grid{grid-template-columns:repeat(auto-fit,minmax(min(100%,280px),1fr))}
 .room-card{overflow-wrap:anywhere}
 .room-card[data-needs-action=true]{border-color:#b9d5be;box-shadow:inset 0 3px #b9d5be}
@@ -55,6 +68,13 @@ button,.button-link,input,select,.panel,.notice,.error-banner{border-radius:5px}
 /* Movable panels retain their own React state while their grid slots change. */
 .workspace-panel{display:flex;flex-direction:column;min-width:0;min-height:0;overflow:hidden;position:relative}
 .workspace-panel>.board-workspace,.workspace-panel>.action-region,.workspace-panel>.hand-dock,.workspace-panel>.player-rail{flex:1;min-width:0;min-height:0;grid-area:auto;margin:0}
+.workspace-panel[data-panel=action]{container-type:size;container-name:decision-panel}
+/* Short or narrow moved panels scroll as one flow instead of clipping their footer. */
+@container decision-panel (max-height:320px) or (max-width:240px){
+ .action-region{overflow:auto}
+ .decision-form{flex:none}
+ .decision-scroll{flex:none;overflow:visible}
+}
 .panel-layout-header{display:flex;align-items:center;gap:5px;min-height:32px;flex:none;padding:2px 6px;background:#2a353d;border:1px solid var(--table-line);border-bottom:0}
 .panel-layout-header h2{font-size:.875rem;margin:0;line-height:1.2;flex:1;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
 .panel-grip{font-size:1.25rem;min-width:24px;text-align:center;cursor:grab;user-select:none;color:#d7dfe0}

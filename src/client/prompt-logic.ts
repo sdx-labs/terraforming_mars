@@ -77,57 +77,69 @@ export function paymentTotal(prompt: PromptModel, response: ResponseModel, table
   return paymentFields(prompt, card, table, catalog).reduce((sum, field) => sum + (response.payment?.[field.key] ?? 0) * field.value, 0);
 }
 
-export function responseErrors(prompt: PromptModel, response: ResponseModel | undefined, table?: any, catalog: Catalog = {}): string[] {
-  if (!response || response.type !== prompt.type) return ['Choose a response.'];
+export type ResponseIssue = {path:number[]; field:string; message:string};
+
+/** Original option paths identify controls without changing response indices. */
+export function responseIssues(prompt:PromptModel, response:ResponseModel|undefined, table?:any, catalog:Catalog={}, path:number[]=[]):ResponseIssue[] {
+  const issue=(message:string,field='group',target=path):ResponseIssue=>({path:target,field,message});
+  if (!response || response.type !== prompt.type) return [issue('Choose a response.')];
   switch (prompt.type) {
     case 'option': return [];
     case 'or':
-      if (!Number.isInteger(response.index) || !prompt.options[response.index]) return ['Choose an action.'];
-      return responseErrors(prompt.options[response.index], response.response, table, catalog);
+      if (!Number.isInteger(response.index) || !prompt.options[response.index]) return [issue('Choose an action.','option')];
+      return responseIssues(prompt.options[response.index],response.response,table,catalog,[...path,response.index]);
     case 'and': case 'initialCards': {
-      if (response.responses?.length !== prompt.options.length) return ['Complete every choice.'];
-      const errors = prompt.options.flatMap((p: PromptModel, index: number) => responseErrors(p, response.responses[index], table, catalog));
-      if (prompt.type === 'initialCards') {
-        const corpName = response.responses[0]?.cards?.[0];
-        const corp = catalog[corpName];
-        const projects = response.responses.at(-1)?.cards?.length ?? 0;
-        if (corp && typeof corp.startingMegaCredits === 'number' && projects * (corp.cardCost ?? 3) > corp.startingMegaCredits) errors.push('Your corporation cannot afford all of these starting projects.');
+      if (response.responses?.length !== prompt.options.length) return [issue('Complete every choice.')];
+      const issues=prompt.options.flatMap((p:PromptModel,index:number)=>responseIssues(p,response.responses[index],table,catalog,[...path,index]));
+      if (prompt.type==='initialCards') {
+        const corp=catalog[response.responses[0]?.cards?.[0]];
+        const projects=response.responses.at(-1)?.cards?.length??0;
+        if(corp && typeof corp.startingMegaCredits==='number' && projects*(corp.cardCost??3)>corp.startingMegaCredits)
+          issues.push(issue('Your corporation cannot afford all of these starting projects.','cards',[...path,prompt.options.length-1]));
       }
-      return errors;
+      return issues;
     }
     case 'card': {
-      const selected = response.cards;
-      if (!Array.isArray(selected) || new Set(selected).size !== selected.length || selected.length < prompt.min || selected.length > prompt.max) return [`Select ${prompt.min === prompt.max ? prompt.min : `${prompt.min}–${prompt.max}`} card${prompt.max === 1 ? '' : 's'}.`];
-      if (selected.some((name: string) => !prompt.cards.some((c: any) => c.name === name && !c.isDisabled))) return ['A selected card is no longer available.'];
+      const selected=response.cards;
+      if(!Array.isArray(selected)||new Set(selected).size!==selected.length||selected.length<prompt.min||selected.length>prompt.max)
+        return [issue(`Select ${prompt.min===prompt.max?prompt.min:`${prompt.min}–${prompt.max}`} card${prompt.max===1?'':'s'}.`,'cards')];
+      if(selected.some((name:string)=>!prompt.cards.some((c:any)=>c.name===name&&!c.isDisabled)))return [issue('A selected card is no longer available.','cards')];
       return [];
     }
     case 'projectCard': case 'payment': {
-      const card = prompt.cards?.find((c: any) => c.name === response.card && !c.isDisabled);
-      if (prompt.type === 'projectCard' && !card) return ['Choose an available project.'];
-      const fields = paymentFields(prompt, card, table, catalog);
-      const errors: string[] = [];
-      for (const key of PAYMENT_KEYS) {
-        const amount = response.payment?.[key];
-        const field = fields.find(f => f.key === key);
-        if (!Number.isSafeInteger(amount) || amount < 0) errors.push('Payment must use whole, nonnegative amounts.');
-        else if (amount > 0 && !field) errors.push(`${LABELS[key]} cannot pay for this action.`);
-        else if (field && amount > field.available) errors.push(`You do not have enough ${field.label} available.`);
+      const card=prompt.cards?.find((c:any)=>c.name===response.card&&!c.isDisabled);
+      if(prompt.type==='projectCard'&&!card)return [issue('Choose an available project.','card')];
+      const fields=paymentFields(prompt,card,table,catalog),issues:ResponseIssue[]=[];
+      for(const key of PAYMENT_KEYS) {
+        const amount=response.payment?.[key],field=fields.find(f=>f.key===key);
+        const target=field?`payment.${key}`:'payment';
+        if(!Number.isSafeInteger(amount)||amount<0)issues.push(issue('Payment must use whole, nonnegative amounts.',target));
+        else if(amount>0&&!field)issues.push(issue(`${LABELS[key]} cannot pay for this action.`,'payment'));
+        else if(field&&amount>field.available)issues.push(issue(`You do not have enough ${field.label} available.`,target));
       }
-      if (paymentTotal(prompt, response, table, catalog) < (card?.calculatedCost ?? prompt.amount ?? 0)) errors.push('The payment does not cover the cost.');
-      return [...new Set(errors)];
+      if(paymentTotal(prompt,response,table,catalog)<(card?.calculatedCost??prompt.amount??0))issues.push(issue('The payment does not cover the cost.','payment'));
+      return issues.filter((item,index)=>issues.findIndex(other=>other.field===item.field&&other.message===item.message)===index);
     }
-    case 'space': return prompt.spaces.includes(response.spaceId) ? [] : ['Select a highlighted space.'];
-    case 'player': return prompt.players.includes(response.player) ? [] : ['Select an eligible player.'];
-    case 'amount': return Number.isSafeInteger(response.amount) && response.amount >= prompt.min && response.amount <= prompt.max ? [] : [`Choose a whole number from ${prompt.min} to ${prompt.max}.`];
-    case 'resource': return prompt.include.includes(response.resource) ? [] : ['Select a resource.'];
+    case 'space': return prompt.spaces.includes(response.spaceId)?[]:[issue('Select a highlighted space.','spaceId')];
+    case 'player': return prompt.players.includes(response.player)?[]:[issue('Select an eligible player.','player')];
+    case 'amount': return Number.isSafeInteger(response.amount)&&response.amount>=prompt.min&&response.amount<=prompt.max?[]:[issue(`Choose a whole number from ${prompt.min} to ${prompt.max}.`,'amount')];
+    case 'resource': return prompt.include.includes(response.resource)?[]:[issue('Select a resource.','resource')];
     case 'resources': case 'productionToLose': {
-      const units = response.units ?? {};
-      if (UNIT_KEYS.some(k => !Number.isSafeInteger(units[k]) || units[k] < 0)) return ['Choose whole, nonnegative amounts.'];
-      const count = prompt.type === 'resources' ? prompt.count : prompt.payProduction.cost;
-      if (UNIT_KEYS.reduce((sum, k) => sum + units[k], 0) !== count) return [`Select exactly ${count} ${prompt.type === 'resources' ? 'resources' : 'production steps'}.`];
-      if (prompt.type === 'productionToLose' && UNIT_KEYS.some(k => units[k] > (prompt.payProduction.units[k] + (k === 'megacredits' ? 5 : 0)))) return ['That production cannot be reduced by this much.'];
+      const units=response.units??{};
+      const invalid=UNIT_KEYS.filter(key=>!Number.isSafeInteger(units[key])||units[key]<0);
+      if(invalid.length)return invalid.map(key=>issue('Choose whole, nonnegative amounts.',`units.${key}`));
+      const count=prompt.type==='resources'?prompt.count:prompt.payProduction.cost;
+      if(UNIT_KEYS.reduce((sum,key)=>sum+units[key],0)!==count)return [issue(`Select exactly ${count} ${prompt.type==='resources'?'resources':'production steps'}.`,'units')];
+      if(prompt.type==='productionToLose')return UNIT_KEYS.filter(key=>units[key]>(prompt.payProduction.units[key]+(key==='megacredits'?5:0)))
+        .map(key=>issue('That production cannot be reduced by this much.',`units.${key}`));
       return [];
     }
-    default: return [`This ${prompt.type} decision needs a newer interface.`];
+    default: return [issue(`This ${prompt.type} decision needs a newer interface.`)];
   }
+}
+
+/** Compatibility text API; duplicate messages within one prompt remain collapsed. */
+export function responseErrors(prompt:PromptModel,response:ResponseModel|undefined,table?:any,catalog:Catalog={}):string[] {
+  const issues=responseIssues(prompt,response,table,catalog);
+  return issues.filter((issue,index)=>issues.findIndex(other=>other.path.join('.')===issue.path.join('.')&&other.message===issue.message)===index).map(issue=>issue.message);
 }

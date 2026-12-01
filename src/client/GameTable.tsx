@@ -1,4 +1,4 @@
-import React, {useEffect, useRef, useState} from 'react';
+import React, {useEffect, useId, useRef, useState} from 'react';
 import Board from './Board';
 import Prompt from './Prompt';
 import WaitingDecision from './WaitingDecision';
@@ -8,9 +8,10 @@ import {useWorkspaceLayout, WorkspaceControls, WorkspaceDividers, WorkspacePanel
 import {PANEL_IDS} from './table-layout';
 import Card, {TagList} from './Card';
 import {useReference} from './reference-context';
-import {initialResponse, LABELS, UNIT_KEYS, messageText} from './prompt-logic';
+import {initialResponse, LABELS, UNIT_KEYS, messageText, responseIssues, type ResponseIssue} from './prompt-logic';
 import {messageText as historyText} from './state';
-import {confirmLabel, currentChoice, draftErrors, reconcileDraft, selectCardAction, selectProject, setSpace, spaceChoices} from './table-state';
+import {confirmLabel, currentChoice, reconcileDraft, selectCardAction, selectProject, setSpace, spaceChoices} from './table-state';
+import {focusIssue, issueContext} from './validation';
 import {playedCardActionState} from './action-state';
 import {resolutionSourceLabel} from '../shared/resolution-context';
 import type {Catalog} from './reference-data';
@@ -78,6 +79,7 @@ export default function GameTable({room,catalog,disabled,managementDisabled=disa
   const value=isNew?(prompt?initialResponse(prompt,table,catalog):null):changed?(prompt?reconcileDraft(draft.prompt,prompt,draft.value,table,catalog):null):draft.value;
   const notice=isNew?'Your next decision is ready.':changed&&draft.edited?'The table changed. Review your selections; unavailable choices have been cleared.':draft.notice;
   const heading=useRef<HTMLHeadingElement>(null),previousEpoch=useRef(epoch);
+  const form=useRef<HTMLFormElement>(null),errorsId=useId();
   useEffect(()=>{
     setDraft({epoch,signature,prompt,value,edited:!isNew&&draft.edited,notice});
     if(previousEpoch.current!==epoch&&prompt)heading.current?.focus();
@@ -89,8 +91,11 @@ export default function GameTable({room,catalog,disabled,managementDisabled=disa
   const chooseFromCard=(response:any)=>{update(response);setMobileView('action');setChoiceFocus(n=>n+1);};
   useEffect(()=>{if(choiceFocus)heading.current?.focus();},[choiceFocus]);
   const [spacePath,setSpacePath]=useState<number[]>([]);
+  const [issueTarget,setIssueTarget]=useState<{issue:ResponseIssue;epoch:string;signature:string}|null>(null);
+  const reviewIssue=(issue:ResponseIssue)=>{setMobileView('action');if(issue.field==='spaceId')setSpacePath(issue.path);setIssueTarget({issue,epoch,signature});};
+  useEffect(()=>{if(issueTarget?.epoch===epoch&&issueTarget.signature===signature)focusIssue(form.current,issueTarget.issue);},[issueTarget,epoch,signature]);
   const choices=spaceChoices(prompt,value),placement=choices.find(c=>JSON.stringify(c.path)===JSON.stringify(spacePath))??choices[0];
-  const errors=draftErrors(prompt,value,table,catalog);
+  const issues=prompt&&value?responseIssues(prompt,value,table,catalog):[];
   const selecting=prompt&&value?currentChoice(prompt,value):null;
   const setup=prompt?.type==='initialCards';
   const canArrange=!setup&&table.game.phase!=='end';
@@ -121,13 +126,17 @@ export default function GameTable({room,catalog,disabled,managementDisabled=disa
       {paused&&<p className="notice" role="status">{archived?'This game is archived. Its progress is saved; the host can restore it from Manage game.':'Table paused by the host. Saved choices are preserved.'}</p>}
       {!prompt?<WaitingDecision table={table}/>:<>
         <div className="decision-title"><span className="private-label">Your private choice</span><h2 ref={heading} tabIndex={-1}>{prompt.type==='initialCards'?'Choose your starting cards':messageText(prompt.title,table)||'Choose an action'}</h2></div>
-        <form className="decision-form" onSubmit={event=>{event.preventDefault();if(!errors.length&&!disabled&&!paused)command('decision',{response:value,promptId:table.promptId});}}>
+        <form ref={form} noValidate className="decision-form" onSubmit={event=>{event.preventDefault();if(disabled||paused)return;if(issues.length)reviewIssue(issues[0]);else command('decision',{response:value,promptId:table.promptId});}}>
           <div className="decision-scroll"><ResolutionContext context={resolution} spaces={table.game.spaces}/>{notice&&<p className="notice" role="status">{notice}</p>}
-            <fieldset disabled={disabled||paused} className="decision-fields"><Prompt key={epoch} prompt={prompt} value={value} onChange={update} table={table} catalog={catalog} onBoardRequest={showBoard}/></fieldset>
+            <fieldset disabled={disabled||paused} className="decision-fields"><Prompt key={epoch} prompt={prompt} value={value} onChange={update} table={table} catalog={catalog} onBoardRequest={showBoard} issues={issues}/></fieldset>
           </div>
-          <div className="decision-footer">{!!errors.length&&<p className="validation" id="decision-errors">{[...new Set(errors)].slice(0,3).join(' ')}</p>}
+          <div className="decision-footer">{!!issues.length&&<div className="decision-validation">
+            <p id={errorsId}>{issues.length} issue{issues.length===1?'':'s'} to review before confirming.</p>
+            <button type="button" className="text-button" disabled={disabled||paused} onClick={()=>reviewIssue(issues[0])} aria-label={`Review first issue: ${issueContext(prompt,issues[0],table)}. ${issues[0].message}`}>Review first issue</button>
+            <details><summary>Review all issues</summary><ul>{issues.map((issue,index)=><li key={`${issue.path.join('.')}:${issue.field}:${index}`}><button type="button" disabled={disabled||paused} onClick={()=>reviewIssue(issue)}><strong>{issueContext(prompt,issue,table)}</strong><span>{issue.message}</span></button></li>)}</ul></details>
+          </div>}
             {actionBlocked&&<p className="save-note" role="status">{actionBlocked}</p>}
-            <button type="submit" className="primary confirm" disabled={disabled||paused||errors.length>0} aria-describedby={errors.length?'decision-errors':undefined}>{actionBlocked||confirmLabel(prompt,value)}</button>
+            <button type="submit" className="primary confirm" disabled={disabled||paused||issues.length>0} aria-describedby={issues.length?errorsId:undefined}>{actionBlocked||confirmLabel(prompt,value)}</button>
             <small>Only confirmation submits this choice. Accepted steps are saved.</small>
           </div>
         </form>

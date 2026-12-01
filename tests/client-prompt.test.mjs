@@ -1,6 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import {initialResponse, responseErrors, emptyPayment, paymentFields, paymentTotal, messageText, PAYMENT_KEYS} from '../src/client/prompt-logic.ts';
+import {initialResponse, responseErrors, responseIssues, emptyPayment, emptyUnits, paymentFields, paymentTotal, messageText, PAYMENT_KEYS} from '../src/client/prompt-logic.ts';
 
 const table = {color: 'purple', players: [{color: 'purple', name: 'Sixth player', resources: {megacredits: 30, steel: 5, titanium: 5, heat: 10}, steelValue: 3, titaniumValue: 4}]};
 const catalog = {Building: {tags: ['building']}, Space: {tags: ['space']}, Plant: {tags: ['plant']}, Generic: {tags: []}};
@@ -67,4 +67,42 @@ test('production loss allows negative money production only down to minus five',
 test('structured messages substitute player names without rendering markup', () => {
   assert.equal(messageText({message: 'Pass the rest to ${0}', data: [{type: 2, value: 'purple'}]}, table), 'Pass the rest to Sixth player');
   assert.equal(messageText('<script>literal</script>'), '<script>literal</script>');
+});
+
+test('validation issues keep original nested paths and route starting-card affordability to its project choices',()=>{
+  const cards=(names,min,max)=>({type:'card',min,max,cards:names.map(name=>({name}))});
+  const setup={type:'initialCards',options:[cards(['Corp'],1,1),cards(['Prelude A','Prelude B'],2,2),cards(['Project A','Project B'],0,2)]};
+  const nested={type:'and',options:[{type:'space',spaces:['04']},{type:'or',options:[{type:'option'},setup]}]};
+  const selected={type:'and',responses:[{type:'space',spaceId:''},{type:'or',index:1,response:{type:'initialCards',responses:[{type:'card',cards:['Corp']},{type:'card',cards:['Prelude A','Prelude B']},{type:'card',cards:['Project A','Project B']}]}}]};
+  const before=structuredClone({nested,selected});
+  assert.deepEqual(responseIssues(nested,selected,table,{Corp:{startingMegaCredits:5}}),[
+    {path:[0],field:'spaceId',message:'Select a highlighted space.'},
+    {path:[1,1,2],field:'cards',message:'Your corporation cannot afford all of these starting projects.'},
+  ]);
+  assert.deepEqual({nested,selected},before,'validation cannot reorder or edit a choice');
+  const repeated={type:'and',options:[cards(['A'],1,1),cards(['B'],1,1)]};
+  assert.deepEqual(responseErrors(repeated,initialResponse(repeated)),['Select 1 card.','Select 1 card.'],'separate choices retain their own error');
+});
+
+test('field issues distinguish invalid amounts from aggregate costs and retain the existing advisory validity rules',()=>{
+  const payment={type:'payment',amount:5,paymentOptions:{steel:true}};
+  const tooMuch={type:'payment',payment:{...emptyPayment(),steel:6,megacredits:0}};
+  assert.deepEqual(responseIssues(payment,tooMuch,table).map(i=>i.field),['payment.steel']);
+  assert.deepEqual(responseIssues(payment,{type:'payment',payment:emptyPayment()},table).map(i=>i.field),['payment']);
+  const fractional={...tooMuch,payment:{...emptyPayment(),steel:1.5,megacredits:5.5}};
+  assert.deepEqual(responseIssues(payment,fractional,table).map(i=>i.field),['payment.megacredits','payment.steel']);
+  assert.deepEqual(responseErrors(payment,fractional,table),['Payment must use whole, nonnegative amounts.']);
+  const production={type:'productionToLose',payProduction:{cost:2,units:{...emptyUnits(),megacredits:-4}}};
+  assert.deepEqual(responseIssues(production,{type:'productionToLose',units:{...emptyUnits(),megacredits:2}}).map(i=>i.field),['units.megacredits']);
+  assert.deepEqual(responseIssues({type:'resources',count:3},{type:'resources',units:emptyUnits()}).map(i=>i.field),['units']);
+  for(const [p,value,field] of [
+    [{type:'amount',min:1,max:3},{type:'amount',amount:4},'amount'],
+    [{type:'resource',include:['heat']},{type:'resource',resource:''},'resource'],
+    [{type:'player',players:['red']},{type:'player',player:''},'player'],
+    [{type:'projectCard',cards:[]},{type:'projectCard',card:'',payment:emptyPayment()},'card'],
+    [{type:'or',options:[{type:'option'}]},{type:'or',index:5},'option'],
+  ])assert.equal(responseIssues(p,value)[0].field,field);
+  assert.deepEqual(responseIssues({type:'option'},{type:'option'}),[]);
+  assert.equal(responseIssues({type:'and',options:[{type:'option'}]},{type:'and',responses:[]})[0].field,'group');
+  assert.equal(responseIssues({type:'unknown'},{type:'unknown'})[0].field,'group');
 });
