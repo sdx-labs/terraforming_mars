@@ -4,6 +4,8 @@ import Prompt from './Prompt';
 import WaitingDecision from './WaitingDecision';
 import ResolutionContext from './ResolutionContext';
 import Objectives from './Objectives';
+import SoloObjective from './SoloObjective';
+import {FINAL_SOLO_GREENERY, soloObjective} from './solo-objective';
 import Activity, {RecentActivity} from './Activity';
 import TableManagement from './TableManagement';
 import {focusWorkspacePanel, useWorkspaceLayout, WorkspaceControls, WorkspaceDividers, WorkspacePanel} from './Workspace';
@@ -32,10 +34,10 @@ export function ResourceStrip({player}: {player:any}) {
 }
 
 function Tracks({table,soloTR}: {table:any;soloTR:boolean}) {
-  const help=useReference(),g=table.game;
+  const help=useReference(),g=table.game,solo=soloObjective(table,soloTR);
   const temperatureBonus=g.temperature< -24?'−24°C: +1 heat production':g.temperature< -20?'−20°C: +1 heat production':g.temperature<0?'0°C: place an ocean':g.temperature<8?'Target +8°C':'Complete';
   return <div className="table-tracks">
-    <button type="button" className="generation-track" onClick={()=>help.topic(table.players.length===1?'solo':'generation')}><span>Generation <strong>{g.generation}{table.players.length===1?` / ${g.lastSoloGeneration}`:''}</strong></span><small>{table.players.length===1?(soloTR?'Solo · reach 63 TR':'Solo · complete all three tracks'):g.phase==='action'?'Action phase':g.phase==='research'?'Research & setup':g.phase==='drafting'?'Research drafting':g.phase==='end'?'Final scores':g.phase}</small></button>
+    <button type="button" className="generation-track" onClick={()=>help.topic(solo?'solo':'generation')}><span>Generation <strong>{g.generation}{solo?` / ${g.lastSoloGeneration}`:''}</strong></span><small>{solo?solo.summary:g.phase==='action'?'Action phase':g.phase==='research'?'Research & setup':g.phase==='drafting'?'Research drafting':g.phase==='end'?'Final scores':g.phase}</small></button>
     <button type="button" className="global-track" onClick={()=>help.topic('global-tracks')}><span>Oxygen <strong>{g.oxygen}% <small>/ 14%</small></strong></span><progress max={14} value={g.oxygen} aria-label="Oxygen" aria-valuetext={`${g.oxygen} percent of 14 percent`}/><small>{g.oxygen<8?'8%: raise temperature':g.oxygen<14?'Target 14%':'Complete'}</small></button>
     <button type="button" className="global-track" onClick={()=>help.topic('global-tracks')}><span>Temperature <strong>{g.temperature}°C</strong></span><progress max={38} value={g.temperature+30} aria-label="Temperature" aria-valuetext={`${g.temperature} degrees Celsius; target plus 8`}/><small>{temperatureBonus}</small></button>
     <button type="button" className="global-track" onClick={()=>help.topic('oceans')}><span>Oceans <strong>{g.oceans} <small>/ 9</small></strong></span><progress max={9} value={g.oceans} aria-label="Oceans"/><small>{g.oceans===9?'Complete':`${9-g.oceans} remaining`}</small></button>
@@ -59,11 +61,11 @@ function PlayerRail({table,onInspect,onCompare,onActivity}: {table:any;onInspect
 }
 
 function Results({room,command,disabled}:any) {
-  const table=room.table,solo=table.players.length===1;
+  const table=room.table,solo=soloObjective(table,room.settings.soloTR);
   const players=[...table.players].sort((a:any,b:any)=>b.score.total-a.score.total||b.resources.megacredits-a.resources.megacredits);
   const leaders=players.filter((p:any)=>p.score.total===players[0].score.total&&p.resources.megacredits===players[0].resources.megacredits);
-  return <section className="results"><h2>{solo?table.game.soloWin?'Solo objective achieved':'Solo objective not reached':`${leaders.map((p:any)=>p.name).join(' & ')} ${leaders.length>1?'share the win':'wins'}`}</h2>
-    {solo&&<p>{room.settings.soloTR?'Reach 63 TR':'Complete oxygen, temperature and all nine oceans'} by generation {table.game.lastSoloGeneration}. Final greenery contributes to score, not a late objective win.</p>}
+  return <section className="results"><h2>{solo?solo.result:`${leaders.map((p:any)=>p.name).join(' & ')} ${leaders.length>1?'share the win':'wins'}`}</h2>
+    {solo&&<SoloObjective progress={solo}/>}
     <div className="table-scroll"><table><thead><tr>{['Player','Total','TR','Cards','Greenery','Cities','Milestones','Awards','M€'].map(h=><th key={h}>{h}</th>)}</tr></thead><tbody>{players.map((p:any)=><tr key={p.color}><th>{p.name}</th>{[p.score.total,p.score.terraformRating,p.score.victoryPoints,p.score.greenery,p.score.city,p.score.milestones,p.score.awards,p.resources.megacredits].map((n,i)=><td key={i}>{n}</td>)}</tr>)}</tbody></table></div>
     {!solo&&<p>Equal VP totals are separated by remaining M€. A tie after that is shared.</p>}
     {room.isHost&&<div className="result-actions"><button type="button" className="primary" disabled={disabled} onClick={()=>command('rematch')}>New game with these players</button></div>}
@@ -77,6 +79,7 @@ export default function GameTable({room,catalog,disabled,managementDisabled=disa
   const sound=useTurnSound({identity:`${room.id}:${table.seatId}`,enabled:display.preferences.turnSound,
     active:room.status==='playing'&&table.game.phase!=='end'&&!disabled&&!blocked,ready:!!prompt&&!table.draftPickSaved});
   const own=table.players.find((p:any)=>p.color===table.color);
+  const solo=soloObjective(table,room.settings.soloTR);
   const epoch=`${room.id}:${table.seatId}:${table.game.phase}:${table.decisionSequence??acceptedCount}`;
   const signature=JSON.stringify(prompt);
   const [draft,setDraft]=useState(()=>({epoch,signature,prompt,value:prompt?initialResponse(prompt,table,catalog):null,edited:false,notice:''}));
@@ -133,7 +136,7 @@ export default function GameTable({room,catalog,disabled,managementDisabled=disa
       {!prompt?<WaitingDecision table={table}/>:<>
         <div className="decision-title"><span className="private-label">Your private choice</span><h2 ref={heading} tabIndex={-1}>{prompt.type==='initialCards'?'Choose your starting cards':messageText(prompt.title,table)||'Choose an action'}</h2></div>
         <form ref={form} noValidate className="decision-form" onSubmit={event=>{event.preventDefault();if(disabled||paused)return;if(issues.length)reviewIssue(issues[0]);else command('decision',{response:value,promptId:table.promptId});}}>
-          <div className="decision-scroll"><ResolutionContext context={resolution} spaces={table.game.spaces}/>{notice&&<p className="notice" role="status">{notice}</p>}
+          <div className="decision-scroll">{solo?.stage==='final-greenery'&&<p className="notice final-greenery-note">{FINAL_SOLO_GREENERY} <button type="button" className="text-button" onClick={()=>help.topic('solo')}>Solo rules</button></p>}<ResolutionContext context={resolution} spaces={table.game.spaces}/>{notice&&<p className="notice" role="status">{notice}</p>}
             <fieldset disabled={disabled||paused} className="decision-fields"><Prompt key={epoch} prompt={prompt} value={value} onChange={update} table={table} catalog={catalog} onBoardRequest={showBoard} issues={issues}/></fieldset>
           </div>
           <div className={`decision-footer ${reviews.length?'has-choice-review':''}`}>

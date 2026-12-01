@@ -5,7 +5,7 @@ import {build} from 'esbuild';
 import {JSDOM} from 'jsdom';
 import React, {act} from 'react';
 import {replayGame, projectGame} from '../dist/engine.mjs';
-import {fixture} from './helpers.mjs';
+import {fixture, findChoice, minimalResponse, titleText} from './helpers.mjs';
 import {catalogueLookup} from '../src/client/state.ts';
 import {LAYOUT_KEY, PANEL_IDS} from '../src/client/table-layout.ts';
 import {DISPLAY_KEY} from '../src/client/display-preferences.ts';
@@ -1155,6 +1155,91 @@ test('solo objective comparison replaces multiplayer slots and retains the chose
  current=structuredClone(current);current.settings.prelude=true;current.settings.soloTR=true;current.table.game.lastSoloGeneration=12;
  await render(gameElement(current));assert.match(container.querySelector('.objective-comparison').textContent,/Reach 63 TR by generation 12/);
  assert.equal(container.querySelector('.objective-card'),null);
+});
+
+test('solo goal progress and last-generation reminders preserve payments through help, panels and polls',async t=>{
+ let current=room({type:'projectCard',title:'Play a project',cards:[{name:'Mining Area',calculatedCost:17}]});
+ current.table.players=current.table.players.slice(0,1);current.settings.prelude=false;
+ Object.assign(current.table.game,{generation:13,lastSoloGeneration:14,oxygen:13,temperature:6,oceans:8});
+ const saved=[],element=()=>gameElement(current,(...args)=>saved.push(args));
+ const {container,render}=await mounted(t,element());
+ const field=name=>[...container.querySelectorAll('.prompt-counter')].find(l=>l.textContent.startsWith(name))?.querySelector('input');
+ await input(field('Steel'),2);const edited=field('Steel');
+ assert.match(container.querySelector('.generation-track').textContent,/Generation 13 \/ 14Terraform · 3 tracks left/);
+ await click(button(container,'Objectives'));const progress=()=>container.querySelector('.solo-objective-progress');
+ assert.match(progress().querySelector('[data-goal="temperature"]').textContent,/6°C \/ \+8°C1 step remaining/);
+ assert.match(progress().querySelector('[data-goal="oxygen"]').textContent,/13% \/ 14%1 step remaining/);
+ assert.match(progress().querySelector('[data-goal="oceans"]').textContent,/8 \/ 91 ocean remaining/);
+ assert.match(progress().textContent,/1 more generation after this one/);
+ assert.equal(progress().getAttribute('aria-label'),'Solo goal progress');
+ assert.equal(progress().querySelector('[role="status"],[aria-live]'),null,'polls do not add a repeating goal announcement');
+ const rules=button(container.querySelector('.objective-comparison'),'Solo rules');rules.focus();await click(rules);await click(button(container,'Close'));assert.ok(document.activeElement===rules);
+ await select(container.querySelector('[data-panel="action"] .panel-position'),'board');await eventOn(container.querySelector('.divider-bottom'),'keydown',{key:'ArrowUp'});
+ current=structuredClone(current);current.revision++;current.table.game.generation=14;current.table.game.oxygen=14;
+ await render(element());assert.match(container.querySelector('.generation-track').textContent,/Final generation · 2 tracks left/);
+ assert.match(progress().textContent,/Final generation: meet the objective before finishing your action phase/);
+ assert.match(progress().querySelector('[data-goal="oxygen"]').textContent,/Target reached/);
+ assert.ok(field('Steel')===edited);assert.equal(field('Steel').value,'2');assert.equal(field('M€').value,'13');
+ current=structuredClone(current);current.status='archived';await render(element());assert.equal(container.querySelector('.confirm').disabled,true);
+ assert.match(progress().textContent,/by generation 14/);assert.equal(saved.length,0);
+ current={...current,status:'playing'};await render(element());await click(container.querySelector('.confirm'));
+ assert.equal(saved.length,1);assert.equal(saved[0][1].response.payment.steel,2);assert.equal(saved[0][1].response.payment.megacredits,13);
+ assert.deepEqual(Object.keys(JSON.parse(localStorage.getItem(LAYOUT_KEY))).sort(),['bottom','left','order','right']);
+ assert.equal(localStorage.length,1,'goal state is not stored as a device preference');
+});
+
+for(const prelude of [false,true])test(`solo ${prelude?'Prelude':'base'} final greenery keeps the real choice through rules and panel changes, then shows the reported result`,async t=>{
+ const game=await replayGame(fixture({count:1,prelude,soloTR:true}),[]),player=game.players[0];
+ for(let step=0;game.phase!=='action'&&step<30;step++){
+   player.process(minimalResponse(player.getWaitingFor().toModel(player)));await Promise.resolve();
+ }
+ assert.equal(game.phase,'action');game.generation=prelude?12:14;player.terraformRating=63;
+ Reflect.set(game,'oxygenLevel',13);Reflect.set(game,'temperature',8);
+ game.board.spaces.filter(s=>s.spaceType==='ocean').slice(0,9).forEach(s=>{s.tile={tileType:1};s.player=undefined;});
+ player.production.override({plants:1});player.plants=player.plantsNeededForGreenery-1;
+ player.process(findChoice(player.getWaitingFor().toModel(player),p=>p.type==='option'&&titleText(p.title)==='Pass for this generation'));await Promise.resolve();
+ assert.equal(game.phase,'production');
+ let current=room(null,{title:'Solo deadline',settings:{prelude,corporateEra:true,soloTR:true},table:projectGame(game,player.id,1)});
+ const saved=[],element=()=>gameElement(current,(...args)=>saved.push(args));
+ const {container,render}=await mounted(t,element());
+ assert.match(container.querySelector('.generation-track').textContent,/Final greenery · scoring/);
+ const note=container.querySelector('.final-greenery-note');assert.match(note.textContent,/does not raise oxygen or TR.*Normal placement bonuses still apply/s);
+ assert.doesNotMatch(container.querySelector('.generation-track').textContent,/objective achieved/);
+ const spacePrompt=current.table.decision.options.find(p=>p.type==='space');
+ const spaceId=spacePrompt.spaces.find(id=>game.board.getSpaceOrThrow(id).bonus.length===0);assert.ok(spaceId);
+ await click(button(container,'Select space for greenery tile'));await click(container.querySelector(`[data-space-id="${spaceId}"]`));
+ const rules=button(note,'Solo rules');rules.focus();await click(rules);await click(button(container,'Close'));assert.ok(document.activeElement===rules);
+ await select(container.querySelector('[data-panel="action"] .panel-position'),'board');await eventOn(container.querySelector('.divider-right'),'keydown',{key:'ArrowLeft'});
+ current={...current,revision:2};await render(element());
+ assert.equal(container.querySelector(`[data-space-id="${spaceId}"]`).getAttribute('aria-pressed'),'true');assert.equal(saved.length,0);
+ await click(container.querySelector('.confirm'));assert.equal(saved.length,1);
+ const expected=findChoice(current.table.decision,p=>p.type==='space');expected.response.spaceId=spaceId;
+ assert.deepEqual(saved[0][1].response,expected);player.process(saved[0][1].response);await Promise.resolve();
+ assert.equal(game.phase,'end');assert.equal(game.getOxygenLevel(),13);assert.equal(player.terraformRating,63);
+ current={...current,status:'finished',revision:3,table:projectGame(game,player.id,3)};await render(element());
+ assert.equal(container.querySelector('.final-greenery-note'),null);
+ assert.equal(container.querySelector('.results h2').textContent,'Solo objective achieved');
+ assert.match(container.querySelector('.results [data-goal="tr"]').textContent,/63 \/ 63 TRTarget reached/);
+ assert.match(container.querySelector('.results').textContent,new RegExp(`by generation ${prelude?12:14}`));
+ await click(button(container,'Objectives'));assert.equal(container.querySelectorAll('[data-goal]').length,1);
+ await click(button(container,'Results'));assert.equal(saved.length,1,'navigation never submits a second placement or starts a rematch');
+});
+
+test('solo results show the shortfall for both objectives without allowing score or current targets to override the result',async t=>{
+ let current=room(null),saved=[];
+ current.table.players=current.table.players.slice(0,1);current.table.players[0].score.total=200;current.table.players[0].terraformRating=62;
+ Object.assign(current.table.game,{phase:'end',soloWin:false,oxygen:13,temperature:8,oceans:9});current.status='finished';
+ const element=()=>gameElement(current,(...args)=>saved.push(args));const {container,render}=await mounted(t,element());
+ for(const prelude of [false,true])for(const soloTR of [false,true]){
+   current=structuredClone(current);current.settings={...current.settings,prelude,soloTR};current.table.game.generation=current.table.game.lastSoloGeneration=prelude?12:14;
+   await render(element());assert.equal(container.querySelector('.results h2').textContent,'Solo objective not reached');
+   const rows=container.querySelectorAll('.results [data-goal]');assert.equal(rows.length,soloTR?1:3);
+   assert.match(container.querySelector(`.results [data-goal="${soloTR?'tr':'oxygen'}"]`).textContent,soloTR?/1 TR remaining/:/1 step remaining/);
+   assert.doesNotMatch(container.querySelector('.results').textContent,/more generations|Final generation: meet/);
+ }
+ current=structuredClone(current);current.table.players[0].terraformRating=70;current.table.game.oxygen=14;await render(element());
+ assert.equal(container.querySelector('.results h2').textContent,'Solo objective not reached');
+ assert.equal(saved.length,0);assert.equal(container.querySelector('.final-greenery-note'),null);
 });
 
 test('activity visibility, typed mentions, generation search and reference links preserve the pending payment',async t=>{

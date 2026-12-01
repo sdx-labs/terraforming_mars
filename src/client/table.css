@@ -171,6 +171,12 @@ button,.button-link,input,select,.panel,.notice,.error-banner{border-radius:5px}
 .objective-comparison p{font-size:1rem;line-height:1.5;margin:8px 0}
 .objective-comparison header button,.objective-comparison .objective-note{font-size:.875rem}
 .objective-comparison .objective-note{color:var(--table-muted)}
+.solo-goal-counts{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,150px),1fr));gap:8px;margin:12px 0}
+.solo-goal-counts>div{min-width:0;border:1px solid var(--table-line);padding:10px;overflow-wrap:anywhere}
+.solo-goal-counts dt{font-size:.9375rem;color:var(--table-muted)}
+.solo-goal-counts dd{display:flex;flex-direction:column;gap:4px;margin:4px 0 0;font-size:1rem}
+.solo-goal-counts dd span,.solo-objective-progress .solo-goal-note{font-size:.875rem;color:var(--table-muted)}
+.final-greenery-note .text-button{min-height:44px}
 .objective-cards{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(340px,100%),1fr));gap:12px;margin-top:12px}
 .objective-card{min-width:0;background:#1b252e;border:1px solid var(--table-line);border-radius:5px;padding:12px}
 .objective-card h3{font-size:1.0625rem;margin:0}

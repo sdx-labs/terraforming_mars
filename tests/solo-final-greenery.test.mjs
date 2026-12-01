@@ -3,6 +3,7 @@ import assert from 'node:assert/strict';
 import {readFile} from 'node:fs/promises';
 import {projectGame, replayGame} from '../dist/engine.mjs';
 import {fixture, findChoice, minimalResponse, titleText} from './helpers.mjs';
+import {soloObjective} from '../src/client/solo-objective.ts';
 
 // Independent rule expectations: the base rulebook's Game End/Solo Variant
 // and the publisher Prelude rulebook's Solo Game (sources already reviewed in
@@ -73,6 +74,9 @@ for (const prelude of [false, true]) {
     assert.equal(player.terraformRating, trBefore);
     assert.equal(game.isSoloModeWin(), false);
     assert.equal(projectGame(game, player.id, 1).game.soloWin, false);
+    const progress=soloObjective(projectGame(game,player.id,1),false);
+    assert.equal(progress.result,'Solo objective not reached');
+    assert.equal(progress.rows.find(row=>row.id==='oxygen').remaining,1);
   });
 
   test(`solo ${label} TR: enough plants at TR62 cannot create a late TR63 win`, async () => {
@@ -85,6 +89,9 @@ for (const prelude of [false, true]) {
     assert.equal(player.terraformRating, 62);
     assert.equal(game.isSoloModeWin(), false);
     assert.equal(projectGame(game, player.id, 1).game.soloWin, false);
+    const progress=soloObjective(projectGame(game,player.id,1),true);
+    assert.equal(progress.result,'Solo objective not reached');
+    assert.equal(progress.rows[0].remaining,1);
   });
 
   test(`solo ${label} TR: a winner uses final-production plants without raising oxygen or TR`, async () => {
@@ -99,6 +106,9 @@ for (const prelude of [false, true]) {
     await passFinalTurn(game, player);
     assert.equal(game.phase, 'production', 'final greenery follows the last production');
     assert.equal(player.plants, cost, 'the final production supplies the missing plant');
+    const progress=soloObjective(projectGame(game,player.id,1),true);
+    assert.equal(progress.stage,'final-greenery');assert.equal(progress.met,true);
+    assert.equal(progress.result,null,'a pending final placement is not presented as a completed result');
     const prompt = player.getWaitingFor().toModel(player);
     assert.match(titleText(prompt.title), /final greenery/i);
     const response = findChoice(prompt, option => option.type === 'space');
@@ -117,5 +127,6 @@ for (const prelude of [false, true]) {
     const view = projectGame(game, player.id, 1);
     assert.equal(view.game.soloWin, true);
     assert.equal(view.game.phase, 'end');
+    assert.equal(soloObjective(view,true).result,'Solo objective achieved');
   });
 }

@@ -40,6 +40,8 @@ Version 23 publishes the locally verified optional turn-sound increment after 26
 
 Version 24 publishes the locally verified project-placement explanation increment after 267 passing application checks. It observes mandatory root placement failures without additional scans or a claim that the board is full. Eight cards/five board states and all 208 projects at scarce/developed/occupied states match the original engine; draft-preserving rules/panel navigation passes. Native publication confirms the exact source and unchanged owner-only access; bespoke/fixed-location reasons and rendered/human acceptance remain open. UX-16 stays in progress.
 
+The next solo-progress increment is locally verified after 274 passing application checks. It adds remaining TR/track progress, deadline reminders and final-greenery guidance, while final results use the game’s reported outcome. Real base/Prelude final placements and edited payments survive rules and panel changes. Publication is pending; rendered/device and human acceptance remain open. UX-19 stays in progress.
+
 - [x] Audit current layout, cards/reference, turn flow, recovery, and accessibility from source; distinguish visual verification limits.
 - [x] Define desktop/tablet/phone layouts, card and object-help coverage, implementation dependencies, and measurable acceptance.
 - [ ] A: Validate representative fixtures, wireframes, and design tokens.

@@ -1,5 +1,7 @@
 import React from 'react';
 import {useReference} from './reference-context';
+import SoloObjective from './SoloObjective';
+import {soloObjective, type SoloObjectiveTable} from './solo-objective';
 import type {Objective, ObjectiveScore} from '../shared/objectives';
 
 const milestones:Record<string,{condition:string;target:number}>= {
@@ -15,7 +17,7 @@ const awards:Record<string,{condition:string;unit:string}>= {
   Miner:{condition:'Most steel and titanium combined at game end.',unit:'Steel + titanium'},
 };
 type Player = {name:string;color:string};
-type Table = {color:string;players:Player[];game:{phase:string;lastSoloGeneration:number;milestones:Objective[];awards:Objective[]}};
+type Table = SoloObjectiveTable & {color:string;players:Player[];game:{milestones:Objective[];awards:Objective[]}};
 const resolved=(objective:Objective)=>Boolean(objective.color||objective.playerName);
 
 /** Ranking only compares already-public server counts; it does not calculate VP or eligibility. */
@@ -30,7 +32,8 @@ export default function Objectives({table,soloTR,onInspect}:{table:Table;soloTR:
   const name=(color:string)=>table.players.find(p=>p.color===color)?.name??color;
   const playerCell=(color:string)=><th scope="row"><button type="button" onClick={()=>onInspect(color)} aria-label={`Inspect ${name(color)} from objectives`}>{name(color)}{color===table.color?' · You':''}</button></th>;
   const claimed=table.game.milestones.filter(resolved).length,funded=table.game.awards.filter(resolved).length;
-  if(table.players.length===1)return <section className="objective-comparison"><h2 className="objectives-heading" tabIndex={-1}>Solo objective</h2><p>Milestones and awards are not used in solo play.</p><p>{soloTR?'Reach 63 TR':'Complete oxygen, temperature and all nine oceans'} by generation {table.game.lastSoloGeneration}.</p><button type="button" onClick={()=>help.topic('solo')}>Solo rules</button></section>;
+  const solo=soloObjective(table,soloTR);
+  if(solo)return <section className="objective-comparison"><h2 className="objectives-heading" tabIndex={-1}>Solo objective</h2><p>Milestones and awards are not used in solo play.</p><SoloObjective progress={solo}/><button type="button" onClick={()=>help.topic('solo')}>Solo rules</button></section>;
   return <div className="objective-comparison">
     <section aria-label="Milestone comparison"><header><h2 className="objectives-heading" tabIndex={-1}>Milestones</h2><button type="button" onClick={()=>help.topic('milestones')}>Milestone rules</button></header>
       <p>{claimed} of 3 claimed · {Math.max(0,3-claimed)} slot{claimed===2?'':'s'} left. Claiming costs 8 M€ and secures 5 VP.</p>
