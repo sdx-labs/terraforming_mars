@@ -1,6 +1,24 @@
 # Private Site release record
 
-**Current release: version 5**, deployed successfully on December 1, 2026, at 00:13:00 UTC (November 30, 7:13:00 p.m. EST). It adds grouped turn choices and current card-action state to the existing table, card reference, game-management and adjustable-panel interface. Earlier release provenance and hosted evidence are retained below.
+**Current release: version 6**, deployed successfully on December 1, 2026, at 00:31:06 UTC (November 30, 7:31:06 p.m. EST). It adds current-effect and confirmed-choice context to the existing table, card reference, action controls, game management and adjustable panels. Earlier release provenance and hosted evidence are retained below.
+
+## Version 6: current effect and confirmed-choice context
+
+| Item | Verified value |
+| --- | --- |
+| Source commit | `c6a0020276498f2d945c7b74a7b2262e0add7979` |
+| Saved version | `appgprj_6b0d9e90cdfc819189d70e26ce2587ce~appgver_de73988b9a588191aa5c4e7f562ab2f3` |
+| Deployment | `appgdep_6b0e1543a2cc8191afa6fed26182ceff` |
+| Result | `succeeded` |
+| Local archive | `/workspace/terraforming-mars-ui-release-v6.tar` |
+| Archive SHA-256 | `713b1ebdf12ea4afb4216e8e3749f2471b330f873ece3411a847e8a76da59efb` |
+| Game rules adapter / catalog / schema | `2` / `2` / unchanged |
+
+Follow-up choices display the originating effect, nested played cards, confirmed-choice count and last confirmed map space. Source names open contextual rules; the map and phone choice bar retain the effect while placing or browsing. The metadata is reconstructed during accepted-input replay and bounded by the engine's completed-action counter. It is private to the requesting seat, contains no hidden offer/deck data, and is never added to the save. Completed effects clear before the next normal action or Prelude. The interface invents neither a remaining-step total nor an undo operation.
+
+The full application gate passed **161/161**. New coverage exercises real Aquifer Pumping, standard Aquifer, Eccentric Sponsor/Flooding, Valley Trust and Business Network decisions, plus Great Aquifer's second ocean, all-seat replay equality, private-offer exclusion, rejected input, Worker/D1 restart and exact retry. DOM checks cover rules focus, panel browsing, an unchanged count for an unsent selection, one placement map and exact confirmation. Existing six-seat, solo, long-game, payment, management and panel checks pass. No rules, accepted-input semantics, vendor source, migrations or schema changed; the earlier selected 969 inherited-rule result was not rerun.
+
+The clean separate deployment checkout was fast-forwarded, built, pushed without force and read back as the exact source SHA above. Native deployment succeeded; `get_site_version` confirms version 6, that source and nine normalized archive files. `get_site` confirms active status, one owner, no groups and zero external visitors. No browser was opened, audience changed or production game mutated. Rendered/device, assistive-technology, independent content and six-human acceptance remain open. The broader UI/UX goal remains active.
 
 ## Version 5: grouped turn choices and card-action state
 

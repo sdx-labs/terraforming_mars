@@ -1,8 +1,8 @@
 # UI/UX implementation evidence
 
-November 30, 2026 (America/New_York). This record follows the [UI/UX plan](UI_UX_IMPROVEMENT_PLAN.md). Versions 2–4 delivered the first table/reference/recovery, game-management, adjustable-panel and structured-card increments. **Version 5** adds grouped turn choices and current card-action state from source `545f0061a9c52c94e94d675a3e29d51aec2e2be0`. Native deployment and exact source provenance are confirmed in [RELEASE.md](RELEASE.md), with owner-only access preserved. The complete program remains in progress.
+November 30, 2026 (America/New_York). This record follows the [UI/UX plan](UI_UX_IMPROVEMENT_PLAN.md). Versions 2–5 delivered the table/reference/recovery, game-management, adjustable-panel, structured-card and grouped-action increments. **Version 6** adds current-effect and confirmed-choice context from source `c6a0020276498f2d945c7b74a7b2262e0add7979`. Native deployment and exact source provenance are confirmed in [RELEASE.md](RELEASE.md), with owner-only access preserved. The complete program remains in progress.
 
-## Version 6 candidate: current effect and confirmed-choice context
+## Version 6: current effect and confirmed-choice context
 
 Pending follow-up decisions now show their originating card/action, nested played cards when applicable, a count of confirmed choices, and the last confirmed map space. Card names open the same rules reference without changing the pending response. The map repeats the current effect during placement, and the phone choice bar retains the effect while browsing other panels. The interface does not predict a total/remaining step count or offer to undo a saved choice.
 
@@ -10,7 +10,7 @@ The additive `resolutionContext` is derived from the existing offered input imme
 
 All **161/161 application checks pass**. Eight added tests and strengthened Great Aquifer assertions cover: real card-action and standard-project placements; Eccentric Sponsor → Flooding; Valley Trust's first-action Prelude offer; Business Network's private purchase offer; source clearing at the next action/Prelude; all-six-seat equality after replay; rejected inputs; and private-state exclusion. A disposable Worker/D1 checkpoint resumes at Great Aquifer's second ocean after restart. Exact retry returns the same context/count and receipt; rejected placement leaves the stored row unchanged, and completion clears context. The save document contains no new context field. DOM checks cover source-chain display, confirmed space, unchanged count during an unsent selection, one main board, panel browsing, rules/help focus, exact confirmation and context clearing.
 
-The game rules, accepted-input semantics, vendor tree, adapter 2, catalog format 2 and schema remain unchanged. The earlier selected 969 inherited-rule checks remain the baseline and were not rerun. This closes UX-12's local behavior criterion; rendered geometry, assistive technology, devices and six-human acceptance remain open. No browser was opened or production game mutated. Publication of the candidate is the next step.
+The game rules, accepted-input semantics, vendor tree, adapter 2, catalog format 2 and schema remain unchanged. The earlier selected 969 inherited-rule checks remain the baseline and were not rerun. This closes UX-12's local behavior criterion; rendered geometry, assistive technology, devices and six-human acceptance remain open. No browser was opened or production game mutated. Native publication and exact source provenance are confirmed in `RELEASE.md`, with the owner-only audience preserved.
 
 ## Version 5: grouped turn choices and card-action state
 
@@ -91,6 +91,6 @@ The managed preview relay and direct Cloud access to the Site were previously un
 
 Not yet established: rendered 1440×900/1366×768 fit, 320/390px reflow, contrast in all states, 200% zoom, screen-reader behavior, on-screen-keyboard usability, a visual comparison of the pre-redesign hosted save, six independently signed-in humans, or formative usability targets. The CSS defines those responsive regions; DOM assertions do not prove their geometry.
 
-Remaining implementation includes complete source reconciliation, detailed authoritative eligibility reasons, persisted table-list summaries, clipboard fallback, field-specific validation/focus, richer safe activity/return context and display preferences. Parent-effect/confirmed-choice context is locally verified in the version 6 candidate. The reference topics are a first authored set; the complete rule/exception coverage and edition review remain open.
+Remaining implementation includes complete source reconciliation, detailed authoritative eligibility reasons, persisted table-list summaries, clipboard fallback, field-specific validation/focus, richer safe activity/return context and display preferences. Parent-effect/confirmed-choice context is locally verified and published in version 6. The reference topics are a first authored set; the complete rule/exception coverage and edition review remain open.
 
 Backlog statuses have deliberately narrow meanings: `planned` has no implementation claim; `in_progress` has partial implementation or outstanding acceptance criteria; `locally_verified` has implemented behavior and focused automated evidence but still participates in integrated visual/human acceptance. No package is marked fully accepted by this record. The overarching goal stays active.
