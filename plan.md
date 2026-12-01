@@ -11,8 +11,8 @@ The new [UI/UX plan](docs/UI_UX_IMPROVEMENT_PLAN.md) and [28-work-package backlo
 - [x] Audit current layout, cards/reference, turn flow, recovery, and accessibility from source; distinguish visual verification limits.
 - [x] Define desktop/tablet/phone layouts, card and object-help coverage, implementation dependencies, and measurable acceptance.
 - [ ] A: Validate representative fixtures, wireframes, and design tokens.
-- [ ] B: Complete the persistent table increment. Shared cards, one placement board, explicit payments, stable drafts and recovery states are implemented; grouping, chained-action context and visual acceptance remain.
-- [ ] C: Complete reference, authoritative eligibility explanations and objective comparison. Explicit structured descriptions now cover all 268 cards and seven projects, with 147 passing application checks; independent source/edition review and visual acceptance remain open.
+- [ ] B: Complete the persistent table increment. Shared cards, one placement board, explicit payments, stable drafts, grouped turn choices and recovery states are implemented; chained-action context and visual acceptance remain.
+- [ ] C: Complete reference, detailed eligibility explanations and objective comparison. Structured descriptions cover all 268 cards and seven projects; current own action availability and public used-state labels are implemented, with 153 passing application checks. Independent source/edition review and visual acceptance remain open.
 - [ ] D: Complete setup/drafting, solo/results, lobby/recovery, responsive behavior, accessibility, and safe activity views. User-requested archive/restore/delete at any phase and adjustable desktop panels are published in version 3 and pass local checks; visual acceptance remains open.
 - [ ] E: Complete human/device acceptance of the full redesign. The first increments are published privately through version 4; visual/hosted-save comparison and six-person validation remain.
 

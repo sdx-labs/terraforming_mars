@@ -133,6 +133,74 @@ test('main hand selection enters the original project action without making a mo
  await click(container.querySelector('.confirm'));assert.equal(saved[0][1].response.index,1);assert.equal(saved[0][1].response.response.card,'Mining Area');
 });
 
+function actionRoom() {
+ const prompt={type:'or',title:'Take your next action',initialIdx:1,options:[
+   {type:'option',title:'Pass for this generation',warnings:['pass']},
+   {type:'projectCard',title:'Play project card',cards:[{name:'Mining Area',calculatedCost:17}]},
+   {type:'card',title:'Perform an action from a played card',selectBlueCardAction:true,min:1,max:1,cards:[{name:'Tardigrades'},{name:'Space Mirrors',isDisabled:true}]},
+   {type:'option',title:'End Turn'},
+   {type:'space',title:'Convert plants',spaces},
+ ]};
+ const current=room(prompt);
+ current.table.actionContext={kind:'turnActions',groups:[{id:'cards',indices:[2,1]},{id:'terraforming',indices:[4]},{id:'finish',indices:[3,0]}]};
+ const own=current.table.players.find(p=>p.color===current.table.color);
+ own.tableau=[{name:'Tardigrades',resources:0},{name:'Space Mirrors'},{name:'Ironworks'},{name:'Media Group'}];
+ own.actionsThisGeneration=['Ironworks'];
+ return current;
+}
+
+test('grouped turn choices keep protocol indices and choosing a tableau action preserves an edited payment',async t=>{
+ const current=actionRoom(),saved=[];
+ const {container}=await mounted(t,gameElement(current,(...args)=>saved.push(args)));
+ assert.deepEqual([...container.querySelectorAll('.turn-action-group h3')].map(e=>e.textContent),['Cards','Standard projects & resources','End turn or pass']);
+ assert.deepEqual([...container.querySelectorAll('.turn-action-group button')].map(e=>e.textContent),['Perform an action from a played card','Play project card','Convert plants','End Turn','Pass for this generation']);
+ const money=()=>[...container.querySelectorAll('.prompt-counter')].find(l=>l.textContent.startsWith('M€')).querySelector('input');
+ await input(money(),20);
+ await click(container.querySelector('[aria-label="Inspect Player 1, you"]'));
+ const card=name=>[...container.querySelectorAll('.table-detail .game-card')].find(c=>c.querySelector('h3').textContent===name);
+ assert.equal(card('Tardigrades').querySelector('.card-action-state').textContent,'Action available');
+ assert.equal(card('Ironworks').querySelector('.card-action-state').textContent,'Used this generation');
+ assert.equal(card('Space Mirrors').querySelector('.card-action-state').textContent,'Action unavailable now');
+ assert.equal(card('Media Group').querySelector('.card-action-state'),null);
+ assert.equal(card('Ironworks').querySelector('.card-select'),null);
+ assert.equal(card('Space Mirrors').querySelector('.card-select'),null);
+ await click(card('Tardigrades').querySelector('.card-select'));
+ assert.equal(saved.length,0);
+ assert.equal(document.activeElement,container.querySelector('.decision-title h2'));
+ assert.equal(container.querySelector('.confirm').textContent,'Use Tardigrades action');
+ await click(button(container,'Play project card'));
+ assert.equal(money().value,'20','tableau navigation retains the previous branch payment');
+ await click(card('Tardigrades').querySelector('.card-select'));
+ await click(container.querySelector('.confirm'));
+ assert.deepEqual(saved[0][1].response,{type:'or',index:2,response:{type:'card',cards:['Tardigrades']}});
+});
+
+test('tableau action controls track pause, used-state updates and ownership without guessing another player’s availability',async t=>{
+ let current=actionRoom();
+ const other=current.table.players[1];other.tableau=[{name:'Fish',resources:0}];other.actionsThisGeneration=[];
+ const {container,render}=await mounted(t,gameElement(current));
+ await click(container.querySelector('[aria-label="Inspect Player 1, you"]'));
+ const card=()=>[...container.querySelectorAll('.table-detail .game-card')].find(c=>c.querySelector('h3').textContent==='Tardigrades');
+ current={...current,status:'paused'};await render(gameElement(current));
+ assert.equal(card().querySelector('.card-action-state').textContent,'Table paused');
+ assert.equal(card().querySelector('.card-select').disabled,true);
+ current=structuredClone(current);current.status='playing';current.revision++;
+ current.table.players[0].actionsThisGeneration.push('Tardigrades');
+ current.table.decision.options[2].cards=[];
+ await render(gameElement(current));
+ assert.equal(card().querySelector('.card-action-state').textContent,'Used this generation');
+ assert.equal(card().querySelector('.card-select'),null);
+ current=structuredClone(current);current.revision++;current.table.game.generation++;
+ current.table.players[0].actionsThisGeneration=[];
+ current.table.decision.options[2].cards=[{name:'Tardigrades'}];
+ await render(gameElement(current));
+ assert.equal(card().querySelector('.card-action-state').textContent,'Action available');
+ await click(container.querySelector('[aria-label="Inspect Player 2"]'));
+ assert.equal(container.querySelector('.table-detail .card-action-state').textContent,'Not used this generation');
+ assert.equal(container.querySelector('.table-detail .card-select'),null);
+ assert.ok(!container.querySelector('.table-detail').textContent.includes('Action unavailable now'));
+});
+
 test('paused waiting state and unavailable reference are distinct from saving',async t=>{
  const current=room(null,{status:'paused'});const {container,render}=await mounted(t,gameElement(current));
  assert.match(container.textContent,/Table paused by the host/);assert.doesNotMatch(container.textContent,/Your turn is saved/);

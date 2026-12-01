@@ -9,7 +9,8 @@ import Card, {TagList} from './Card';
 import {useReference} from './reference-context';
 import {initialResponse, LABELS, UNIT_KEYS, messageText} from './prompt-logic';
 import {messageText as historyText} from './state';
-import {confirmLabel, currentChoice, draftErrors, reconcileDraft, selectProject, setSpace, spaceChoices} from './table-state';
+import {confirmLabel, currentChoice, draftErrors, reconcileDraft, selectCardAction, selectProject, setSpace, spaceChoices} from './table-state';
+import {playedCardActionState} from './action-state';
 import type {Catalog} from './reference-data';
 
 const MARKS:Record<string,string>={red:'R',green:'G',yellow:'Y',blue:'Bu',black:'Bk',purple:'P'};
@@ -82,6 +83,9 @@ export default function GameTable({room,catalog,disabled,managementDisabled=disa
   },[epoch,signature]);
   const update=(next:any)=>setDraft({epoch,signature,prompt,value:next,edited:true,notice:''});
   const [view,setView]=useState('board'),[inspectPlayer,setInspectPlayer]=useState(table.color),[handQuery,setHandQuery]=useState(''),[mobileView,setMobileView]=useState('action');
+  const [choiceFocus,setChoiceFocus]=useState(0);
+  const chooseFromCard=(response:any)=>{update(response);setMobileView('action');setChoiceFocus(n=>n+1);};
+  useEffect(()=>{if(choiceFocus)heading.current?.focus();},[choiceFocus]);
   const [spacePath,setSpacePath]=useState<number[]>([]);
   const choices=spaceChoices(prompt,value),placement=choices.find(c=>JSON.stringify(c.path)===JSON.stringify(spacePath))??choices[0];
   const errors=draftErrors(prompt,value,table,catalog);
@@ -98,7 +102,14 @@ export default function GameTable({room,catalog,disabled,managementDisabled=disa
       <nav className="table-view-nav" aria-label="Table information">{[['board','Mars'],['players','Public tableaux'],['objectives','Objectives'],['history','Activity']].map(([id,label])=><button type="button" key={id} aria-pressed={view===id} className={view===id?'selected':''} onClick={()=>setView(id)}>{label}</button>)}</nav>
       {table.game.phase==='end'?<Results room={room} command={command} disabled={disabled}/>:<>
         {view==='board'&&<Board spaces={table.game.spaces} players={table.players} allowed={disabled||paused?[]:placement?.prompt.spaces??[]} selected={placement?.value.spaceId} onSelect={placement&&!disabled&&!paused?spaceId=>update(setSpace(value,placement.path,spaceId)):undefined}/>}
-        {view==='players'&&<section className="table-detail"><label>Public player<select value={inspectPlayer} onChange={e=>setInspectPlayer(e.target.value)}>{table.players.map((p:any)=><option key={p.color} value={p.color}>{p.name}</option>)}</select></label><ResourceStrip player={publicPlayer}/><h3>Public tags <button type="button" className="text-button" onClick={()=>help.topic('tags')}>Tag rules</button></h3><TagList tags={Object.entries(publicPlayer.tags).flatMap(([tag,count])=>Array(Number(count)).fill(tag))}/><h2>{publicPlayer.name} · Played cards</h2><div className="card-grid">{publicPlayer.tableau.map((c:any,i:number)=><Card key={`${c.name}-${i}`} card={c} catalog={catalog}/>)}</div>{!publicPlayer.tableau.length&&<p>No cards played yet.</p>}</section>}
+        {view==='players'&&<section className="table-detail"><label>Public player<select value={inspectPlayer} onChange={e=>setInspectPlayer(e.target.value)}>{table.players.map((p:any)=><option key={p.color} value={p.color}>{p.name}</option>)}</select></label><ResourceStrip player={publicPlayer}/><h3>Public tags <button type="button" className="text-button" onClick={()=>help.topic('tags')}>Tag rules</button></h3><TagList tags={Object.entries(publicPlayer.tags).flatMap(([tag,count])=>Array(Number(count)).fill(tag))}/><h2>{publicPlayer.name} · Played cards</h2><div className="card-grid">{publicPlayer.tableau.map((card:any,i:number)=>{
+          const response=publicPlayer.color===table.color?selectCardAction(prompt,card.name):null;
+          return <Card key={`${card.name}-${i}`} card={card} catalog={catalog}
+            actionState={playedCardActionState(table,publicPlayer,card.name,catalog,actionBlocked)}
+            selected={!!response&&selecting?.prompt.selectBlueCardAction===true&&selecting?.value.cards?.includes(card.name)}
+            disabled={disabled||paused} selectLabel="Choose action"
+            select={response?()=>chooseFromCard(response):undefined}/>;
+        })}</div>{!publicPlayer.tableau.length&&<p>No cards played yet.</p>}</section>}
         {view==='objectives'&&<section className="table-detail"><Objectives table={table}/></section>}
         {view==='history'&&<section className="table-detail"><h2>Table activity</h2>{table.history.length?<ol className="history">{[...table.history].reverse().map((e:any,i:number)=><li key={i}>{historyText(e,table.players)}</li>)}</ol>:<p>Activity will appear after the first choices.</p>}</section>}
       </>}
@@ -118,7 +129,7 @@ export default function GameTable({room,catalog,disabled,managementDisabled=disa
         </form>
       </>}
     </aside>),hand:(<section className="hand-dock" aria-label="Your private hand"><header><h2>Your hand <span>{table.hand.length}</span></h2><span className="private-label">Private</span><label><span className="visually-hidden">Filter your hand</span><input type="search" placeholder="Find a card or tag" value={handQuery} onChange={e=>setHandQuery(e.target.value)}/></label></header>
-      <div className="hand-cards">{hand.map((card:any)=>{const picked=selectProject(prompt,value,card.name,table,catalog);return <Card key={card.name} card={card} catalog={catalog} compact={!canArrange||workspace.slot('hand')==='hand'} selected={selecting?.value.card===card.name} disabled={disabled||paused} select={picked?()=>{update(picked);setMobileView('action');}:undefined}/>;})}{!hand.length&&<p className="muted">{table.hand.length?'No cards match this filter.':'No project cards in hand yet.'}</p>}</div>
+      <div className="hand-cards">{hand.map((card:any)=>{const picked=selectProject(prompt,value,card.name,table,catalog);return <Card key={card.name} card={card} catalog={catalog} compact={!canArrange||workspace.slot('hand')==='hand'} selected={selecting?.value.card===card.name} disabled={disabled||paused} select={picked?()=>chooseFromCard(picked):undefined}/>;})}{!hand.length&&<p className="muted">{table.hand.length?'No cards match this filter.':'No project cards in hand yet.'}</p>}</div>
     </section>)};
   return <div ref={workspace.ref} style={canArrange?workspace.style:undefined} className={`table-surface ${canArrange?'custom-layout':''} mobile-${mobileView} ${setup?'is-setup':''} ${table.game.phase==='end'?'is-finished':''}`}>
     <header className="table-heading"><h1>{room.title}</h1><div className="table-tools"><span>{table.players.length===6?'6-player variant':table.players.length===1?'Solo':`${table.players.length} players`} · {room.settings.prelude?'Prelude':'Base'}</span><button type="button" onClick={help.browse}>Rules & cards</button>{canArrange&&<WorkspaceControls workspace={workspace}/>}<TableManagement room={room} disabled={managementDisabled} command={command}/></div></header>

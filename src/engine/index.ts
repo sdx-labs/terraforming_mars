@@ -10,6 +10,7 @@ import type {Color} from '../../vendor/terraforming-mars/src/common/Color';
 import type {GameId, PlayerId, SpectatorId} from '../../vendor/terraforming-mars/src/common/Types';
 import {Phase} from '../../vendor/terraforming-mars/src/common/Phase';
 import {installRulePatches} from './rule-patches';
+import {actionContext} from './action-context';
 
 markAsLiveServer();
 globalInitialize();
@@ -125,5 +126,6 @@ export function projectGame(game: Game, seatId: string, revision: number) {
     history: game.gameLog.filter(log => log.playerId === undefined || log.playerId === player.id)
       .map(log => ({message: log.message, data: log.data, type: log.type})),
     decision: model.waitingFor && !draftPickSaved ? {...model.waitingFor, optional: player.getWaitingFor()?.optional ?? false} : null,
+    actionContext: actionContext(player),
   };
 }

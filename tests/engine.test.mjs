@@ -89,6 +89,7 @@ test('replay resumes the second ocean choice of Great Aquifer exactly', async ()
   assert.ok(foundFirstOcean);
   assert.equal(game.board.getOceanSpaces().length, 1);
   assert.equal(projectGame(game, 'p-0', journal.length).decision.type, 'space');
+  assert.equal(projectGame(game, 'p-0', journal.length).actionContext, undefined, 'a follow-up ocean choice is not a new turn menu');
   const restored = await replayGame(JSON.parse(JSON.stringify(manifest)), JSON.parse(JSON.stringify(journal)));
   for (const seat of manifest.seats) assert.deepEqual(projectGame(restored, seat.id, journal.length), projectGame(game, seat.id, journal.length));
   const command = {seatId: 'p-0', input: minimalResponse(projectGame(restored, 'p-0', journal.length).decision)};

@@ -53,6 +53,21 @@ export function selectProject(prompt:PromptModel|null,value:ResponseModel|null,n
   return null;
 }
 
+/** Only an explicitly marked, server-offered card action can be chosen here. */
+export function selectCardAction(prompt:PromptModel|null,name:string):ResponseModel|null {
+  if(!prompt)return null;
+  if(prompt.type==='card'&&prompt.selectBlueCardAction===true&&prompt.min===1&&prompt.max===1) {
+    return prompt.cards.some((card:any)=>card.name===name&&!card.isDisabled)?{type:'card',cards:[name]}:null;
+  }
+  if(prompt.type==='or') {
+    for(let index=0;index<prompt.options.length;index++) {
+      const response=selectCardAction(prompt.options[index],name);
+      if(response)return {type:'or',index,response};
+    }
+  }
+  return null;
+}
+
 export function currentChoice(prompt:PromptModel,value:ResponseModel):{prompt:PromptModel;value:ResponseModel} {
   if(prompt.type==='or'&&prompt.options[value.index])return currentChoice(prompt.options[value.index],value.response);
   return {prompt,value};
@@ -63,6 +78,7 @@ export function confirmLabel(prompt:PromptModel,value:ResponseModel):string {
   if(p.warnings?.includes('pass')||/^pass(?:\s|$)/i.test(title))return 'Pass for this generation';
   if(/^end (?:your )?turn/i.test(title))return 'End turn';
   if(p.type==='projectCard'&&v.card)return `Play ${v.card.replace(/:SP$/,'')}`;
+  if(p.type==='card'&&p.selectBlueCardAction===true&&v.cards?.length===1)return `Use ${v.cards[0]} action`;
   if(p.type==='initialCards')return 'Confirm starting cards';
   if(p.type==='space')return 'Confirm placement';
   if(p.type==='card')return `Confirm ${v.cards?.length??0} card${v.cards?.length===1?'':'s'}`;

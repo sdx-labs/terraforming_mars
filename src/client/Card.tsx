@@ -3,6 +3,7 @@ import {useReference} from './reference-context';
 import {requirementText, type Catalog} from './reference-data';
 import {LABELS} from './prompt-logic';
 import {CARD_SECTION_LABELS} from '../catalog/sections';
+import type {CardActionState} from './action-state';
 
 export function TagList({tags = []}: {tags?: string[]}) {
   const counts = new Map<string, number>();
@@ -41,9 +42,10 @@ export function CardInspect({card}: {card:any}) {
   return <button type="button" className="card-explain" onClick={()=>reference.card(card)} aria-label={`Read ${card.name.replace(/:SP$/,'')} rules`}>Details & rules</button>;
 }
 
-export default function Card({card, catalog, compact=false, select, selected=false, disabled=false}: {card:any;catalog:Catalog;compact?:boolean;select?:()=>void;selected?:boolean;disabled?:boolean}) {
+export default function Card({card, catalog, compact=false, select, selected=false, disabled=false, selectLabel='Choose to play', actionState}: {card:any;catalog:Catalog;compact?:boolean;select?:()=>void;selected?:boolean;disabled?:boolean;selectLabel?:string;actionState?:CardActionState}) {
   return <article className={`game-card type-${catalog[card.name]?.type??''} ${selected?'selected':''}`}>
     <CardContent card={card} catalog={catalog} compact={compact}/>
-    <div className="card-controls"><CardInspect card={card}/>{select&&<button type="button" disabled={disabled} className="card-select" onClick={select}>{selected?'Selected':'Choose to play'}</button>}</div>
+    {actionState&&<p className="card-action-state" data-state={actionState.status}>{actionState.label}</p>}
+    <div className="card-controls"><CardInspect card={card}/>{select&&<button type="button" disabled={disabled} className="card-select" onClick={select} aria-label={`${selectLabel}: ${card.name}`}>{selected?'Selected':selectLabel}</button>}</div>
   </article>;
 }

@@ -1,7 +1,9 @@
-import React, {useId, useRef, useState} from 'react';
+import React, {useEffect, useId, useRef, useState} from 'react';
 import {CardContent, CardInspect} from './Card';
 import {reconcileDraft} from './table-state';
 import Board from './Board';
+import {actionGroups} from './action-state';
+import {ACTION_GROUP_LABELS} from '../shared/action-context';
 import {initialResponse, LABELS, messageText, ownPlayer, paymentFields, paymentTotal, UNIT_KEYS, type Catalog, type PromptModel, type ResponseModel} from './prompt-logic';
 
 export type PromptProps = {prompt: PromptModel; value: ResponseModel; onChange: (response: ResponseModel) => void; table: any; catalog: Catalog; onBoardRequest?: (path:number[])=>void; path?:number[]};
@@ -64,6 +66,9 @@ function PaymentEditor({prompt, value, onChange, table, catalog}: PromptProps) {
 export default function Prompt(props: PromptProps): React.ReactElement {
   const {prompt, value, onChange, table, catalog, onBoardRequest, path=[]} = props;
   const branches=useRef(new Map<number,{prompt:PromptModel;value:ResponseModel}>());
+  useEffect(()=>{
+    if(prompt.type==='or')branches.current.set(value.index,{prompt:prompt.options[value.index],value:value.response});
+  },[prompt,value]);
   const id = useId();
   const title = messageText(prompt.title, table).trim();
   const nested = (child: PromptModel, response: ResponseModel, change: (r: ResponseModel) => void, index=0) => <Prompt prompt={child} value={response} onChange={change} table={table} catalog={catalog} onBoardRequest={onBoardRequest} path={[...path,index]}/>;
@@ -78,15 +83,20 @@ export default function Prompt(props: PromptProps): React.ReactElement {
           return <p className="setup-budget">Starting projects cost {cost} M€ each. Selected: {projectCount * cost} M€{typeof corporation?.startingMegaCredits === 'number' && ` · ${corporation.startingMegaCredits - projectCount * cost} M€ left from your corporation`}. Prelude effects resolve after setup.</p>;
         })()}
         {prompt.options.map((p: PromptModel, index: number) => <div key={index}>{nested(p, value.responses[index], response => onChange({...value, responses: value.responses.map((r: ResponseModel, i: number) => i === index ? response : r)}), index)}</div>)}</div>;
-      case 'or': return <>
-        <div className="action-options" role="group" aria-label="Choose action">{prompt.options.map((p:PromptModel,index:number)=><button type="button" key={index} aria-pressed={value.index===index} className={value.index===index?'selected':''} onClick={()=>{
+      case 'or': {
+        const groups=path.length===0?actionGroups(table,prompt.options.length):null;
+        const option=(index:number)=>{const p=prompt.options[index];return <button type="button" key={index} aria-pressed={value.index===index} className={value.index===index?'selected':''} onClick={()=>{
           if(index===value.index)return;
           branches.current.set(value.index,{prompt:prompt.options[value.index],value:value.response});
           const saved=branches.current.get(index);
           onChange({type:'or',index,response:saved?reconcileDraft(saved.prompt,p,saved.value,table,catalog):initialResponse(p,table,catalog)});
-        }}>{messageText(p.title,table)||p.buttonLabel||`Choice ${index+1}`}</button>)}</div>
+        }}>{messageText(p.title,table)||p.buttonLabel||`Choice ${index+1}`}</button>;};
+        return <>
+        {groups?<div className="turn-action-groups">{groups.map(group=><section className="turn-action-group" key={group.id}><h3 id={`${id}-${group.id}`}>{ACTION_GROUP_LABELS[group.id]}</h3><div className="action-options" role="group" aria-labelledby={`${id}-${group.id}`}>{group.indices.map(option)}</div></section>)}</div>
+          :<div className="action-options" role="group" aria-label="Choose action">{prompt.options.map((_:PromptModel,index:number)=>option(index))}</div>}
         <div className="prompt-selected-option">{nested(prompt.options[value.index],value.response,response=>onChange({...value,response}),value.index)}</div>
       </>;
+      }
       case 'card': {
         const selected = value.cards ?? [];
         return <>
