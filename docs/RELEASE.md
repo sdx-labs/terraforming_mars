@@ -1,6 +1,24 @@
 # Private Site release record
 
-**Current release: version 29**, deployed successfully on December 1, 2026, at 05:33:19 UTC (12:33:19 a.m. EST). It adds readable map zoom, a fitted overview and a selected-space shortcut. Earlier release provenance and hosted evidence are retained below.
+**Current release: version 30**, deployed successfully on December 1, 2026, at 05:47:31 UTC (12:47:31 a.m. EST). It prevents implicit submission from editing fields and adds keyboard-only coverage for all 13 decision types. Earlier release provenance and hosted evidence are retained below.
+
+## Version 30: explicit keyboard confirmation
+
+| Item | Verified value |
+| --- | --- |
+| Source commit | `d8bca89e82ba4ebd86fdfcd8f2e19469b0931666` |
+| Saved version | `appgprj_6b0d9e90cdfc819189d70e26ce2587ce~appgver_eb010ab33414819190ea6657d6d19b73` |
+| Deployment | `appgdep_6b0e5f6f2e88819190f8f279387660c8` |
+| Result | `succeeded` |
+| Site | https://mars-private-table.deep-boar-8280.chatgpt.site |
+| Local archive SHA-256 | `0b8b9d9ffc9f25ea3f2eb8c87268dfe7476471e8ea0e30cfad7d3302fd09d917` |
+| Audience | Owner only; unchanged |
+
+Native Chromium reproduced accidental confirmation from Enter in a numeric field and card-choice search on the version 29 artifact. The form now prevents input fields from implicitly activating its default submit button. Native select, disclosure and button behavior remains available; composing IME events are not intercepted. Explicit Confirm still sends the original decision response. Rules, vendor, API, accepted-input order, saves, adapter 2, catalog 2 and schema are unchanged.
+
+All **286/286** application checks and **10/10** rendered Chromium journeys pass. Two new journeys cover the two reproduced Enter regressions and all 13 prompt types at desktop/phone widths (26 keyboard-only cases). Real Tab/Shift+Tab, arrows, Space and Enter cover unobscured focus, disabled offers, radio and checkbox selection, native select menus, nested branch/setup paths, automatic payment, allocation and one exact explicit command. Existing map, resize/drag, rules-return, layout-storage and phone-fit checks pass. Desktop payment and phone setup confirmation captures were inspected. Synthetic API interception checks client transport, not engine acceptance or hosted authentication. The selected inherited-rule suite was not rerun. See [the browser guide](BROWSER_TESTING.md).
+
+The clean separate deployment checkout built and pushed the exact source without force, and remote main was read back. Native publication succeeded at **05:47:31.991260 UTC**. `get_site_version` confirms version 30, its source and nine normalized archive files (1,873,920 bytes; normalized hash `3a1c07890358dcded83a3a9bd59036442f8cd881fa46ea6ac69843bb58dea369`). `get_site` confirms active status, one owner, no groups and zero external visitors; the full access policy is unchanged. No production game was mutated or user-facing preview opened. Contrast across all states, actual devices/on-screen keyboards/IME, screen readers, other browsers, audio, hosted save comparison and six-human/formative acceptance remain open. The broader UI/UX goal remains active.
 
 ## Version 29: readable map zoom and fitted overview
 
