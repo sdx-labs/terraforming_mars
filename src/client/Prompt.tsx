@@ -1,5 +1,6 @@
 import React, {useEffect, useId, useRef, useState} from 'react';
 import {CardContent, CardInspect} from './Card';
+import CardChoices from './CardChoices';
 import {reconcileDraft} from './table-state';
 import Board from './Board';
 import {actionGroups, projectUnavailableReason, standardProjectUnavailableReason} from './action-state';
@@ -7,7 +8,7 @@ import {ACTION_GROUP_LABELS} from '../shared/action-context';
 import {promptPath} from './validation';
 import {initialResponse, LABELS, messageText, ownPlayer, paymentFields, paymentTotal, responseIssues, UNIT_KEYS, type Catalog, type PromptModel, type ResponseModel, type ResponseIssue} from './prompt-logic';
 
-export type PromptProps = {prompt: PromptModel; value: ResponseModel; onChange: (response: ResponseModel) => void; table: any; catalog: Catalog; onBoardRequest?: (path:number[])=>void; path?:number[]; issues?:ResponseIssue[]};
+export type PromptProps = {prompt: PromptModel; value: ResponseModel; onChange: (response: ResponseModel) => void; table: any; catalog: Catalog; onBoardRequest?: (path:number[])=>void; path?:number[]; issues?:ResponseIssue[];purchaseCost?:number};
 type FieldAttributes={'data-validation-field':string;'aria-invalid'?:true;'aria-describedby'?:string};
 
 const WARNING_COPY: Record<string, string> = {
@@ -81,7 +82,7 @@ export default function Prompt(props: PromptProps): React.ReactElement {
     const described=local.filter(issue=>issue.field===field||(field.includes('.')&&issue.field===field.split('.')[0]));
     return {'data-validation-field':field,'aria-invalid':exact.length?true:undefined,'aria-describedby':described.map(issue=>issue.id).join(' ')||undefined};
   };
-  const nested = (child: PromptModel, response: ResponseModel, change: (r: ResponseModel) => void, index=0) => <Prompt prompt={child} value={response} onChange={change} table={table} catalog={catalog} onBoardRequest={onBoardRequest} path={[...path,index]} issues={issues}/>;
+  const nested = (child: PromptModel, response: ResponseModel, change: (r: ResponseModel) => void, index=0) => <Prompt prompt={child} value={response} onChange={change} table={table} catalog={catalog} onBoardRequest={onBoardRequest} path={[...path,index]} issues={issues} purchaseCost={prompt.type==='initialCards'&&index===prompt.options.length-1?(catalog[value.responses[0]?.cards?.[0]]?.cardCost??3):undefined}/>;
   const control = (() => {
     switch (prompt.type) {
       case 'option': return <p className="prompt-option-detail">{prompt.buttonLabel || 'Confirm this choice'}</p>;
@@ -109,21 +110,11 @@ export default function Prompt(props: PromptProps): React.ReactElement {
       }
       case 'card': {
         const selected = value.cards ?? [];
+        const purchaseCost=props.purchaseCost??ownPlayer(table).cardCost??3;
         return <>
           <p className="muted">Choose {prompt.min === prompt.max ? prompt.min : `${prompt.min}–${prompt.max}`} · {selected.length} selected</p>
-          {/\bbuy\b/i.test(title) && <p className="muted">Purchase price: {ownPlayer(table).cardCost ?? 3} M€ per project, separate from its play cost.</p>}
-          {prompt.min === 0 && <button type="button" className="subtle" onClick={() => onChange({...value, cards: []})}>Select none</button>}
-          {prompt.showSelectAll && prompt.max >= prompt.cards.filter((c: any) => !c.isDisabled).length && <button type="button" className="subtle" onClick={() => onChange({...value, cards: prompt.cards.filter((c: any) => !c.isDisabled).map((c: any) => c.name)})}>Select all</button>}
-          <div className="prompt-card-grid" role={prompt.max===1?'radiogroup':'group'} aria-labelledby={title?`${id}-legend`:undefined} aria-label={title?undefined:'Choose cards'} {...attributes('cards')}>{prompt.cards.map((card: any, index: number) => {
-            const checked = selected.includes(card.name);
-            return <div className={`prompt-card ${checked ? 'selected' : ''} ${card.isDisabled ? 'unavailable' : ''}`} key={`${card.name}:${index}`}>
-              <label className="card-choice-label"><input type={prompt.max === 1 ? 'radio' : 'checkbox'} name={id} aria-describedby={attributes('cards')['aria-describedby']} disabled={card.isDisabled} checked={checked} onChange={() => {
-                const cards = prompt.max === 1 ? [card.name] : checked ? selected.filter((name: string) => name !== card.name) : [...selected, card.name];
-                onChange({...value, cards});
-              }}/>
-              <CardFacts card={card} catalog={catalog} table={table} showOwner={prompt.showOwner}/></label><CardInspect card={card}/>
-            </div>;
-          })}</div>
+          {/\bbuy\b/i.test(title) && <p className="muted choice-purchase">Purchase price: {purchaseCost} M€ per project, separate from its play cost. Selected purchase: {selected.length*purchaseCost} M€ for {selected.length} card{selected.length===1?'':'s'}.</p>}
+          <CardChoices key={`${promptPath(path)}:${title}:${prompt.buttonLabel??''}`} prompt={prompt} selected={selected} onChange={cards=>onChange({...value,cards})} catalog={catalog} id={id} title={title} field={attributes('cards')} facts={card=><CardFacts card={card} catalog={catalog} table={table} showOwner={prompt.showOwner}/>}/>
         </>;
       }
       case 'projectCard': return <>

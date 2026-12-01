@@ -145,6 +145,13 @@ button,.button-link,input,select,.panel,.notice,.error-banner{border-radius:5px}
 .hand-dock .hand-cards{min-height:100px}.hand-filters-open .hand-cards{flex:none}
 @media(max-width:760px){.hand-dock .hand-filter-toggle,.hand-view-status .text-button,.hand-hidden-choice .text-button{min-height:44px}}
 
+.choice-tools,.choice-filter-buttons{display:flex;flex-wrap:wrap;gap:8px;margin:8px 0}.choice-tools button,.choice-filter-buttons button{min-height:44px}
+.choice-filter-controls{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(180px,100%),1fr));gap:10px;padding:10px;border:1px solid var(--table-line);background:#19232c;margin:8px 0}
+.choice-filter-controls label{margin:0;min-width:0;font-size:.875rem}.choice-filter-controls input,.choice-filter-controls select{display:block;width:100%;min-height:44px;font-size:1rem;margin:4px 0 0}
+.choice-view-status,.choice-hidden-selected{font-size:.9375rem;line-height:1.5;overflow-wrap:anywhere;margin:8px 0}
+.choice-hidden-selected{padding:8px;border-left:3px solid var(--table-accent);background:#352e25}.choice-view-status .text-button,.choice-hidden-selected .text-button{min-height:44px;font-size:inherit;margin-left:6px}
+.choice-empty{grid-column:1/-1}.choice-empty button{min-height:44px}
+
 .objective-comparison>section+section{margin-top:24px}
 .objective-comparison header{display:flex;align-items:center;justify-content:space-between;flex-wrap:wrap;gap:8px}
 .objective-comparison h2{font-size:1.125rem;margin:0}

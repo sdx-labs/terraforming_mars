@@ -194,6 +194,83 @@ test('setup affordability is associated with the starting projects and review ke
  await click(container.querySelector('.confirm'));assert.equal(saved[0][1].response.responses[2].cards.length,7);
 });
 
+function choiceControl(group,label){return [...group.querySelectorAll('.choice-filter-controls label')].find(l=>l.textContent.startsWith(label))?.querySelector('select,input');}
+function choiceNames(group){return [...group.querySelectorAll('.prompt-card-grid > .prompt-card .card-name')].map(c=>c.textContent);}
+function cardInput(group,name){return [...group.querySelectorAll('.prompt-card-grid > .prompt-card')].find(card=>card.querySelector('.card-name').textContent===name)?.querySelector('input');}
+
+test('filtered starting offers retain hidden selections, the PhoboLog budget and original bulk-selection order',async t=>{
+ const card=(title,names,min,max)=>({type:'card',title,cards:names.map(name=>({name})),min,max,showSelectAll:true});
+ const names=['Fish','Birds','Mining Area','Media Group','Tardigrades','Aquifer Pumping','Space Mirrors','Ironworks'];
+ const prompt={type:'initialCards',title:'Starting cards',options:[card('Select corporation',['PhoboLog'],1,1),card('Select 2 Prelude cards',['Business Empire','Donation'],2,2),card('Select initial cards to buy',names,0,8)]};
+ const current=room(prompt);current.table.players[0].cardCost=9;
+ const saved=[];const {container}=await mounted(t,gameElement(current,(...args)=>saved.push(args)));
+ const group=path=>container.querySelector(`[data-prompt-path="${path}"]`);
+ await click(cardInput(group('0'),'PhoboLog'));await click(button(group('1'),'Select all'));await click(button(group('2'),'Select all'));
+ assert.match(group('2').querySelector('.choice-purchase').textContent,/3 M€ per project.*24 M€ for 8 cards/,'setup pricing uses the chosen corporation rather than the current uninitialized player');
+ await click(group('2').querySelector('.choice-filter-toggle'));await input(choiceControl(group('2'),'Search'),'Fish');
+ assert.deepEqual(choiceNames(group('2')),['Fish']);assert.match(group('2').querySelector('.choice-hidden-selected').textContent,/7 selected cards are hidden/);
+ assert.match(group('2').querySelector('.field-errors').textContent,/cannot afford/);assert.match(container.querySelector('.setup-budget').textContent,/Selected: 24 M€/);
+ await click(button(group('2'),'Select none'));assert.equal(group('2').querySelectorAll('.choice-hidden-selected').length,0);
+ await click(button(group('2'),'Select all offered cards'));assert.match(group('2').querySelector('.choice-purchase').textContent,/24 M€ for 8 cards/);
+ await click(button(container,'Review first issue'));assert.equal(document.activeElement,cardInput(group('2'),'Fish'));
+ await click(cardInput(group('2'),'Fish'));assert.match(container.querySelector('.setup-budget').textContent,/2 M€ left/);assert.match(group('2').querySelector('.choice-purchase').textContent,/21 M€ for 7 cards/);
+ await click(button(group('2'),'Show all offered cards'));const birds=cardInput(group('2'),'Birds');
+ await select(choiceControl(group('2'),'Sort choices'),'name');assert.equal(cardInput(group('2'),'Birds'),birds);assert.equal(birds.checked,true);
+ assert.equal(saved.length,0);await click(container.querySelector('.confirm'));
+ assert.deepEqual(saved[0][1].response.responses[2].cards,names.slice(1),'sorting never reorders the selected input or substitutes visible-only Select all');
+ assert.deepEqual(saved[0][1].response.responses[1].cards,['Business Empire','Donation']);
+});
+
+test('research selection totals include hidden cards and stay separate from sorted play costs',async t=>{
+ const cards=[{name:'Mining Area',calculatedCost:17},{name:'Space Mirrors',calculatedCost:3},{name:'Asteroid',calculatedCost:14,isDisabled:true}];
+ const current=room({type:'card',title:'Select card(s) to buy',buttonLabel:'Buy',min:0,max:2,showSelectAll:true,cards});current.table.game.phase='research';current.table.players[0].cardCost=4;
+ const saved=[];const {container}=await mounted(t,gameElement(current,(...args)=>saved.push(args)));const group=container.querySelector('.prompt-card-grid > .prompt-card');
+ await click(cardInput(container,'Mining Area'));await click(container.querySelector('.choice-filter-toggle'));await select(choiceControl(container,'Sort choices'),'cost-up');
+ assert.deepEqual(choiceNames(container),['Space Mirrors','Asteroid','Mining Area']);assert.ok([...container.querySelectorAll('.prompt-card-grid > .prompt-card')].find(c=>c.querySelector('.card-name').textContent==='Mining Area')===group,'sorting retains the original card row');
+ await select(choiceControl(container,'Choice tag'),'space');assert.deepEqual(choiceNames(container),['Space Mirrors','Asteroid']);assert.match(container.querySelector('.choice-hidden-selected').textContent,/Mining Area/);
+ assert.equal(cardInput(container,'Asteroid').disabled,true);await click(cardInput(container,'Space Mirrors'));
+ assert.match(container.querySelector('.choice-purchase').textContent,/4 M€ per project.*8 M€ for 2 cards/);
+ const rules=[...container.querySelectorAll('.prompt-card-grid > .prompt-card')].find(c=>c.querySelector('.card-name').textContent==='Space Mirrors').querySelector('.card-explain');rules.focus();await click(rules);await click(button(container,'Close'));assert.equal(document.activeElement,rules);
+ await select(container.querySelector('[data-panel="action"] .panel-position'),'board');await eventOn(container.querySelector('.divider-left'),'keydown',{key:'ArrowRight'});
+ assert.match(container.querySelector('.choice-purchase').textContent,/8 M€ for 2 cards/);assert.equal(saved.length,0);
+ await click(container.querySelector('.confirm'));assert.deepEqual(saved[0][1].response.cards,['Mining Area','Space Mirrors']);
+ assert.ok(!localStorage.getItem(LAYOUT_KEY).includes('Mining Area'));
+});
+
+test('draft filtering keeps the single pick until confirmation and clears it from the waiting workspace',async t=>{
+ let current=room({type:'card',title:'Choose a project to draft',min:1,max:1,cards:[{name:'Research'},{name:'Mining Area'},{name:'Fish'}]});current.table.game.phase='drafting';
+ const saved=[];const {container,render}=await mounted(t,gameElement(current,(...args)=>saved.push(args)));
+ await click(cardInput(container,'Research'));await click(container.querySelector('.choice-filter-toggle'));await select(choiceControl(container,'Choice type'),'automated');await input(choiceControl(container,'Search'),'Mining');
+ assert.match(container.querySelector('.choice-hidden-selected').textContent,/Research.*remain selected/);assert.equal(container.querySelectorAll('.choice-purchase').length,0,'drafting is not buying');
+ assert.equal(saved.length,0);await click(container.querySelector('.confirm'));assert.deepEqual(saved[0][1].response.cards,['Research']);
+ current=structuredClone(current);current.table.decision=null;current.table.draftPickSaved=true;await render(gameElement(current,(...args)=>saved.push(args)));
+ assert.match(container.querySelector('.waiting').textContent,/Draft pick saved/);assert.equal(container.querySelectorAll('.card-choices').length,0);
+ current=structuredClone(current);current.table.draftPickSaved=false;current.table.decisionSequence++;current.table.decision={type:'card',title:'Choose a project to draft',min:1,max:1,cards:[{name:'Birds'},{name:'Tardigrades'}]};await render(gameElement(current,(...args)=>saved.push(args)));
+ assert.deepEqual(choiceNames(container),['Birds','Tardigrades']);assert.equal(container.querySelector('.choice-filter-toggle').getAttribute('aria-expanded'),'false');assert.equal(container.querySelectorAll('.choice-hidden-selected').length,0);assert.equal(saved.length,1);
+});
+
+test('empty filtered choices retain error review and updates preserve filters only within the current decision',async t=>{
+ let current=room({type:'card',title:'Choose a card',min:1,max:1,cards:[{name:'Fish'},{name:'Birds'}]});const {container,render}=await mounted(t,gameElement(current));
+ await click(container.querySelector('.choice-filter-toggle'));await input(choiceControl(container,'Search'),'Fish');await click(cardInput(container,'Fish'));
+ current=structuredClone(current);current.revision++;current.table.decision.warning='Public update';await render(gameElement(current));assert.equal(choiceControl(container,'Search').value,'Fish');assert.equal(cardInput(container,'Fish').checked,true);
+ cardInput(container,'Fish').focus();current=structuredClone(current);current.revision++;current.table.decision.cards=[{name:'Birds'}];await render(gameElement(current));
+ assert.equal(document.activeElement,choiceControl(container,'Search'));assert.match(container.querySelector('.choice-empty').textContent,/No offered cards match/);
+ await click(button(container,'Review first issue'));const reset=container.querySelector('.choice-empty button');assert.equal(document.activeElement,reset);assert.ok(reset.getAttribute('aria-describedby'));
+ await click(reset);assert.deepEqual(choiceNames(container),['Birds']);assert.equal(document.activeElement,choiceControl(container,'Search'));
+ await input(choiceControl(container,'Search'),'Hidden query');current=structuredClone(current);current.table.decisionSequence++;await render(gameElement(current));assert.deepEqual(choiceNames(container),['Birds']);assert.equal(container.querySelectorAll('.choice-filter-controls').length,0);
+ assert.equal(localStorage.length,1);assert.ok(!localStorage.getItem(LAYOUT_KEY).includes('Hidden query'));
+});
+
+test('same-title action branches keep their saved selection but reset the other branch card filters',async t=>{
+ const child=name=>({type:'card',title:'Choose a card',min:1,max:1,cards:[{name}]});
+ const {container}=await mounted(t,gameElement(room({type:'or',title:'Choose an action',options:[child('Fish'),child('Birds')]})));
+ await click(cardInput(container,'Fish'));await click(container.querySelector('.choice-filter-toggle'));await input(choiceControl(container,'Search'),'Fish');
+ await click(container.querySelectorAll('.action-options>button')[1]);
+ assert.deepEqual(choiceNames(container),['Birds']);assert.equal(container.querySelectorAll('.choice-filter-controls').length,0);
+ await click(cardInput(container,'Birds'));await click(container.querySelectorAll('.action-options>button')[0]);
+ assert.deepEqual(choiceNames(container),['Fish']);assert.equal(cardInput(container,'Fish').checked,true);assert.equal(container.querySelectorAll('.choice-filter-controls').length,0);
+});
+
 test('allocation totals and production limits stay attached to the correct counters, including paused review',async t=>{
  const units={megacredits:-3,steel:0,titanium:0,plants:0,energy:0,heat:0};
  const current=room({type:'and',title:'Allocate resources',options:[{type:'resources',title:'Gain resources',count:3},{type:'productionToLose',title:'Reduce production',payProduction:{cost:2,units}},{type:'amount',title:'Choose amount',min:1,max:3}]});

@@ -24,6 +24,8 @@ Version 15 publishes the locally verified reference increment after 224 passing 
 
 Version 16 publishes the locally verified hand-browsing increment after 229 passing application checks. It adds combined hand search/filters, stable sorting, a visible hidden-selection reminder and focus recovery without changing pending payments or original server responses. Setup-offer/public-tableau filtering and rendered acceptance remain open.
 
+The next card-choice browsing increment is locally verified after 234 passing application checks and awaits publication. It adds setup/research/draft choice filters and sorting, explicit whole-offer bulk selection, hidden-choice review, purchase totals and decision/branch-scoped view state. Public-tableau filtering and rendered comparison/pinned-budget acceptance remain open.
+
 - [x] Audit current layout, cards/reference, turn flow, recovery, and accessibility from source; distinguish visual verification limits.
 - [x] Define desktop/tablet/phone layouts, card and object-help coverage, implementation dependencies, and measurable acceptance.
 - [ ] A: Validate representative fixtures, wireframes, and design tokens.
