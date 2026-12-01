@@ -1,8 +1,8 @@
 # UI/UX implementation evidence
 
-November 30, 2026 (America/New_York). This record follows the [UI/UX plan](UI_UX_IMPROVEMENT_PLAN.md). Versions 2–14 delivered the table/reference, management, adjustable-panel, structured-card, grouped-action, follow-up-context, saved-table, validation, keyboard-navigation, objective-comparison, activity and eligibility-explanation increments. **Version 15** adds connected rules and object help from source `d85ec1c683d877344ac5d59f3a582da3c0b5da96`. Native deployment and exact source provenance are confirmed in [RELEASE.md](RELEASE.md), with owner-only access preserved. The complete program remains in progress.
+November 30, 2026 (America/New_York). This record follows the [UI/UX plan](UI_UX_IMPROVEMENT_PLAN.md). Versions 2–15 established the table/reference, management, adjustable-panel, action/recovery, eligibility and connected-rule increments recorded below. **Version 16** adds private-hand filters and stable sorting from source `d8b022105f6b4dc8d41a7ba99de10a01eee79da9`. Native deployment and exact source provenance are confirmed in [RELEASE.md](RELEASE.md), with owner-only access preserved. The complete program remains in progress.
 
-## Version 16: private-hand filtering and sorting (locally verified; publication pending)
+## Version 16: private-hand filtering and sorting
 
 The extracted private hand supports text search across the loaded static card facts, exact tag/type filters, a current-decision offer filter, and a clearly labeled reusable-action-after-play filter. Display order can remain the original hand order or sort by name or displayed cost; equal costs retain original order, zero costs remain zero and missing costs sort last. View changes retain each card's original response path and never submit a command. Actual server offers alone drive the offered filter; pause/archive disable selection without pretending the prompt changed, and waiting/other-choice empty states are explained.
 
@@ -10,7 +10,7 @@ When a filter hides the selected project, the hand names it and explains that it
 
 The focused hand/DOM gate passed **56 checks**; the final full application gate passes **229/229**. Two logic checks cover displayed-cost precedence, zero/unknown prices, stable ties, input/response identity, combined exact filters, actual offered status, reusable actions versus active effects, and static search aliases. Three DOM journeys cover a hidden Mining Area selection with a retained 19 M€ payment through help/panel moves/reset, sorted/filtered Space Mirrors selection retaining original option index 2 and explicit submission, archive/waiting states, removed-card focus recovery without stealing focus, and table/seat reset without private preference storage. Existing reference, six-seat replay, long game, Worker/D1, privacy/access-loss, eligibility and retry/restart checks pass. The earlier selected inherited-rule result was not rerun.
 
-No vendor, rules, API, command, accepted input, adapter 2, catalog 2 or schema changes. No browser was opened or production game mutated. Setup-offer/public-tableau filtering, full content/edition review, visual/device/assistive-technology and six-human acceptance remain open. Native publication is pending; version 15 remains live. The broader UI/UX goal stays active.
+No vendor, rules, API, command, accepted input, adapter 2, catalog 2 or schema changes. No browser was opened or production game mutated. Setup-offer/public-tableau filtering, full content/edition review, visual/device/assistive-technology and six-human acceptance remain open. Native publication confirms version 16, the exact source and unchanged owner-only access; see `RELEASE.md`. The broader UI/UX goal stays active.
 
 ## Version 15: connected rules and object help
 

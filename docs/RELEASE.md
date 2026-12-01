@@ -1,6 +1,24 @@
 # Private Site release record
 
-**Current release: version 15**, deployed successfully on December 1, 2026, at 02:37:32 UTC (November 30, 9:37:32 p.m. EST). It adds connected tag/type and inspected-space help, related rules and improved reference search. Earlier release provenance and hosted evidence are retained below.
+**Current release: version 16**, deployed successfully on December 1, 2026, at 02:48:46 UTC (November 30, 9:48:46 p.m. EST). It adds private-hand search/filter combinations and stable sorting while preserving pending selections and payments. Earlier release provenance and hosted evidence are retained below.
+
+## Version 16: private-hand filtering and sorting
+
+| Item | Verified value |
+| --- | --- |
+| Source commit | `d8b022105f6b4dc8d41a7ba99de10a01eee79da9` |
+| Saved version | `appgprj_6b0d9e90cdfc819189d70e26ce2587ce~appgver_504d8fd0d7e0819198c451a27c0db9c4` |
+| Deployment | `appgdep_6b0e35898a88819180dbe7818ec162d8` |
+| Result | `succeeded` |
+| Local archive | `/workspace/terraforming-mars-ui-release-v16.tar` |
+| Archive SHA-256 | `847d8942a24ad56985b943da8923eccfabe62b75c3975878c04c268041ba3f76` |
+| Game rules adapter / catalog / schema | `2` / `2` / unchanged |
+
+The private hand supports static-text search, exact tag/type filters, actual current-decision offers, and reusable-action-after-play filtering. Sorting uses hand order, name or displayed cost, with stable ties and unknown prices last. Every card retains its original server response path. A filtered-out pending project is named without changing its choice/payment; reset restores the view and search focus. Filters survive panel/help navigation and public updates, reset by table/seat, and remain in memory only. Removed-card focus is repaired only when lost to the body. Paused/archive and waiting states remain explicit.
+
+The focused hand/DOM gate passed **56 checks**; the final full application gate passed **229/229**. Two logic checks cover displayed costs, zero/unknown prices, stable ties, response identity, combined filters and actual offered status. Three DOM journeys cover retained payment through hidden selection/help/panel moves/reset, original option index 2 and explicit confirmation after sorting, archive/waiting, focus recovery without stealing focus, table/seat reset and no private preference storage. Existing full-game, six-seat replay, Worker/D1, eligibility, reference, privacy/access-loss and retry/restart gates pass. The earlier selected inherited-rule result was not rerun. No vendor, rules, API, command, accepted input, adapter, catalog or schema change.
+
+The separate clean deployment checkout built and pushed the exact source above without force, and read it back. Native publication succeeded; `get_site_version` confirms version 16, its source and nine normalized archive files. `get_site` confirms active status, one owner, no groups and zero external visitors. No browser was opened or production game mutated. Setup-offer/public-tableau filtering, full content/edition review, rendered/device/assistive-technology and six-human acceptance remain open. The broader UI/UX goal stays active.
 
 ## Version 15: connected rules and object help
 
