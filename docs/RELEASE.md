@@ -1,6 +1,24 @@
 # Private Site release record
 
-**Current release: version 18**, deployed successfully on December 1, 2026, at 03:11:28 UTC (November 30, 10:11:28 p.m. EST). It adds public played-card filters/sorting and preserves hidden selections through table tabs and panel moves. Earlier release provenance and hosted evidence are retained below.
+**Current release: version 19**, deployed successfully on December 1, 2026, at 03:22:58 UTC (November 30, 10:22:58 p.m. EST). It adds selected-card counts and purchase review beside confirmation, with shortcuts that preserve current choices. Earlier release provenance and hosted evidence are retained below.
+
+## Version 19: confirmation-adjacent card review
+
+| Item | Verified value |
+| --- | --- |
+| Source commit | `32e363b2ec7ad1128481063a0c0c70028a4fb946` |
+| Saved version | `appgprj_6b0d9e90cdfc819189d70e26ce2587ce~appgver_bb75708eace081918a23c14140f61131` |
+| Deployment | `appgdep_6b0e3d8daee88191bb25fbec90f439af` |
+| Result | `succeeded` |
+| Local archive | `/workspace/terraforming-mars-ui-release-v19.tar` |
+| Archive SHA-256 | `f3a39fb235645202758a18a909bb6f064e72850437135a497f1f1057cd5312dc` |
+| Game rules adapter / catalog / schema | `2` / `2` / unchanged |
+
+Card-selection counts, setup funds and purchase totals accompany confirmation. The review follows only the current response branch and includes selections hidden by filters. Setup uses the selected corporation's price/funds without counting later Prelude benefits; research totals do not assume an M€-only payment or balance. Draft/keep choices carry no purchase claim. Shortcuts focus original card controls or the empty-grid reset button without selecting, clearing filters or submitting. The normal footer remains outside card scrolling; short/narrow panels retain whole-form scrolling for access. Rendered pinning and comparison acceptance remain open.
+
+The final full application gate passed **243/243**. The existing 63 DOM checks and five new focused checks also pass. Two new logic checks cover original nested paths, viewer/corporation prices including zero, unknown starting funds, no-Prelude setup and preservation of input. Three DOM journeys cover corporation affordability changes with hidden projects, help/focus/exact confirmation; low-cash Helion purchase review without payment assumptions, moved/resized panels and archive/payment transitions; and hidden draft selection, saved waiting and next-choice reset. New-test expectations were corrected to existing focus/copy and the canonical `ThorGate` name; the final gate passes. Existing six-seat/full-game replay, Worker/D1, privacy/access-loss, eligibility and retry/restart gates pass. The earlier selected inherited-rule suite was not rerun. No vendor, rules, API, command, accepted-input, adapter, catalog or schema change.
+
+A separate clean deployment checkout built and pushed the exact source without force, then read it back. Native publication succeeded at **03:22:58.824211 UTC**; `get_site_version` confirms version 19, its source and nine normalized archive files (1,853,440 bytes; normalized hash `38536a8c7922b6164a6b17970c98176753c6d1a67188a63c786422bab99e93eb`). `get_site` confirms active status, one owner, no groups and zero external visitors. No browser was opened or production game mutated. Rendered setup/comparison layout, device/assistive-technology and six-human acceptance, fuller content/edition review and finer eligibility explanations remain open. UX-18 and the broader UI/UX goal remain active.
 
 ## Version 18: public played-card browsing
 
