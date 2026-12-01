@@ -90,12 +90,18 @@ test('replay resumes the second ocean choice of Great Aquifer exactly', async ()
   assert.equal(game.board.getOceanSpaces().length, 1);
   assert.equal(projectGame(game, 'p-0', journal.length).decision.type, 'space');
   assert.equal(projectGame(game, 'p-0', journal.length).actionContext, undefined, 'a follow-up ocean choice is not a new turn menu');
+  assert.deepEqual(projectGame(game, 'p-0', journal.length).resolutionContext, {
+    sources: [{kind: 'cardPlay', name: 'Great Aquifer'}], confirmedChoices: 2,
+    lastSpace: journal.at(-1).input.spaceId,
+  });
+  for (const seat of manifest.seats.slice(1)) assert.equal(projectGame(game, seat.id, journal.length).resolutionContext, undefined);
   const restored = await replayGame(JSON.parse(JSON.stringify(manifest)), JSON.parse(JSON.stringify(journal)));
   for (const seat of manifest.seats) assert.deepEqual(projectGame(restored, seat.id, journal.length), projectGame(game, seat.id, journal.length));
   const command = {seatId: 'p-0', input: minimalResponse(projectGame(restored, 'p-0', journal.length).decision)};
   const continued = await applyInput(manifest, journal, command);
   assert.equal(continued.board.getOceanSpaces().length, 2);
   assert.equal(continued.players[0].terraformRating, 22);
+  assert.equal(projectGame(continued, 'p-0', journal.length + 1).resolutionContext, undefined, 'the next Prelude is a separate effect');
 });
 
 test('rejected input cannot alter the accepted recovery history', async () => {

@@ -11,6 +11,7 @@ import type {GameId, PlayerId, SpectatorId} from '../../vendor/terraforming-mars
 import {Phase} from '../../vendor/terraforming-mars/src/common/Phase';
 import {installRulePatches} from './rule-patches';
 import {actionContext} from './action-context';
+import {prepareResolution, acceptResolution, resolutionContext} from './resolution-context';
 
 markAsLiveServer();
 globalInitialize();
@@ -64,9 +65,12 @@ export async function replayGame(manifest: Manifest, journal: AcceptedInput[]): 
   if (manifest.seats.every(seat => seat.beginner)) game.phase = Phase.ACTION;
   game.createdTime = new Date(manifest.createdAt);
   for (const command of journal) {
-    game.getPlayerById(command.seatId as PlayerId).process(structuredClone(command.input));
+    const player=game.getPlayerById(command.seatId as PlayerId);
+    const resolution=prepareResolution(player,command.input);
+    player.process(structuredClone(command.input));
     // Upstream completion has an asynchronous persistence boundary, even with our no-op adapter.
     await Promise.resolve();
+    acceptResolution(player,resolution);
   }
   return game;
 }
@@ -79,8 +83,10 @@ export async function applyInput(manifest: Manifest, journal: AcceptedInput[], c
   // Lock a submitted pick so one waiting seat cannot grow the durable journal
   // indefinitely without advancing play.
   if (game.phase === Phase.DRAFTING && player.getWaitingFor()?.optional) throw new Error('Your draft pick is saved. Wait for the next draft round.');
+  const resolution=prepareResolution(player,command.input);
   player.process(structuredClone(command.input));
   await Promise.resolve();
+  acceptResolution(player,resolution);
   return game;
 }
 
@@ -127,5 +133,6 @@ export function projectGame(game: Game, seatId: string, revision: number) {
       .map(log => ({message: log.message, data: log.data, type: log.type})),
     decision: model.waitingFor && !draftPickSaved ? {...model.waitingFor, optional: player.getWaitingFor()?.optional ?? false} : null,
     actionContext: actionContext(player),
+    resolutionContext: resolutionContext(player),
   };
 }

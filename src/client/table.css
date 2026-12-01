@@ -1,4 +1,12 @@
 /* The table uses stable regions; long choices scroll without moving confirmation. */
+.resolution-context{padding:10px;border-left:3px solid #a9c9b0;background:#20312b;margin-bottom:12px}
+.resolution-label{font-size:.875rem;color:#c5dace}
+.resolution-context ol{display:flex;flex-wrap:wrap;gap:4px 6px;list-style:none;padding:0;margin:3px 0}
+.resolution-context li{font-size:1rem;line-height:1.4;overflow-wrap:anywhere}
+.resolution-context li+li::before{content:'→';margin-right:6px;color:#c5dace}
+.resolution-context button{background:transparent;border:0;color:inherit;text-decoration:underline;text-underline-offset:3px;padding:2px;min-height:32px;font-size:inherit;text-align:left}
+.resolution-context p{font-size:.9375rem;line-height:1.45;margin:6px 0 0}
+.placement-context{flex:none;padding:8px 12px;margin:0;background:#20312b;color:#d9e8dd;font-size:.9375rem;overflow-wrap:anywhere}
 .turn-action-groups{display:flex;flex-direction:column;gap:12px}
 .turn-action-group h3{font-size:.875rem;color:var(--table-muted);margin:0 0 5px;font-weight:600}
 .card-action-state{padding:6px 8px;margin:8px 0;border-left:3px solid #65717a;background:#172029}

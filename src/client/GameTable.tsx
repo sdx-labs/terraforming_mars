@@ -2,6 +2,7 @@ import React, {useEffect, useRef, useState} from 'react';
 import Board from './Board';
 import Prompt from './Prompt';
 import WaitingDecision from './WaitingDecision';
+import ResolutionContext from './ResolutionContext';
 import TableManagement from './TableManagement';
 import {useWorkspaceLayout, WorkspaceControls, WorkspaceDividers, WorkspacePanel} from './Workspace';
 import {PANEL_IDS} from './table-layout';
@@ -11,6 +12,7 @@ import {initialResponse, LABELS, UNIT_KEYS, messageText} from './prompt-logic';
 import {messageText as historyText} from './state';
 import {confirmLabel, currentChoice, draftErrors, reconcileDraft, selectCardAction, selectProject, setSpace, spaceChoices} from './table-state';
 import {playedCardActionState} from './action-state';
+import {resolutionSourceLabel} from '../shared/resolution-context';
 import type {Catalog} from './reference-data';
 
 const MARKS:Record<string,string>={red:'R',green:'G',yellow:'Y',blue:'Bu',black:'Bk',purple:'P'};
@@ -95,13 +97,15 @@ export default function GameTable({room,catalog,disabled,managementDisabled=disa
   const archived=room.status==='archived';
   const paused=room.status==='paused'||archived;
   const actionBlocked=archived?'Game archived':paused?'Table paused':blocked||(disabled?'Please wait':'');
+  const resolution=prompt?table.resolutionContext:undefined;
+  const resolutionLabel=resolution?.sources.map(resolutionSourceLabel).join(' → ');
   const hand=table.hand.filter((c:any)=>`${c.name} ${catalog[c.name]?.tags?.join(' ')}`.toLowerCase().includes(handQuery.toLowerCase()));
   const publicPlayer=table.players.find((p:any)=>p.color===inspectPlayer)??own;
   const showBoard=(path:number[])=>{setSpacePath(path);setView('board');setMobileView('board');};
   const panels={players:(<PlayerRail table={table} onInspect={color=>{setInspectPlayer(color);setView('players');setMobileView('board');}}/>),board:(<main className="board-workspace" id="mars-workspace">
       <nav className="table-view-nav" aria-label="Table information">{[['board','Mars'],['players','Public tableaux'],['objectives','Objectives'],['history','Activity']].map(([id,label])=><button type="button" key={id} aria-pressed={view===id} className={view===id?'selected':''} onClick={()=>setView(id)}>{label}</button>)}</nav>
       {table.game.phase==='end'?<Results room={room} command={command} disabled={disabled}/>:<>
-        {view==='board'&&<Board spaces={table.game.spaces} players={table.players} allowed={disabled||paused?[]:placement?.prompt.spaces??[]} selected={placement?.value.spaceId} onSelect={placement&&!disabled&&!paused?spaceId=>update(setSpace(value,placement.path,spaceId)):undefined}/>}
+        {view==='board'&&<>{placement&&resolutionLabel&&<p className="placement-context">Resolving {resolutionLabel}</p>}<Board spaces={table.game.spaces} players={table.players} allowed={disabled||paused?[]:placement?.prompt.spaces??[]} selected={placement?.value.spaceId} onSelect={placement&&!disabled&&!paused?spaceId=>update(setSpace(value,placement.path,spaceId)):undefined}/></>}
         {view==='players'&&<section className="table-detail"><label>Public player<select value={inspectPlayer} onChange={e=>setInspectPlayer(e.target.value)}>{table.players.map((p:any)=><option key={p.color} value={p.color}>{p.name}</option>)}</select></label><ResourceStrip player={publicPlayer}/><h3>Public tags <button type="button" className="text-button" onClick={()=>help.topic('tags')}>Tag rules</button></h3><TagList tags={Object.entries(publicPlayer.tags).flatMap(([tag,count])=>Array(Number(count)).fill(tag))}/><h2>{publicPlayer.name} · Played cards</h2><div className="card-grid">{publicPlayer.tableau.map((card:any,i:number)=>{
           const response=publicPlayer.color===table.color?selectCardAction(prompt,card.name):null;
           return <Card key={`${card.name}-${i}`} card={card} catalog={catalog}
@@ -118,7 +122,7 @@ export default function GameTable({room,catalog,disabled,managementDisabled=disa
       {!prompt?<WaitingDecision table={table}/>:<>
         <div className="decision-title"><span className="private-label">Your private choice</span><h2 ref={heading} tabIndex={-1}>{prompt.type==='initialCards'?'Choose your starting cards':messageText(prompt.title,table)||'Choose an action'}</h2></div>
         <form className="decision-form" onSubmit={event=>{event.preventDefault();if(!errors.length&&!disabled&&!paused)command('decision',{response:value,promptId:table.promptId});}}>
-          <div className="decision-scroll">{notice&&<p className="notice" role="status">{notice}</p>}
+          <div className="decision-scroll"><ResolutionContext context={resolution} spaces={table.game.spaces}/>{notice&&<p className="notice" role="status">{notice}</p>}
             <fieldset disabled={disabled||paused} className="decision-fields"><Prompt key={epoch} prompt={prompt} value={value} onChange={update} table={table} catalog={catalog} onBoardRequest={showBoard}/></fieldset>
           </div>
           <div className="decision-footer">{!!errors.length&&<p className="validation" id="decision-errors">{[...new Set(errors)].slice(0,3).join(' ')}</p>}
@@ -140,6 +144,6 @@ export default function GameTable({room,catalog,disabled,managementDisabled=disa
     {canArrange&&<WorkspaceDividers workspace={workspace}/>}
     <span className="visually-hidden" role="status">{workspace.notice}</span>
 
-    <div className="mobile-choice-bar"><span>{archived?'Game archived':paused?'Table paused':prompt?placement?.value.spaceId?`Space selected · review to confirm`:messageText(prompt.title,table)||'Your decision is ready':'Waiting for the table'}</span><button type="button" onClick={()=>setMobileView('action')}>Review choice</button></div>
+    <div className="mobile-choice-bar"><span>{archived?'Game archived':paused?'Table paused':resolutionLabel?`${resolutionLabel} · ${placement?.value.spaceId?'space selected':'follow-up choice'}`:prompt?placement?.value.spaceId?`Space selected · review to confirm`:messageText(prompt.title,table)||'Your decision is ready':'Waiting for the table'}</span><button type="button" onClick={()=>setMobileView('action')}>Review choice</button></div>
   </div>;
 }

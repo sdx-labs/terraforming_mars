@@ -4,7 +4,8 @@ import {readFile, mkdtemp, rm} from 'node:fs/promises';
 import {tmpdir} from 'node:os';
 import path from 'node:path';
 import {Miniflare} from 'miniflare';
-import {minimalResponse, findChoice, titleText} from './helpers.mjs';
+import {fixture, minimalResponse, findChoice, titleText} from './helpers.mjs';
+import {applyInput, projectGame, replayGame} from '../dist/engine.mjs';
 
 const base = 'https://mars.example';
 const actors = Array.from({length: 6}, (_, i) => ({id: `account-${i}`, email: `player${i}@example.com`}));
@@ -147,6 +148,55 @@ test('Worker + D1: persisted decisions and private seat survive a Worker restart
   const retry = await h.request(actors[0], `/api/rooms/${room.id}`, command);
   assert.equal(retry.data.duplicate, true);
   assert.equal((await h.request(outsider, `/api/rooms/${room.id}`)).status, 403);
+});
+
+test('Worker + D1: a pending effect resumes after restart and exact retry without duplicating confirmed choices', async t => {
+  const h=await harness(t,true),manifest=fixture(),journal=[];
+  manifest.gameId='g-resolution_fixture_2026';
+  let game=await replayGame(manifest,journal);
+  const accept=async seatId=>{
+    const command={seatId,input:minimalResponse(projectGame(game,seatId,journal.length).decision)};
+    game=await applyInput(manifest,journal,command);journal.push(command);
+  };
+  for(const seat of manifest.seats)await accept(seat.id);
+  await accept('p-0');
+  assert.equal(projectGame(game,'p-0',journal.length).decision.type,'space');
+  const record={version:1,title:'Pending effect fixture',hostId:actors[0].id,createdAt:manifest.createdAt,creationHash:'0'.repeat(64),
+    settings:manifest.settings,seats:manifest.seats.map((seat,i)=>({...seat,userId:actors[i].id,email:actors[i].email})),
+    manifest,journal,receipts:[],paused:false,archived:false};
+  // An engine-validated checkpoint in the disposable local D1 database only.
+  await h.db.prepare('INSERT INTO rooms (id, revision, document, audience, updated_at) VALUES (?, ?, ?, ?, ?)')
+    .bind(manifest.gameId,journal.length,JSON.stringify(record),JSON.stringify(actors.map(a=>`user:${a.id}`)),manifest.createdAt).run();
+  const path=`/api/rooms/${manifest.gameId}`;
+  let room=(await h.request(actors[0],path)).data.room;
+  assert.equal(room.table.resolutionContext.confirmedChoices,1);
+  const command=decision(room);
+  const accepted=await h.request(actors[0],path,command);
+  assert.equal(accepted.status,200);
+  room=accepted.data.room;
+  assert.deepEqual(room.table.resolutionContext,{sources:[{kind:'cardPlay',name:'Great Aquifer'}],confirmedChoices:2,lastSpace:command.response.spaceId});
+  const saved=await h.db.prepare('SELECT revision, document FROM rooms WHERE id = ?').bind(room.id).first();
+  assert.ok(!saved.document.includes('resolutionContext'),'context is reconstructed without changing the stored save');
+  const rejected=await h.request(actors[0],path,decision(room,{type:'space',spaceId:'invalid-space'}));
+  assert.equal(rejected.status,422);
+  assert.deepEqual(await h.db.prepare('SELECT revision, document FROM rooms WHERE id = ?').bind(room.id).first(),saved);
+  await h.restart();
+  const restored=await h.request(actors[0],path);
+  assert.equal(restored.status,200);
+  assert.deepEqual(restored.data.room,room);
+  const retried=await h.request(actors[0],path,command);
+  assert.equal(retried.status,200);
+  assert.equal(retried.data.duplicate,true);
+  assert.deepEqual(retried.data.room,room);
+  for(const actor of actors.slice(1)) {
+    const other=await h.request(actor,path);
+    assert.equal(other.status,200);
+    assert.equal(other.data.room.table.resolutionContext,undefined);
+  }
+  const finished=await h.request(actors[0],path,decision(room));
+  assert.equal(finished.status,200);
+  assert.equal(finished.data.room.table.resolutionContext,undefined);
+  assert.equal(titleText(finished.data.room.table.decision.title),'Select prelude card to play');
 });
 
 test('hosts can archive and restore unfinished lobbies and active games without changing progress', async t => {

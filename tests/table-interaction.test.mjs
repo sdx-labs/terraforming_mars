@@ -68,6 +68,43 @@ test('choosing steel balances only M€ and submits the exact payment; manual ov
  assert.equal(saved[0][1].response.payment.steel,2);assert.equal(saved[0][1].response.payment.megacredits,14);
 });
 
+test('follow-up context survives panel browsing and rule help without changing a pending placement',async t=>{
+ const current=room({type:'space',title:'Select space for second ocean',spaces});
+ current.table.resolutionContext={sources:[{kind:'cardPlay',name:'Great Aquifer'}],confirmedChoices:2,lastSpace:spaces[0]};
+ const saved=[];const {container,render}=await mounted(t,gameElement(current,(...args)=>saved.push(args)));
+ const context=()=>container.querySelector('[aria-label="Current effect and saved choices"]');
+ assert.match(context().textContent,/2 confirmed choices saved/);
+ assert.ok(context().textContent.includes(`Last confirmed space: ${current.table.game.spaces.find(s=>s.id===spaces[0]).a9}`));
+ assert.match(container.querySelector('.placement-context').textContent,/Great Aquifer/);
+ assert.equal(container.querySelectorAll('svg.board-svg').length,1);
+ await click(container.querySelector(`[data-space-id="${spaces[1]}"]`));
+ const help=context().querySelector('button');help.focus();await click(help);
+ assert.match(container.querySelector('[role="dialog"]').textContent,/Great Aquifer/);
+ await click(container.querySelector('[aria-label="Close rules reference"]'));
+ assert.equal(document.activeElement,help);
+ await click(button(container,'Public tableaux'));await click(button(container,'Mars'));
+ assert.match(container.querySelector('.mobile-choice-bar').textContent,/Great Aquifer · space selected/);
+ assert.match(context().textContent,/2 confirmed choices saved/,'unsubmitted selection does not increase the saved count');
+ assert.equal(saved.length,0);
+ await click(container.querySelector('.confirm'));
+ assert.equal(saved[0][1].response.spaceId,spaces[1]);
+ const next=structuredClone(current);next.table.resolutionContext=undefined;next.table.decisionSequence=1;
+ next.table.decision={type:'card',title:'Select prelude card to play',min:1,max:1,cards:[{name:'Mohole'}]};
+ await render(gameElement(next));
+ assert.equal(context(),null);assert.equal(container.querySelector('.placement-context'),null);
+});
+
+test('a freshly mounted resumed decision shows the source chain and counts only saved choices',async t=>{
+ const current=room({type:'space',title:'Select space for ocean tile',spaces});
+ current.table.resolutionContext={sources:[{kind:'cardPlay',name:'Eccentric Sponsor'},{kind:'cardPlay',name:'Flooding'}],confirmedChoices:2};
+ const {container}=await mounted(t,gameElement(JSON.parse(JSON.stringify(current))));
+ assert.deepEqual([...container.querySelectorAll('.resolution-context li')].map(li=>li.textContent),['Eccentric Sponsor','Flooding']);
+ assert.equal(container.querySelector('.resolution-context p').textContent,'2 confirmed choices saved. Review and confirm the next choice below.');
+ assert.match(container.querySelector('.placement-context').textContent,/Eccentric Sponsor → Flooding/);
+ assert.match(container.querySelector('.mobile-choice-bar').textContent,/Eccentric Sponsor → Flooding · follow-up choice/);
+ assert.ok(!container.querySelector('.resolution-context').textContent.includes('remaining'),'no invented total or remaining step count');
+});
+
 test('opening card rules leaves a selection intact and closing returns focus',async t=>{
  const prompt={type:'card',title:'Choose a project',min:1,max:1,cards:[{name:'Mining Area'}]};
  const {container}=await mounted(t,gameElement(room(prompt)));

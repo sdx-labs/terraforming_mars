@@ -20,10 +20,16 @@ function group(input: PlayerInput): ActionGroup['id'] {
 
 /** Presentation metadata from the existing pinned action menu. Never call getActions,
  * canPlay, canAct or a callback here, and never reorder the engine's actual options. */
-export function actionContext(player: IPlayer): ActionContext | undefined {
+export function turnActionMenu(player: IPlayer): OrOptions | undefined {
   const input = player.getWaitingFor();
   if (player.game.phase !== 'action' || !(input instanceof OrOptions) ||
       !['Take your first action', 'Take your next action'].includes(title(input))) return undefined;
+  return input;
+}
+
+export function actionContext(player: IPlayer): ActionContext | undefined {
+  const input = turnActionMenu(player);
+  if (!input) return undefined;
   const groups: ActionGroup[] = [];
   for (const id of Object.keys(ACTION_GROUP_LABELS) as ActionGroup['id'][]) {
     const indices = input.options.flatMap((option, index) => group(option) === id ? [index] : []);
