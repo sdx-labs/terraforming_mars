@@ -1,6 +1,24 @@
 # Private Site release record
 
-**Current release: version 30**, deployed successfully on December 1, 2026, at 05:47:31 UTC (12:47:31 a.m. EST). It prevents implicit submission from editing fields and adds keyboard-only coverage for all 13 decision types. Earlier release provenance and hosted evidence are retained below.
+**Current release: version 31**, deployed successfully on December 1, 2026, at 06:05:53 UTC (1:05:53 a.m. EST). It improves map-label contrast, visible panel focus, keyboard reveal in long hands and unavailable-card readability. Earlier release provenance and hosted evidence are retained below.
+
+## Version 31: measured contrast and visible panel focus
+
+| Item | Verified value |
+| --- | --- |
+| Source commit | `c29b185a7f5e8836522b8fb8956c6eb3f51fa5f8` |
+| Saved version | `appgprj_6b0d9e90cdfc819189d70e26ce2587ce~appgver_c49977256408819186f3aaf34ec9b53a` |
+| Deployment | `appgdep_6b0e63bc93a081918e62e9cccd0f3266` |
+| Result | `succeeded` |
+| Site | https://mars-private-table.deep-boar-8280.chatgpt.site |
+| Local archive SHA-256 | `c2c26fcf1c3b4dc195d8fd375d485659636e3919852e94aceae020528bc6f871` |
+| Audience | Owner only; unchanged |
+
+The previous artifact reproduced map-label contrast below 4.5:1, clipped focus outlines and an off-screen keyboard-focused control at the end of a 50-card hand. A selected-card state also revealed a 3.75:1 rules-button contrast failure on a disabled offer. Brighter map labels preserve tile colors and selection behavior; inset rings survive panel clips, and keyboard focus reveals the hand control. Unavailable choices use an explicit label/dashed border, retaining readable text and enabled rules inspection while selection remains disabled.
+
+All **286/286** application checks and **13/13** rendered Chromium journeys pass. Three new journeys cover seven map states (910 state-specific SVG measurements, minimum text 4.62:1 and glyph 5.26:1); 21 desktop/phone focus controls (complete outlines, minimum 8.37:1); and an axe-core 4.14.1 color-contrast survey of 20 UI states. The survey records 2,180 passing text samples, zero violations and 578 incomplete samples, including repeated SVG/background-image/short/obscured cases. Those entries remain review work. Targeted measurements and one automated rule do not establish full accessibility acceptance. Map focus, unavailable-card rules and phone confirmation captures were inspected. Existing keyboard-only decisions, resize/drag, payment, layout-storage and map-fit checks pass. The selected inherited-rule suite was not rerun. See [the browser guide](BROWSER_TESTING.md) for methods and fixture boundaries.
+
+Only presentation, test dependencies/fixtures and documentation change. The pinned scanner is a local same-origin test asset, preserving CSP; it is not part of the production Worker. Rules, vendor, API, accepted-input order, saves, adapter 2, catalog 2 and schema are unchanged. The clean separate deployment checkout built and pushed the exact source without force, and remote main was read back. Native publication succeeded at **06:05:53.447191 UTC**. `get_site_version` confirms version 31, its source and nine normalized archive files (1,884,160 bytes; normalized hash `993f1397476cdd4848e906d231a450138d5bf79db4604d49133222b6a257dc11`). `get_site` confirms active status, one owner, no groups and zero external visitors; the access policy is unchanged. No production game was mutated or user-facing preview opened. Remaining visual states/incomplete contrast results, actual devices/on-screen keyboards/IME, screen readers, other browsers, audio, hosted save comparison and six-human/formative acceptance remain open. The broader UI/UX goal remains active.
 
 ## Version 30: explicit keyboard confirmation
 
