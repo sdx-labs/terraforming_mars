@@ -1,10 +1,30 @@
 # Private Site release record
 
-**Current release: version 32**, deployed successfully on December 1, 2026, at 06:28:46 UTC (1:28:46 a.m. EST). It starts fresh unrestricted map views on Mars and adds real six-session local browser recovery validation. Earlier release provenance and hosted evidence are retained below.
+**Current release: version 33**, deployed successfully on December 1, 2026, at 08:36:41 UTC (3:36:41 a.m. EST). It makes draft cards readable in constrained, resizable panels while preserving selected choices and confirmation. Earlier release provenance and hosted evidence are retained below.
 
-Additional local validation after publication passes **371/371** application checks and **6/6** real client/Worker/D1 browser tests. An 80-case service matrix verifies 78 supported two-to-six-seat rule/profile combinations plus two expected invalid-deck rejections, through generation-3 research and saved replay. A new six-seat browser journey verifies both draft directions, purchases and a partially completed draft round recovered after Worker restart. Earlier complete solo wins/losses, six-session lifecycle/recovery and the complete six-player scoring/rematch game still pass. Only tests and documentation changed; version 32 remains the current publication. See [the preset/drafting evidence and limits](UI_UX_IMPLEMENTATION_EVIDENCE.md#additional-validation-multiplayer-preset-matrix-and-research-drafting). No production game or audience was changed.
+## Version 33: readable draft cards in resized panels
+
+| Item | Verified value |
+| --- | --- |
+| Source commit | `058d65533203faedf4303ecdc8e481a45143a90f` |
+| Saved version | `appgprj_6b0d9e90cdfc819189d70e26ce2587ce~appgver_431d16972dd08191833b3177004df9f7` |
+| Deployment | `appgdep_6b0e87141b508191b094e50625e70d58` |
+| Result | `succeeded` |
+| Site | https://mars-private-table.deep-boar-8280.chatgpt.site |
+| Local archive | `/workspace/terraforming-mars-ui-release-v33.tar` |
+| Local archive SHA-256 | `12726df785832f7e0a0f5c0ec67cdc967c01a1a43f3149989592608884be9be6` |
+| Normalized archive SHA-256 | `caf53882578ac2a931d15d9eddfb196f4a0dee885e1e8bebfcb21956577a970c` |
+| Rules adapter / catalog / schema | `2` / `2` / unchanged |
+
+The prior artifact gives a 282px draft card only 94px of reading height at 1366×900. Card-review panels up to 680px high now use the existing whole-form scroller, yielding 439px in that case; taller panels retain fixed confirmation. Five measured desktop sizes expose the full representative card after scrolling. Native resizing, menu/drag relocation, rules return and a phone transition preserve a selected card until one explicit confirmation. Long offers still require ordinary panel scrolling. [The implementation evidence](UI_UX_IMPLEMENTATION_EVIDENCE.md#draft-card-space-in-adjustable-panels) records the reproduced failure, measurements and exact test boundaries.
+
+The release passes **371/371 application checks**, **15/15 rendered interface journeys** and **6/6 real client/Worker/D1 browser tests**, including both draft directions and saved-pick recovery, complete six-player scoring/restart/rematch, all four solo win/loss presets and unfinished lifecycle controls. Browser runs use Chromium 156.0.8078.79; all six integration groups make zero external requests. Logs are `/tmp/mars-draft-panel-release-tests.log`, `/tmp/mars-draft-panel-interface-final.log` and `/tmp/mars-draft-panel-integration-final.log`. Rules and saved-state semantics are unchanged; the inherited-rule suite was not rerun for a CSS-only application change.
+
+A clean separate deployment checkout fast-forwarded to the exact source and built the nine-file, 1,884,160-byte archive. Its Worker matches the tested build after normalizing 25 dependency path-label lines caused by the checkout's node_modules symlink; no other bytes differ. The exact commit was pushed without force and read back from Sites main. Native publication succeeded at **08:36:41.491212 UTC**. `get_site_version` confirms version 33, source and archive; `get_site` confirms active status, one owner, no groups and zero external visitors. No production game was mutated and no user-facing preview was opened. Broader setup/comparison, actual devices, screen readers, hosted sign-in/sharing/recovery/capacity and six-human acceptance remain open. The broader UI/UX goal remains active.
 
 ## Version 32: initial map view and six-session browser recovery
+
+Additional local validation after version 32 publication passes **371/371** application checks and **6/6** real client/Worker/D1 browser tests. An 80-case service matrix verifies 78 supported two-to-six-seat rule/profile combinations plus two expected invalid-deck rejections, through generation-3 research and saved replay. A new six-seat browser journey verifies both draft directions, purchases and a partially completed draft round recovered after Worker restart. Earlier complete solo wins/losses, six-session lifecycle/recovery and the complete six-player scoring/rematch game still pass. Only tests and documentation changed; version 32 remained live during that test-only increment. See [the preset/drafting evidence and limits](UI_UX_IMPLEMENTATION_EVIDENCE.md#additional-validation-multiplayer-preset-matrix-and-research-drafting). No production game or audience was changed.
 
 | Item | Verified value |
 | --- | --- |
