@@ -1,10 +1,30 @@
 # Private Site release record
 
-**Current release: version 34**, deployed successfully on December 1, 2026, at 09:03:49 UTC (4:03:49 a.m. EST). It keeps starting-card counts and purchase budgets visible during comparison, with compact phone review and focus-only shortcuts. Earlier release provenance and hosted evidence are retained below.
+**Current release: version 35**, deployed successfully on December 1, 2026, at 09:54:08 UTC (4:54:08 a.m. EST). It corrects table landmarks and accessible control names while preserving adjustable panels, saved choices and existing game behavior. Earlier release provenance and hosted evidence are retained below.
 
-Additional local validation after publication passes **18/18 rendered interface journeys**, adding native Chromium turn-audio checks for real output, trusted activation, retained edits, silent non-turn updates, native suspension and cleanup/reopening. Only tests and documentation change; version 34 remains the current publication, and its 371 application/six real-service browser checks below were not rerun. No production game or audience was changed. See [native-audio evidence and its physical-device limits](UI_UX_IMPLEMENTATION_EVIDENCE.md#additional-validation-native-browser-turn-audio).
+## Version 35: table landmarks and control names
+
+| Item | Verified value |
+| --- | --- |
+| Source commit | `a50d3ebaea6cb480c37b1e37adb892005327b57b` |
+| Saved version | `appgprj_6b0d9e90cdfc819189d70e26ce2587ce~appgver_daf977ddfb588191a7eef83dca4317d6` |
+| Deployment | `appgdep_6b0e993b55d0819185ef777451a6adc4` |
+| Result | `succeeded` |
+| Site | https://mars-private-table.deep-boar-8280.chatgpt.site |
+| Local archive | `/workspace/terraforming-mars-ui-release-v35.tar` |
+| Local archive SHA-256 | `49b7ac0ac1f4ecaaa28d9de5cbc05c0a593f4e82895c07dc5801c6ab4a82834e` |
+| Normalized archive SHA-256 | `b49a597a6cbd1af68467a964b8601d94572cc3409998ae76aa4acffd54f02bfe` |
+| Rules adapter / catalog / schema | `2` / `2` / unchanged |
+
+Authenticated pages have one main region across all table/phone views. Resource, review, player, card-detail, selected-card, repeated-tag and follow-up controls expose names consistent with visible content. Waiting/reference roles are valid, and local dialog headers do not create page banners. Native SVG titles retain full map facts. Purpose descriptions and named groups retain context without changing actions or draft state.
+
+The release passes **371/371 application checks** in 113.174 seconds, **19/19 rendered interface journeys** in 190.079 seconds and **6/6 real client/Worker/D1 browser tests** in 497.088 seconds. The new 54-state semantic audit reports no violations; native Chromium accessibility-tree assertions verify full resource/map names. Its 46 incomplete nodes are the two zoom symbols across 23 states. The separate 20-state contrast audit retains its prior 878 incomplete samples and reports no violations; SVG/focus measurements and native audio also pass. Real-service tests retain six-seat privacy and saved recovery, unfinished archive/restore/delete, all solo win/loss presets, both draft directions and a complete six-player game with scoring/restart/rematch. All six integration evidence groups report zero external requests. [Detailed evidence and limits](UI_UX_IMPLEMENTATION_EVIDENCE.md#table-landmarks-and-accessible-control-names) distinguish automation from device and human acceptance.
+
+The nine-file, 1,884,160-byte archive was built from the clean, exact source commit after the final checks. The deployment Worker matches the tested development Worker after normalizing only the dependency-path prefix introduced by the deployment checkout's node_modules symlink. Source was pushed and read back before the combined private save/deploy operation. Native version metadata confirms the exact commit and archive, and the Site remains active with one owner, no groups and no external visitors. No production game was modified. Assistive-technology/voice-control use, physical devices, other browsers and hosted six-human acceptance remain open. This completes the increment, not the full redesign goal.
 
 ## Version 34: persistent setup review
+
+Additional test-only validation after version 34 passed **18/18 rendered interface journeys**, adding native Chromium turn-audio checks for real output, trusted activation, retained edits, silent non-turn updates, native suspension and cleanup/reopening. Version 34 remained the current publication at that point; its 371 application/six real-service checks below were not rerun for that test-only increment. No production game or audience changed. See [native-audio evidence and its physical-device limits](UI_UX_IMPLEMENTATION_EVIDENCE.md#additional-validation-native-browser-turn-audio).
 
 | Item | Verified value |
 | --- | --- |
