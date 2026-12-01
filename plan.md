@@ -30,6 +30,8 @@ Version 18 publishes locally verified public-tableau browsing after 238 passing 
 
 Version 19 publishes the locally verified confirmation-review increment after 243 passing application checks. Counts and purchase totals sit beside confirmation; review shortcuts preserve hidden selections and original paths. Small panels use a whole-form scrolling fallback. Rendered comparison and device acceptance remain open.
 
+Version 20 is locally verified after 248 passing application checks and awaits publication. It adds bounded alternative-resource and eligible-target explanations for own unused card actions, preserves original checks/menus and retains generic fallback for unsupported branches. Finer bespoke effects and rendered/human acceptance remain open.
+
 - [x] Audit current layout, cards/reference, turn flow, recovery, and accessibility from source; distinguish visual verification limits.
 - [x] Define desktop/tablet/phone layouts, card and object-help coverage, implementation dependencies, and measurable acceptance.
 - [ ] A: Validate representative fixtures, wireframes, and design tokens.

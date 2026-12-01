@@ -781,6 +781,29 @@ test('own card-action shortfalls describe rules controls and survive panel moves
  assert.ok(!localStorage.getItem(LAYOUT_KEY).includes('Physics Complex'));
 });
 
+test('alternative payment and protected-target explanations preserve drafts and remain confined to the current player',async t=>{
+ let current=actionRoom();current.table.players[0].tableau.push({name:'Electro Catapult'},{name:'Predators',resources:0});
+ current.table.players[1].tableau=[{name:'Electro Catapult'},{name:'Predators',resources:0}];current.table.players[1].actionsThisGeneration=[];
+ current.table.actionContext.unavailableCardActions=[
+  {name:'Electro Catapult',reason:{code:'alternative-stock',options:[{code:'stock',resource:'plants',required:1,available:0},{code:'stock',resource:'steel',required:1,available:0}]}},
+  {name:'Predators',reason:{code:'resource-target',resource:'Animal',count:1,source:'all'}},
+ ];
+ const saved=[];const {container,render}=await mounted(t,gameElement(current,(...args)=>saved.push(args)));
+ const money=()=>[...container.querySelectorAll('.prompt-counter')].find(l=>l.textContent.startsWith('M€')).querySelector('input');
+ await input(money(),20);await click(container.querySelector('[aria-label="Inspect Player 1, you"]'));
+ assert.match(tableauCard(container,'Electro Catapult').textContent,/either 1 plant \(0 available\) or 1 steel \(0 available\)/);
+ const predator=tableauCard(container,'Predators');assert.match(predator.textContent,/No eligible card can supply 1 animal.*Protected resources are excluded/);assert.equal(predator.querySelector('.card-select'),null);
+ const rules=predator.querySelector('.card-explain');assert.equal(rules.getAttribute('aria-describedby'),predator.querySelector('.card-action-state').id);rules.focus();await click(rules);await click(button(container,'Close'));assert.ok(document.activeElement===rules);
+ await select(container.querySelector('[data-panel="board"] .panel-position'),'hand');await eventOn(container.querySelector('.divider-bottom'),'keydown',{key:'ArrowUp'});assert.equal(money().value,'20');assert.equal(saved.length,0);
+ await click(container.querySelector('[aria-label="Inspect Player 2"]'));assert.equal(container.querySelectorAll('.public-tableau .card-select').length,0);assert.doesNotMatch(container.querySelector('.public-tableau').textContent,/No option can be paid|No eligible card/);
+ assert.ok([...container.querySelectorAll('.public-tableau .card-action-state')].every(status=>status.textContent==='Not used this generation'));
+ await click(container.querySelector('[aria-label="Inspect Player 1, you"]'));
+ current=structuredClone(current);current.table.decision.options[2].cards.push({name:'Electro Catapult'});current.revision++;await render(gameElement(current,(...args)=>saved.push(args)));
+ assert.equal(tableauCard(container,'Electro Catapult').querySelector('.card-action-state').textContent,'Action available');
+ await click(tableauCard(container,'Electro Catapult').querySelector('.card-select'));assert.equal(saved.length,0);await click(container.querySelector('.confirm'));
+ assert.deepEqual(saved[0][1].response,{type:'or',index:2,response:{type:'card',cards:['Electro Catapult']}});assert.doesNotMatch(localStorage.getItem(LAYOUT_KEY),/Predators|Catapult|eligible/);
+});
+
 test('actual offered/used card-action states take precedence over old failure metadata and phase changes clear it',async t=>{
  let current=actionRoom();
  current.table.actionContext.unavailableCardActions=[{name:'Space Mirrors',reason:{code:'payment',cost:7,reserve:{}}}];

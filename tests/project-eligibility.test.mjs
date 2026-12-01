@@ -41,8 +41,8 @@ async function scenario(names) {
   return {game,player,card,view};
 }
 
-async function actionScenario(names,engine={replayGame,projectGame}) {
-  const game=await engine.replayGame(fixture({prelude:true}),[]),player=game.players[0];
+async function actionScenario(names,engine={replayGame,projectGame},settings={}) {
+  const game=await engine.replayGame(fixture({prelude:true,...settings}),[]),player=game.players[0];
   const pool=[...game.projectDeck.drawPile,...game.corporationDeck.drawPile,...game.players.flatMap(p=>[...p.dealtProjectCards,...p.dealtCorporationCards])];
   const card=name=>{const found=pool.find(c=>c.name===name);assert.ok(found,`Missing action fixture ${name}`);return found;};
   // Isolated eligibility fixture. Accepted setup/action/replay journeys run separately.
@@ -73,10 +73,83 @@ test('failed literal action costs report own energy, steel, titanium and observe
   for(const [name,resource,required,available] of [['Ironworks','energy',4,0],['Physics Complex','energy',6,0],['Space Elevator','steel',1,0],['Security Fleet','titanium',1,0],['Caretaker Contract','heat',8,7],['Power Infrastructure','energy',1,0]]){
     assert.deepEqual(actionFailure(view,name),{code:'stock',resource,required,available});
   }
-  assert.deepEqual(actionFailure(view,'Electro Catapult'),{code:'condition'},'neither alternative is a mandatory individual cost');
+  assert.deepEqual(actionFailure(view,'Electro Catapult'),{code:'alternative-stock',options:[{code:'stock',resource:'plants',required:1,available:0},{code:'stock',resource:'steel',required:1,available:0}]},'both observed alternatives are reported separately');
   assert.equal(actionFailure(view,'Regolith Eaters'),undefined,'the free add-microbe alternative remains available');
   Object.assign(s.player,{energy:6,steel:1,titanium:1,heat:8});view=s.view();
   assert.deepEqual(view.actionContext.unavailableCardActions,[]);
+});
+
+test('alternative action explanations require every original branch to fail and preserve either payment route',async()=>{
+  const s=await actionScenario(['Electro Catapult','Regolith Eaters']);
+  Object.assign(s.player,{megaCredits:100,plants:0,steel:0});
+  let view=s.view(),reason=actionFailure(view,'Electro Catapult');
+  assert.equal(reason.code,'alternative-stock');assert.deepEqual(reason.options.map(cost=>cost.resource),['plants','steel']);
+  assert.match(playedCardActionState(view,view.players[0],'Electro Catapult',catalog).label,/either 1 plant \(0 available\) or 1 steel \(0 available\)/);
+  assert.equal(actionFailure(view,'Regolith Eaters'),undefined,'a free alternative prevents an unavailable diagnosis');
+  for(const [plants,steel] of [[1,0],[0,1],[1,1]]){
+    Object.assign(s.player,{plants,steel});view=s.view();assert.equal(actionFailure(view,'Electro Catapult'),undefined);assert.ok(selectCardAction(view.decision,'Electro Catapult'));
+  }
+  Object.assign(s.player,{plants:0,steel:0});s.player.actionsThisGeneration.add('Electro Catapult');view=s.view();assert.equal(actionFailure(view,'Electro Catapult'),undefined);assert.equal(playedCardActionState(view,view.players[0],'Electro Catapult',catalog).status,'used');
+});
+
+test('mixed, nested, unobserved and oversized alternatives keep a general failure instead of a partial cost claim',async()=>{
+  const s=await actionScenario(['Electro Catapult']),card=s.card('Electro Catapult'),properties=card.properties;
+  Object.assign(s.player,{megaCredits:100,plants:0,steel:0,heat:0});s.player.production.energy=0;
+  const steel={spend:{steel:1}},plant={spend:{plants:1}};
+  for(const action of [
+    {or:{behaviors:[plant,{production:{energy:-1}}]}},
+    {or:{behaviors:[plant,{or:{behaviors:[steel,plant]}}]}},
+    {production:{energy:-1},or:{behaviors:[steel,plant]}},
+    {or:{behaviors:[plant,{spend:{heat:1}}]}},
+    {or:{behaviors:[steel,plant,steel,plant,steel]}},
+  ]){
+    // Instance-only synthetic behavior; do not mutate the shared card definition.
+    card.properties={...properties,action};const view=s.view();assert.deepEqual(actionFailure(view,'Electro Catapult'),{code:'condition'});assert.equal(selectCardAction(view.decision,'Electro Catapult'),null);
+  }
+  card.properties=properties;assert.equal(actionFailure(s.view(),'Electro Catapult').code,'alternative-stock');
+});
+
+test('resource-target explanations preserve Predators protection, own-card and solo rules without extra target queries',async()=>{
+  for(const scenario of ['empty','opponent','protected-opponent','own-protected-habitats','own-pets','self','solo']){
+    const records=[];
+    for(const engine of [{replayGame,projectGame},baseline]){
+      const s=await actionScenario(['Predators'],engine,{count:scenario==='solo'?1:6});s.player.megaCredits=100;
+      s.game.createdTime=new Date('2026-01-01T00:00:00Z');s.game.name='Target comparison fixture';
+      if(['opponent','protected-opponent'].includes(scenario)){
+        const other=s.game.players[1],fish=s.card('Fish');fish.resourceCount=1;other.playedCards.push(fish);
+        if(scenario==='protected-opponent')other.playedCards.push(s.card('Protected Habitats'));
+      }
+      if(scenario==='own-protected-habitats'){const fish=s.card('Fish');fish.resourceCount=1;s.player.playedCards.push(fish,s.card('Protected Habitats'));}
+      if(scenario==='own-pets'){const pets=s.card('Pets');pets.resourceCount=1;s.player.playedCards.push(pets);}
+      if(scenario==='self')s.card('Predators').resourceCount=1;
+      const calls={};for(const player of s.game.players){const original=player.getCardsWithResources;player.getCardsWithResources=function(...args){calls[player.id]=(calls[player.id]??0)+1;return original.apply(this,args);};}
+      const rng=s.game.rng.serialize(),view=s.view(),reason=actionFailure(view,'Predators');
+      const blocked=['empty','protected-opponent','own-pets'].includes(scenario);
+      assert.equal(!!selectCardAction(view.decision,'Predators'),!blocked,scenario);
+      if(engine!==baseline){
+        assert.deepEqual(reason,blocked?{code:'resource-target',resource:'Animal',count:1,source:'all'}:undefined,scenario);
+        if(blocked)assert.match(playedCardActionState(view,view.players[0],'Predators',catalog).label,/No eligible card can supply 1 animal.*Protected resources are excluded/);
+        assert.doesNotMatch(JSON.stringify(view.actionContext.unavailableCardActions),/Fish|Pets|Protected Habitats|p-[0-9]/,'failure contains no target identity');
+      }
+      delete view.actionContext.unavailableProjects;delete view.actionContext.unavailableStandardProjects;delete view.actionContext.unavailableCardActions;
+      assert.deepEqual(s.game.rng.serialize(),rng);
+      const save=s.game.serialize();save.gameLog=save.gameLog.map(({timestamp,...entry})=>entry); // Fixture wall-clock timestamps do not affect rules.
+      records.push({view,calls,save});
+    }
+    assert.deepEqual(records[0],records[1],`${scenario}: original target queries, menu, state and warnings match`);
+  }
+});
+
+test('target-query errors clean action tracing and other seats never receive the viewer’s detailed failure',async()=>{
+  const s=await actionScenario(['Predators','Electro Catapult']),original=s.player.getCardsWithResources,error=new Error('fixture target failure');
+  s.player.getCardsWithResources=()=>{throw error;};assert.throws(()=>s.player.getActions(),caught=>caught===error);
+  s.player.getCardsWithResources=original;Object.assign(s.player,{plants:0,steel:0});
+  const view=s.view(),before=JSON.stringify(s.game.serialize());assert.equal(actionFailure(view,'Predators').code,'resource-target');assert.equal(actionFailure(view,'Electro Catapult').code,'alternative-stock');
+  const calls={};for(const player of s.game.players){const original=player.getCardsWithResources;player.getCardsWithResources=function(...args){calls[player.id]=(calls[player.id]??0)+1;return original.apply(this,args);};}
+  assert.deepEqual(projectGame(s.game,s.player.id,0),view);assert.ok(Object.values(calls).every(count=>count===1),'only the existing display-model action pass runs');
+  assert.equal(JSON.stringify(s.game.serialize()),before);
+  for(const player of s.game.players.slice(1)){const other=projectGame(s.game,player.id,0);assert.equal(other.actionContext,undefined);assert.ok(other.players.every(publicPlayer=>publicPlayer.unavailableCardActions===undefined));}
+  s.player.waitingFor=undefined;assert.equal(projectGame(s.game,s.player.id,1).actionContext,undefined);
 });
 
 test('action draw failures observe both piles without exposing cards, drawing or advancing random state',async()=>{
@@ -123,6 +196,7 @@ test('all 38 supported reusable actions match the unobserved engine across scarc
       if(state==='empty-deck'){s.game.projectDeck.drawPile=[];s.game.projectDeck.discardPile=[];}
       for(const name of names){const card=s.card(name),original=card.canAct;card.canAct=function(...args){calls[name]=(calls[name]??0)+1;return original.apply(this,args);};}
       for(const method of ['canAfford','canAffordInternal','availableHeat']){const original=s.player[method];s.player[method]=function(...args){calls[method]=(calls[method]??0)+1;return original.apply(this,args);};}
+      for(const player of s.game.players){const original=player.getCardsWithResources;player.getCardsWithResources=function(...args){const key=`resourceTargets:${player.id}`;calls[key]=(calls[key]??0)+1;return original.apply(this,args);};}
       const draw=s.game.projectDeck.canDraw;s.game.projectDeck.canDraw=function(...args){calls.canDraw=(calls.canDraw??0)+1;return draw.apply(this,args);};
       const view=s.view();delete view.actionContext.unavailableProjects;delete view.actionContext.unavailableStandardProjects;delete view.actionContext.unavailableCardActions;
       records.push({view,calls,rng:s.game.rng.serialize()});

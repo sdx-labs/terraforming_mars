@@ -11,19 +11,20 @@ import {getBehaviorExecutor} from '../../vendor/terraforming-mars/src/server/beh
 import type {Behavior} from '../../vendor/terraforming-mars/src/server/behavior/Behavior';
 import type {OrOptions} from '../../vendor/terraforming-mars/src/server/inputs/OrOptions';
 import {SelectCard} from '../../vendor/terraforming-mars/src/server/inputs/SelectCard';
-import type {CardActionFailure, UnavailableCardAction} from '../shared/card-action-eligibility';
+import {RemoveResourcesFromCard} from '../../vendor/terraforming-mars/src/server/deferredActions/RemoveResourcesFromCard';
+import type {ActionStockShortfall, CardActionFailure, UnavailableCardAction} from '../shared/card-action-eligibility';
 
 type Turn = {player: IPlayer; failures: Map<string, CardActionFailure>};
-type Check = {player: IPlayer; card: ICard; direct: boolean; depth: number; behavior?: Behavior; heat?: number; reason?: CardActionFailure};
+type Check = {player: IPlayer; card: ICard; direct: boolean; depth: number; behavior?: Behavior; heat?: number; reason?: CardActionFailure; alternatives?:Map<Behavior,{allowed:boolean;shortfall?:ActionStockShortfall}>};
 const menus = new WeakMap<OrOptions, UnavailableCardAction[]>();
 let turn: Turn | undefined, check: Check | undefined;
 let installed = false;
 const scoped = () => check && (check.direct || (check.depth === 1 && !check.behavior?.or));
 
 /** Bounded diagnostics of literal mandatory costs after an observed failed root
- * behavior. These read own stock, never run another rules check. OR branches and
- * unsupported costs retain a general explanation; heat uses an observed reading. */
-function literalShortfall(behavior: Behavior, trace: Check): CardActionFailure | undefined {
+ * behavior. These read own stock, never run another rules check. Unsupported costs
+ * retain a general explanation; heat uses an observed reading. */
+function literalShortfall(behavior: Behavior, trace: Check): ActionStockShortfall | undefined {
   const spend = behavior.spend;
   if (!spend || behavior.or) return undefined;
   for (const resource of ['steel','titanium','plants','heat','energy'] as const) {
@@ -73,12 +74,21 @@ export function installCardActionObservers() {
     const trace = check;
     if (!trace || trace.player !== player || trace.card !== card || trace.direct) return canExecute.call(this,behavior,player,card,options);
     trace.depth++;
-    if (trace.depth === 1) trace.behavior=behavior;
+    if (trace.depth === 1) {trace.behavior=behavior;trace.alternatives=behavior.or?new Map():undefined;}
     try {
       const result = canExecute.call(this,behavior,player,card,options);
+      if (trace.depth === 2 && trace.behavior?.or?.behaviors.includes(behavior)) {
+        trace.alternatives?.set(behavior,{allowed:result,shortfall:result?undefined:literalShortfall(behavior,{...trace,heat:undefined})});
+      }
       if (trace.depth === 1) {
-        if (result || behavior.or) trace.reason=undefined;
-        else trace.reason ??= literalShortfall(behavior,trace);
+        if (result) trace.reason=undefined;
+        else if (behavior.or) {
+          const branches=behavior.or.behaviors.map(branch=>trace.alternatives?.get(branch));
+          // Require every actual alternative to have failed with a known stock
+          // shortfall. Mixed, nested, skipped or unsupported branches stay general.
+          trace.reason=branches.length>1&&branches.length<=4&&branches.every(branch=>branch?.allowed===false&&branch.shortfall)
+            ?{code:'alternative-stock',options:branches.map(branch=>branch!.shortfall!)}:undefined;
+        } else trace.reason ??= literalShortfall(behavior,trace);
       }
       return result;
     } finally { trace.depth--; }
@@ -108,6 +118,18 @@ export function installCardActionObservers() {
   Deck.prototype.canDraw = function(count) {
     const result = canDraw.call(this,count);
     if (!result && check?.player.game.projectDeck === this && scoped()) check.reason={code:'draw',count};
+    return result;
+  };
+
+  const getTargets = RemoveResourcesFromCard.getAvailableTargetCards;
+  RemoveResourcesFromCard.getAvailableTargetCards = function(player,resource,source='all',count=1) {
+    const result=getTargets.apply(this,arguments as unknown as Parameters<typeof getTargets>);
+    const trace=check,removal=trace?.behavior?.removeResourcesFromAnyCard;
+    if(result.length===0 && trace?.player===player && !trace.direct && scoped() && removal &&
+        removal.type===resource && (removal.source??'self')===source && typeof resource==='string' &&
+        Number.isSafeInteger(count) && count>0) {
+      trace.reason={code:'resource-target',resource,count,source};
+    }
     return result;
   };
 }

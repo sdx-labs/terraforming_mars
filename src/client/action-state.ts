@@ -65,6 +65,11 @@ export function handCardPlayState(table:any, name:string, offered:boolean, block
 export function cardActionFailureText(reason:CardActionFailure):string {
   if(reason.code==='payment')return projectFailureText(reason,'card action');
   if(reason.code==='stock')return `Action needs ${reason.required} ${reason.resource}; you have ${reason.available} available.`;
+  if(reason.code==='alternative-stock')return `No option can be paid. This action needs either ${reason.options.map(option=>`${option.required} ${option.resource==='plants'&&option.required===1?'plant':option.resource} (${option.available} available)`).join(' or ')}.`;
+  if(reason.code==='resource-target') {
+    const owner=reason.source==='self'?'card of yours':reason.source==='opponents'?'opponent card':'card';
+    return `No eligible ${owner} can supply ${reason.count} ${reason.resource.toLowerCase()}${reason.count===1?'':'s'} for this action. Protected resources are excluded.`;
+  }
   if(reason.code==='draw')return `The project deck and discard pile cannot supply the required ${reason.count} card${reason.count===1?'':'s'}.`;
   if(reason.code==='terraform-rating')return 'First raise your Terraform Rating this generation to use this action.';
   return 'An action condition or target is unavailable. Check the action in the card rules.';
