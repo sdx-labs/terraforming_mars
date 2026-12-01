@@ -110,9 +110,11 @@ Version 29 publishes the map-readability increment after 286 application checks 
 ## M4 Solo and device completion
 
 - [x] Independently verify base/Prelude final-production and final-greenery boundaries, including failed objectives, TR63 winners, and Ecoline’s conversion threshold.
-- [ ] Complete base and Prelude solo, terraform and TR objectives through the browser.
+- [x] Complete legitimate losing solo games through the actual local browser/Worker/D1 in all four base/Prelude × terraform/TR presets, checking every generation, final score display, fresh result recovery and independent rematch startup.
+- [x] Verify local browser pause/resume retains the selected action, pending prompt, private hand and saved-game fingerprint; rematch preserves the completed record unchanged.
+- [ ] Complete winning base and Prelude solo games and final greenery through the browser; finish hosted/device acceptance for both objectives.
 - [ ] Complete phone/tablet turns and accessibility checks.
-- [ ] Complete pause, archive, and rematch without leaking or rewriting history.
+- [ ] Complete hosted/device acceptance of pause, archive and rematch. Local real-browser pause, unfinished archive/restore/delete and rematch-history preservation now pass.
 - [ ] Verify supported presets and all multiplayer seat counts through six.
 
 ## M5 Release

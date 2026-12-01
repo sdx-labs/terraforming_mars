@@ -263,4 +263,103 @@ class MultiplayerBrowserTests(unittest.TestCase):
             'acceptedDecisions':saved['decisions'],'exactRetryDeduplicated':True,'unfinishedArchiveRestore':True,
             'workerRestarts':1,'freshBrowserResumes':6,'privateCardsResumed':private_cards,'unfinishedDeletion':True,'externalRequests':len(self.unexpected)},indent=2))
 
+    def test_solo_presets_reach_deadline_keep_results_and_start_rematch(self):
+        evidence=[]
+        for actor,(prelude,solo_tr) in enumerate([(False,False),(False,True),(True,False),(True,True)],start=1):
+            label=('Prelude' if prelude else 'Base')+' '+('63 TR' if solo_tr else 'terraform')
+            with self.subTest(preset=label):
+                page=self.session(actor)
+                page.get_by_role('button',name='Create a table',exact=True).click()
+                page.get_by_label('Table name',exact=True).fill('Solo integration '+label)
+                page.get_by_label('Your name',exact=True).fill('Solo Browser Player')
+                page.get_by_role('combobox',name='Players',exact=True).select_option('1')
+                page.get_by_label('Prelude',exact=True).set_checked(prelude)
+                page.get_by_label('63 TR objective',exact=True).set_checked(solo_tr)
+                expect(page.get_by_label('Corporate Era',exact=True)).to_be_checked()
+                expect(page.get_by_label('Corporate Era',exact=True)).to_be_disabled()
+                deadline=12 if prelude else 14
+                expect(page.locator('.create-panel .notice')).to_contain_text(str(deadline)+' generations')
+                room=self.post(page,page.get_by_role('button',name='Create private table',exact=True))['room']
+                room_id=room['id'];settings=room['settings']
+                self.assertEqual(room['playerCount'],1)
+                self.assertEqual(settings,{'prelude':prelude,'corporateEra':True,'drafting':False,'soloTR':solo_tr})
+                room=self.post(page,page.get_by_role('button',name='Start game',exact=True),'start')['room']
+                passed=[];research=[];decisions=0;paused=False
+                while room['table']['game']['phase']!='end':
+                    table=room['table'];game=table['game'];prompt=table['decision']
+                    self.assertLess(decisions,50,'Unexpected solo decision loop')
+                    self.assertIsNotNone(prompt)
+                    self.assertEqual(game['lastSoloGeneration'],deadline)
+                    expect(page.locator('.generation-track')).to_contain_text(f"Generation {game['generation']} / {deadline}")
+                    expect(page.locator('.decision-fields')).to_be_enabled()
+                    expect(page.locator('[data-prompt-path="root"]')).to_have_class(re.compile(r'\bprompt-'+prompt['type']+r'\b'))
+                    passing=prompt['type']=='or' and any(child.get('title')=='Pass for this generation' for child in prompt['options'])
+                    if passing:
+                        # Choose the named action: the interface groups options without changing their server indices.
+                        pass_button=page.locator('.action-options').get_by_role('button',name='Pass for this generation',exact=True)
+                        pass_button.click()
+                        passed.append(game['generation'])
+                        if game['generation']==deadline:
+                            expect(page.locator('.generation-track')).to_contain_text('Final generation')
+                        if game['generation']==2:
+                            saved=self.control('summary',roomId=room_id)
+                            page.locator('.table-management summary').click()
+                            pause=self.post(page,page.get_by_role('button',name='Pause table',exact=True),'pause')['room']
+                            self.assertEqual(pause['status'],'paused')
+                            expect(page.locator('.confirm')).to_be_disabled()
+                            expect(page.locator('.action-region')).to_contain_text('Table paused by the host')
+                            self.assertEqual(self.control('summary',roomId=room_id)['savedGameHash'],saved['savedGameHash'])
+                            resume=self.post(page,page.get_by_role('button',name='Resume table',exact=True),'pause')['room']
+                            self.assertEqual(resume['status'],'playing')
+                            self.assertEqual(resume['table']['decision'],prompt)
+                            self.assertEqual(resume['table']['hand'],table['hand'])
+                            self.assertEqual(self.control('summary',roomId=room_id)['savedGameHash'],saved['savedGameHash'])
+                            expect(pass_button).to_have_attribute('aria-pressed','true')
+                            page.locator('.table-management summary').click()
+                            paused=True
+                    else:
+                        if game['phase']=='research' and game['generation']>1:research.append(game['generation'])
+                        self.fill_choice(page,prompt)
+                    room=self.post(page,page.locator('.confirm'),'decision')['room'];decisions+=1
+                self.assertEqual(passed,list(range(1,deadline+1)))
+                self.assertEqual(research,list(range(2,deadline+1)))
+                self.assertTrue(paused);self.assertEqual(room['status'],'finished')
+                self.assertFalse(room['table']['game']['soloWin'])
+                self.assertEqual(room['table']['game']['generation'],deadline)
+                expect(page.locator('.results h2')).to_have_text('Solo objective not reached')
+                expect(page.locator('.results .solo-objective-progress')).to_contain_text('by generation '+str(deadline))
+                expect(page.locator('.results [data-goal="tr"]')).to_have_count(1 if solo_tr else 0)
+                expect(page.locator('.results [data-goal="oxygen"]')).to_have_count(0 if solo_tr else 1)
+                player=room['table']['players'][0];score=player['score']
+                score_parts=[score[key] for key in ['terraformRating','victoryPoints','greenery','city','milestones','awards']]
+                self.assertEqual(score['total'],sum(score_parts))
+                self.assertEqual(page.locator('.results tbody td').all_text_contents(),[str(n) for n in [score['total'],*score_parts,player['resources']['megacredits']]])
+                completed=self.control('summary',roomId=room_id)
+                self.assertTrue(completed['finished']);self.assertEqual(completed['decisions'],decisions)
+                page.screenshot(path=str(OUTPUT/('solo-'+str(actor)+'-results.png')),full_page=True)
+
+                # A fresh browser must reconstruct the finished game; rematch creates a separate lobby.
+                page.context.close();page=self.session(actor,'/#/table/'+room_id)
+                expect(page.locator('.results h2')).to_have_text('Solo objective not reached')
+                self.assertEqual(self.read(actor,room_id)['table'],room['table'])
+                rematch=self.post(page,page.get_by_role('button',name='New game with these players',exact=True),'rematch')['room']
+                self.assertNotEqual(rematch['id'],room_id);self.assertEqual(rematch['status'],'lobby')
+                self.assertEqual(rematch['settings'],settings);self.assertEqual(rematch['playerCount'],1)
+                self.assertEqual(rematch['joinedCount'],1);self.assertIsNone(rematch.get('table'))
+                self.assertEqual(self.control('summary',roomId=room_id),completed)
+                expect(page).to_have_url(self.base+'/#/table/'+rematch['id'])
+                new_game=self.post(page,page.get_by_role('button',name='Start game',exact=True),'start')['room']
+                self.assertEqual(new_game['table']['game']['generation'],1)
+                self.assertEqual(new_game['table']['decision']['type'],'initialCards')
+                self.assertEqual(self.control('summary',roomId=rematch['id'])['decisions'],0)
+                self.assertEqual(self.control('summary',roomId=room_id),completed)
+                expect(page.get_by_role('heading',name='Choose your starting cards',exact=True)).to_be_visible()
+                evidence.append({'preset':label,'deadline':deadline,'acceptedDecisions':decisions,'passedGenerations':passed,
+                    'researchGenerations':research,'outcome':'loss','pauseRetainedChoice':True,'freshBrowserResult':True,
+                    'separateRematchStarted':True,'completedGameUnchanged':True})
+                print(label+': complete loss, fresh results and independent rematch verified.',flush=True)
+                page.context.close()
+        self.assertEqual(len(evidence),4);self.assertEqual(self.errors,[]);self.assertEqual(self.unexpected,[])
+        (OUTPUT/'solo-evidence.json').write_text(json.dumps({'browser':self.browser.version,'presets':evidence,'externalRequests':len(self.unexpected)},indent=2))
+
 if __name__=='__main__':unittest.main(verbosity=2)

@@ -2,6 +2,8 @@
 
 **Current release: version 32**, deployed successfully on December 1, 2026, at 06:28:46 UTC (1:28:46 a.m. EST). It starts fresh unrestricted map views on Mars and adds real six-session local browser recovery validation. Earlier release provenance and hosted evidence are retained below.
 
+Additional local validation after publication passes **2/2** real client/Worker/D1 browser tests: the six-session recovery journey plus four complete solo losses (base/Prelude × terraform/63 TR), correct deadlines/results, pause/resume, fresh result recovery and separate rematch startup without rewriting completed history. Only tests and documentation changed; version 32 remains the current publication. See [the evidence and its limits](UI_UX_IMPLEMENTATION_EVIDENCE.md#additional-validation-complete-solo-losses-and-rematches). No production game or audience was changed.
+
 ## Version 32: initial map view and six-session browser recovery
 
 | Item | Verified value |
