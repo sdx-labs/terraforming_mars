@@ -1,6 +1,24 @@
 # Private Site release record
 
-**Current release: version 21**, deployed successfully on December 1, 2026, at 03:45:07 UTC (November 30, 10:45:07 p.m. EST). It explains mandatory production reductions for the viewer’s own unavailable project cards without changing eligibility. Earlier release provenance and hosted evidence are retained below.
+**Current release: version 22**, deployed successfully on December 1, 2026, at 03:53:39 UTC (November 30, 10:53:39 p.m. EST). It adds compact spacing and reduced-motion table display preferences while preserving choices and panel layout. Earlier release provenance and hosted evidence are retained below.
+
+## Version 22: table display preferences
+
+| Item | Verified value |
+| --- | --- |
+| Source commit | `0acd7af88dacd14386c6557672232694ed5f6e72` |
+| Saved version | `appgprj_6b0d9e90cdfc819189d70e26ce2587ce~appgver_1eab2821c62c8191a7660ec64a6986eb` |
+| Deployment | `appgdep_6b0e44be838881919871db38d5042bb0` |
+| Result | `succeeded` |
+| Local archive | `/workspace/terraforming-mars-ui-release-v22.tar` |
+| Archive SHA-256 | `93943e9246780c498b9eaa3d7d3f012e23a76b9f0f091cb4f9093cba63a7fd20` |
+| Game rules adapter / catalog / schema | `2` / `2` / unchanged |
+
+The Display menu offers comfortable/compact spacing and device-following/manual reduced table motion. Compact changes gaps/padding without changing font sizes, card facts or controls. The existing system reduced-motion CSS still applies in either mode. Escape/Done restore summary focus, and Reset display leaves panel layout intact. Only `density` and `motion` are written to `mars-table-display:v1` after an explicit preference change; defaults add no record and reset removes only this key. Invalid values fall back and failed storage reads/writes/removal leave usable in-memory settings with a notice.
+
+All **256/256** application checks pass, including the build, six-seat/full-game replay, Worker/D1, privacy/access-loss and retry/restart gates. One new logic check and three DOM journeys cover preference boundaries, unchanged card content/node identity, an edited two-steel/13-M€ payment, retained private filtering and moved/resized layout, rules/Escape focus, independent reset, exact confirmation, reopening, setup/waiting/archive views and storage recovery. These are DOM/state checks; rendered density, small-screen menu placement, real-device motion and assistive-technology acceptance remain open. The earlier selected inherited-rule suite was not rerun. No API, engine, rules, command, saved-input order, adapter, catalog or schema change.
+
+A clean deployment checkout built and pushed the exact source without force and read it back. Native publication succeeded at **03:53:39.396050 UTC**. `get_site_version` confirms version 22, its source and nine normalized archive files (1,863,680 bytes; normalized hash `6e578a1249c460276d47de849ddd067f762a7ab0e5ff0e80baee9f1a9fcfa8f7`). `get_site` confirms active status, one owner, no groups and zero external visitors. No browser was opened or production game mutated. UX-25 remains in progress for opt-in sound/feedback and rendered/device acceptance; content/edition review, finer eligibility, assistive-technology and six-human acceptance also remain open. The broader UI/UX goal remains active.
 
 ## Version 21: mandatory production reductions
 
