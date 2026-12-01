@@ -1,6 +1,24 @@
 # Private Site release record
 
-**Current release: version 20**, deployed successfully on December 1, 2026, at 03:33:40 UTC (November 30, 10:33:40 p.m. EST). It explains failed resource alternatives and missing eligible resource targets for the viewer’s own unused card actions without changing eligibility. Earlier release provenance and hosted evidence are retained below.
+**Current release: version 21**, deployed successfully on December 1, 2026, at 03:45:07 UTC (November 30, 10:45:07 p.m. EST). It explains mandatory production reductions for the viewer’s own unavailable project cards without changing eligibility. Earlier release provenance and hosted evidence are retained below.
+
+## Version 21: mandatory production reductions
+
+| Item | Verified value |
+| --- | --- |
+| Source commit | `2fa00904fa59e910109769931d9faf1becb283c1` |
+| Saved version | `appgprj_6b0d9e90cdfc819189d70e26ce2587ce~appgver_a899ce2b81d88191be3a13e9b4386abc` |
+| Deployment | `appgdep_6b0e42bc2d188191aa0e28f815aeff11` |
+| Result | `succeeded` |
+| Local archive | `/workspace/terraforming-mars-ui-release-v21.tar` |
+| Archive SHA-256 | `00dd0b7ff80ba30874b8fe91c1f80301e75417b6a3953896eb725bfdd33d485c` |
+| Game rules adapter / catalog / schema | `2` / `2` / unchanged |
+
+Own project cards explain the required production reduction, current production and minimum, including the −5 M€ floor. The observer captures the existing first mandatory root production gate and its already-evaluated units; it never reruns counters or eligibility checks. Resource stock cannot substitute for production. Earlier payment/requirement failures retain precedence, and nested alternatives or bespoke conditions retain a general explanation. Actual offers still control playability; diagnostics remain exact-menu-bound and viewer-only.
+
+All **252/252** application checks pass, including the build, six-seat/full-game replay, Worker/D1, privacy/access-loss and retry/restart gates. The focused eligibility gate passes 26 checks. Three new engine checks cover seven real cards at invalid/exact-floor values, earlier-gate precedence, conservative nested/bespoke handling, thrown errors/trace cleanup and viewer/menu scope. The 208-project baseline comparison now also counts production checks; callbacks, menus, warnings, costs and RNG match. The new DOM journey checks both hand and disabled-project explanations, accessible descriptions, rules focus, preserved payment through panel swaps/resizing, updated actual offers and waiting-state cleanup. Initial new-test failures were an incomplete helper call and an authored-copy expectation, both corrected. The earlier selected inherited-rule suite was not rerun.
+
+Only an additive diagnostic reason changed; vendor, rules outcomes, commands, accepted-input order, adapter, catalog and schema remain unchanged. A clean deployment checkout built and pushed the exact source without force and read it back. Native publication succeeded at **03:45:07.741739 UTC**. `get_site_version` confirms version 21, its source and nine normalized archive files (1,863,680 bytes; normalized hash `c403225974b644b2c9a46d113baa1c31242b3c4c3a5b7baa4384e6f7aa4ff7d1`). `get_site` confirms active status, one owner, no groups and zero external visitors. No browser was opened or production game mutated. Finer bespoke effects, unsupported alternatives/special follow-ups, content/edition review and rendered/device/assistive-technology/six-human acceptance remain open. UX-16 and the broader UI/UX goal remain active.
 
 ## Version 20: action alternatives and resource targets
 
