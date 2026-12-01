@@ -12,6 +12,7 @@ import {TagList} from './Card';
 import Hand from './Hand';
 import PublicTableau from './PublicTableau';
 import ChoiceReview from './ChoiceReview';
+import DisplaySettings, {useTableDisplay} from './DisplaySettings';
 import {cardChoiceReviews} from './choice-review';
 import {useReference} from './reference-context';
 import {initialResponse, LABELS, UNIT_KEYS, messageText, responseIssues, type ResponseIssue} from './prompt-logic';
@@ -71,6 +72,7 @@ function Results({room,command,disabled}:any) {
 export default function GameTable({room,catalog,disabled,managementDisabled=disabled,blocked='',command,acceptedCount}:any) {
   const table=room.table,prompt=table.decision,help=useReference();
   const workspace=useWorkspaceLayout();
+  const display=useTableDisplay();
   const own=table.players.find((p:any)=>p.color===table.color);
   const epoch=`${room.id}:${table.seatId}:${table.game.phase}:${table.decisionSequence??acceptedCount}`;
   const signature=JSON.stringify(prompt);
@@ -145,8 +147,8 @@ export default function GameTable({room,catalog,disabled,managementDisabled=disa
         </form>
       </>}
     </aside>),hand:(<Hand key={`${room.id}:${table.seatId}`} table={table} catalog={catalog} value={value} selected={selecting?.value.card} compact={!canArrange||workspace.slot('hand')==='hand'} disabled={disabled||paused} blocked={actionBlocked} choose={chooseFromCard}/>)};
-  return <div ref={workspace.ref} style={canArrange?workspace.style:undefined} className={`table-surface ${canArrange?'custom-layout':''} mobile-${mobileView} ${setup?'is-setup':''} ${table.game.phase==='end'?'is-finished':''}`}>
-    <header className="table-heading"><h1>{room.title}</h1><div className="table-tools"><span>{table.players.length===6?'6-player variant':table.players.length===1?'Solo':`${table.players.length} players`} · {room.settings.prelude?'Prelude':'Base'}</span><button type="button" onClick={help.browse}>Rules & cards</button>{canArrange&&<WorkspaceControls workspace={workspace} onJump={jumpToPanel}/>}<TableManagement room={room} disabled={managementDisabled} command={command}/></div></header>
+  return <div ref={workspace.ref} style={canArrange?workspace.style:undefined} data-density={display.preferences.density} data-motion={display.preferences.motion} className={`table-surface ${canArrange?'custom-layout':''} mobile-${mobileView} ${setup?'is-setup':''} ${table.game.phase==='end'?'is-finished':''}`}>
+    <header className="table-heading"><h1>{room.title}</h1><div className="table-tools"><span>{table.players.length===6?'6-player variant':table.players.length===1?'Solo':`${table.players.length} players`} · {room.settings.prelude?'Prelude':'Base'}</span><button type="button" onClick={help.browse}>Rules & cards</button><DisplaySettings display={display}/>{canArrange&&<WorkspaceControls workspace={workspace} onJump={jumpToPanel}/>}<TableManagement room={room} disabled={managementDisabled} command={command}/></div></header>
     <Tracks table={table} soloTR={room.settings.soloTR}/>
     <section className="own-ledger" aria-label="Your economy"><button type="button" className="tr-value" onClick={()=>help.topic('tr')}><strong>{own.terraformRating}</strong> TR</button><ResourceStrip player={own}/></section>
     <nav className="mobile-table-nav" aria-label="Game workspace">{[['action','Decision'],['board','Mars'],['hand',`Hand (${table.hand.length})`],['players','Players']].map(([key,label])=><button type="button" key={key} aria-pressed={mobileView===key} onClick={()=>jumpToPanel(key as PanelId)}>{label}</button>)}</nav>

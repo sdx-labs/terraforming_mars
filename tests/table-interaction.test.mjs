@@ -8,6 +8,7 @@ import {replayGame, projectGame} from '../dist/engine.mjs';
 import {fixture} from './helpers.mjs';
 import {catalogueLookup} from '../src/client/state.ts';
 import {LAYOUT_KEY, PANEL_IDS} from '../src/client/table-layout.ts';
+import {DISPLAY_KEY} from '../src/client/display-preferences.ts';
 
 const dom=new JSDOM('<!doctype html><html><body></body></html>',{url:'https://mars.example/',pretendToBeVisual:true});
 for(const key of ['window','document','HTMLElement','HTMLInputElement','HTMLSelectElement','Element','Node','Event','MouseEvent','KeyboardEvent','navigator','sessionStorage','localStorage','location','history']) Object.defineProperty(globalThis,key,{configurable:true,value:dom.window[key],writable:true});
@@ -1344,6 +1345,62 @@ test('pointer and keyboard dividers resize panels while preserving an edited pay
  assert.deepEqual(Object.keys(JSON.parse(localStorage.getItem(LAYOUT_KEY))).sort(),['bottom','left','order','right']);
  assert.ok(!localStorage.getItem(LAYOUT_KEY).includes('Mining Area'));
  await click(container.querySelector('.confirm'));assert.equal(saved[0][1].response.payment.steel,2);
+});
+
+const displayControl=(container,label)=>[...container.querySelectorAll('.display-controls label')].find(element=>element.textContent.startsWith(label))?.querySelector('select');
+
+test('table display changes preserve card content, filters, panel layout and an edited payment until explicit confirmation',async t=>{
+ const saved=[],current=room({type:'projectCard',title:'Play a project',cards:[{name:'Mining Area',calculatedCost:17}]});
+ const {container}=await mounted(t,gameElement(current,(...args)=>saved.push(args)));
+ const field=name=>[...container.querySelectorAll('.prompt-counter')].find(l=>l.textContent.startsWith(name))?.querySelector('input');
+ await input(field('Steel'),2);const edited=field('Steel');
+ await select(container.querySelector('[data-panel="hand"] .panel-position'),'players');
+ await eventOn(container.querySelector('.divider-left'),'keydown',{key:'ArrowRight'});
+ await input(container.querySelector('.hand-dock input'),'Mining');
+ const layout=localStorage.getItem(LAYOUT_KEY),card=container.querySelector('.hand-cards .game-card'),content=card.textContent;
+ const menu=container.querySelector('.display-controls'),surface=container.querySelector('.table-surface');
+ await click(menu.querySelector('summary'));await select(displayControl(container,'Table spacing'),'compact');await select(displayControl(container,'Table motion'),'reduce');
+ assert.equal(surface.dataset.density,'compact');assert.equal(surface.dataset.motion,'reduce');
+ assert.ok(field('Steel')===edited);assert.ok(container.querySelector('.hand-cards .game-card')===card);assert.equal(card.textContent,content);
+ assert.equal(field('Steel').value,'2');assert.equal(field('M€').value,'13');assert.equal(container.querySelector('.hand-dock input').value,'Mining');assert.equal(localStorage.getItem(LAYOUT_KEY),layout);
+ assert.deepEqual(JSON.parse(localStorage.getItem(DISPLAY_KEY)),{density:'compact',motion:'reduce'});assert.equal(saved.length,0);
+ const rules=card.querySelector('.card-explain');rules.focus();await click(rules);assert.match(container.querySelector('.reference-card').textContent,/Mining Area/);await click(button(container,'Close'));assert.ok(document.activeElement===rules);
+ displayControl(container,'Table motion').focus();await eventOn(displayControl(container,'Table motion'),'keydown',{key:'Escape'});assert.equal(menu.open,false);assert.ok(document.activeElement===menu.querySelector('summary'));
+ await click(menu.querySelector('summary'));await click(button(menu,'Reset display'));
+ assert.equal(surface.dataset.density,'comfortable');assert.equal(surface.dataset.motion,'system');assert.equal(localStorage.getItem(DISPLAY_KEY),null);assert.equal(localStorage.getItem(LAYOUT_KEY),layout);
+ assert.equal(field('Steel').value,'2');assert.equal(saved.length,0);
+ await click(button(menu,'Done'));assert.equal(menu.open,false);assert.ok(document.activeElement===menu.querySelector('summary'));
+ await click(container.querySelector('.confirm'));assert.equal(saved.length,1);assert.equal(saved[0][1].response.payment.steel,2);assert.equal(saved[0][1].response.payment.megacredits,13);
+});
+
+test('remembered table display survives reopening and stays available through setup, waiting and archive views',async t=>{
+ localStorage.setItem(DISPLAY_KEY,JSON.stringify({density:'compact',motion:'reduce'}));
+ let current=room(original.decision);current.table.game.phase='research';
+ const saved=[],{container,render}=await mounted(t,gameElement(current,(...args)=>saved.push(args)));
+ assert.ok(container.querySelector('.table-surface.is-setup'));assert.equal(container.querySelector('.workspace-controls'),null);
+ assert.equal(displayControl(container,'Table spacing').value,'compact');assert.equal(displayControl(container,'Table motion').value,'reduce');
+ const inputs=[...container.querySelectorAll('.prompt-card input')].map(input=>({element:input,checked:input.checked}));
+ await select(displayControl(container,'Table spacing'),'comfortable');for(const input of inputs)assert.equal(input.element.checked,input.checked);
+ await render(null);await render(gameElement(current,(...args)=>saved.push(args)));
+ assert.equal(container.querySelector('.table-surface').dataset.density,'comfortable');assert.equal(container.querySelector('.table-surface').dataset.motion,'reduce');
+ current=structuredClone(current);current.table.game.phase='action';current.table.decision=null;await render(gameElement(current));
+ assert.ok(container.querySelector('.waiting'));assert.ok(container.querySelector('.display-controls'));assert.equal(container.querySelector('.table-surface').dataset.motion,'reduce');
+ current={...current,status:'archived'};await render(gameElement(current));await select(displayControl(container,'Table spacing'),'compact');
+ assert.equal(container.querySelector('.table-surface').dataset.density,'compact');assert.match(container.querySelector('.action-region').textContent,/archived/);assert.equal(saved.length,0);
+ assert.deepEqual(JSON.parse(localStorage.getItem(DISPLAY_KEY)),{density:'compact',motion:'reduce'});
+});
+
+test('unavailable preference storage never blocks display controls or game drafts and recovers on a successful write',async t=>{
+ const storage=localStorage;let failRead=true,failWrite=true,failRemove=false;
+ globalThis.localStorage={getItem(key){if(key===DISPLAY_KEY&&failRead)throw new Error('storage read denied');return storage.getItem(key);},setItem(key,value){if(key===DISPLAY_KEY&&failWrite)throw new Error('storage write denied');storage.setItem(key,value);},removeItem(key){if(key===DISPLAY_KEY&&failRemove)throw new Error('storage removal denied');storage.removeItem(key);}};
+ t.after(()=>{globalThis.localStorage=storage;});
+ const saved=[],{container}=await mounted(t,gameElement(room({type:'card',title:'Choose a card',min:1,max:1,cards:[{name:'Fish'}]}),(...args)=>saved.push(args)));
+ const choice=container.querySelector('.prompt-card input');await click(choice);
+ const menu=container.querySelector('.display-controls'),surface=container.querySelector('.table-surface');
+ assert.match(menu.textContent,/apply for this visit/);await select(displayControl(container,'Table spacing'),'compact');assert.equal(surface.dataset.density,'compact');assert.equal(storage.getItem(DISPLAY_KEY),null);assert.equal(choice.checked,true);
+ failRead=false;failWrite=false;await select(displayControl(container,'Table motion'),'reduce');assert.doesNotMatch(menu.textContent,/could not remember/);assert.deepEqual(JSON.parse(storage.getItem(DISPLAY_KEY)),{density:'compact',motion:'reduce'});
+ failRemove=true;await click(button(menu,'Reset display'));assert.equal(surface.dataset.density,'comfortable');assert.equal(surface.dataset.motion,'system');assert.match(menu.textContent,/apply for this visit/);assert.ok(storage.getItem(DISPLAY_KEY));assert.equal(choice.checked,true);
+ failRemove=false;await click(button(menu,'Reset display'));assert.equal(storage.getItem(DISPLAY_KEY),null);assert.match(menu.textContent,/Default table display restored/);assert.equal(saved.length,0);
 });
 
 test('dragging and position menus reorder actual panels, preserve choices, and reset without submitting',async t=>{

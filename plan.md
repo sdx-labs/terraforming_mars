@@ -34,6 +34,8 @@ Version 20 publishes the locally verified action-alternative/target increment af
 
 Version 21 publishes the locally verified production-explanation increment after 252 passing application checks. Own project cards report an observed mandatory reduction and current production/floor; the 208-project comparison preserves production-check counts. Nested alternatives/bespoke conditions retain a general explanation. UX-16 remains in progress.
 
+The next display-preference increment is implemented locally: comfortable/compact spacing, device-following/manual reduced table motion, device-only allowlisted settings and a reset independent of panel layout. All 256 application checks and four focused logic/DOM checks pass; publication is pending. Sound feedback and rendered/device acceptance remain open; UX-25 is in progress.
+
 - [x] Audit current layout, cards/reference, turn flow, recovery, and accessibility from source; distinguish visual verification limits.
 - [x] Define desktop/tablet/phone layouts, card and object-help coverage, implementation dependencies, and measurable acceptance.
 - [ ] A: Validate representative fixtures, wireframes, and design tokens.

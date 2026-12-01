@@ -207,3 +207,29 @@ button,.button-link,input,select,.panel,.notice,.error-banner{border-radius:5px}
 .recent-activity h3{font-size:.875rem;margin:0}
 .recent-activity p{font-size:.875rem;line-height:1.5;margin:6px 0;overflow-wrap:anywhere}
 .recent-activity button{font-size:.875rem;min-height:36px}
+
+/* Device-local display choices change spacing, never card facts or input sizes. */
+.display-controls{position:relative}
+.display-controls summary{min-height:36px;padding:4px 8px;border:1px solid var(--table-line);border-radius:5px;font-size:.875rem;display:flex;align-items:center;cursor:pointer}
+.display-controls>div{position:absolute;right:0;top:100%;z-index:46;width:min(340px,calc(100vw - 24px));max-height:min(480px,calc(100dvh - 128px));overflow:auto;padding:16px;background:var(--table-surface);border:1px solid var(--table-line);box-shadow:0 10px 30px #0008;white-space:normal;font-size:1rem;line-height:1.5}
+.display-controls label{display:flex;flex-direction:column;gap:4px;min-width:0;font-size:1rem}
+.display-controls select{width:100%;min-height:44px;font-size:1rem}
+.display-controls p{font-size:.9375rem;line-height:1.5;margin:6px 0 16px}
+.display-controls .display-storage{color:var(--table-muted)}
+.display-buttons{display:flex;flex-wrap:wrap;gap:8px}
+.table-tools .display-buttons button{min-height:44px;padding:6px 10px;font-size:.9375rem}
+.table-surface[data-density=compact] .game-card{padding:10px}
+.table-surface[data-density=compact] .hand-cards>.game-card{padding:6px 8px}
+.table-surface[data-density=compact] .hand-cards,.table-surface[data-density=compact] .card-grid,.table-surface[data-density=compact] .prompt-card-grid{gap:6px}
+.table-surface[data-density=compact] .card-sections{gap:6px;margin:6px 0}
+.table-surface[data-density=compact] .prompt-card{padding:8px}
+.table-surface[data-density=compact] .prompt-group{margin:.75rem 0}
+.table-surface[data-density=compact] .prompt-group:first-child{margin-top:.3rem}
+.table-surface[data-density=compact] .turn-action-groups{gap:8px}
+.table-surface[data-density=compact] .table-detail{padding:10px}
+.table-surface[data-density=compact] .decision-scroll{padding:6px 8px}
+.table-surface[data-motion=reduce],.table-surface[data-motion=reduce] *,.table-surface[data-motion=reduce] *::before,.table-surface[data-motion=reduce] *::after{scroll-behavior:auto!important;transition:none!important;animation:none!important}
+@media(max-width:760px){
+ .display-controls summary{min-height:40px}
+ .display-controls>div{position:fixed;top:112px;left:12px;right:12px;width:auto}
+}
