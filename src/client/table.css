@@ -122,3 +122,26 @@ button,.button-link,input,select,.panel,.notice,.error-banner{border-radius:5px}
 
 .panel-shortcuts{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-bottom:14px}
 .workspace-panel:focus-visible{outline:2px solid var(--table-accent);outline-offset:-2px}
+
+.objective-comparison>section+section{margin-top:24px}
+.objective-comparison header{display:flex;align-items:center;justify-content:space-between;flex-wrap:wrap;gap:8px}
+.objective-comparison h2{font-size:1.125rem;margin:0}
+.objective-comparison p{font-size:1rem;line-height:1.5;margin:8px 0}
+.objective-comparison header button,.objective-comparison .objective-note{font-size:.875rem}
+.objective-comparison .objective-note{color:var(--table-muted)}
+.objective-cards{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(340px,100%),1fr));gap:12px;margin-top:12px}
+.objective-card{min-width:0;background:#1b252e;border:1px solid var(--table-line);border-radius:5px;padding:12px}
+.objective-card h3{font-size:1.0625rem;margin:0}
+.objective-state{color:#efc998}
+.objective-basis{font-weight:600}
+.objective-table-scroll{max-width:100%;overflow:auto}
+.objective-table-scroll:focus-visible{outline:2px solid var(--table-accent);outline-offset:-2px}
+.objective-card table{width:100%;border-collapse:collapse;font-size:.875rem;line-height:1.4;text-align:left}
+.objective-card caption{text-align:left;font-weight:600;padding:8px 0}
+.objective-card th,.objective-card td{border-bottom:1px solid var(--table-line);padding:5px;vertical-align:middle}
+.objective-card th[scope=col]{color:var(--table-muted);font-weight:600}
+.objective-card th[scope=row]{max-width:180px;font-weight:400}
+.objective-card th button{background:transparent;border:0;text-align:left;font-size:inherit;min-height:36px;padding:2px;overflow-wrap:anywhere;text-decoration:underline;text-underline-offset:3px}
+.objective-card tr[data-own=true]{background:#2a383d}
+.objective-card td{font-variant-numeric:tabular-nums;white-space:nowrap}
+@media(max-width:760px){.objective-card th button{min-height:44px}}

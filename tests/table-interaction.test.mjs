@@ -504,6 +504,85 @@ test('a waiting decision remains a reachable named panel without stealing focus 
  await render(gameElement({...current,revision:2}));assert.equal(document.activeElement,panel);
 });
 
+test('six-player objective comparison and linked player/rule inspection preserve the pending payment',async t=>{
+ const current=room({type:'projectCard',title:'Play a project',cards:[{name:'Mining Area',calculatedCost:17}]}),saved=[];
+ const terraformer=current.table.game.milestones.find(m=>m.name==='Terraformer');
+ terraformer.scores[0]={color:'red',score:35,claimable:true};current.table.players[0].resources.megacredits=0;
+ const {container}=await mounted(t,gameElement(current,(...args)=>saved.push(args)));
+ const field=name=>[...container.querySelectorAll('.prompt-counter')].find(l=>l.textContent.startsWith(name))?.querySelector('input');
+ await input(field('Steel'),9);await click(button(container,'Compare objectives'));
+ assert.equal(document.activeElement,container.querySelector('.objectives-heading'));
+ const comparison=container.querySelector('.objective-comparison');assert.match(comparison.textContent,/Meeting a condition does not claim it/);
+ assert.equal(comparison.querySelectorAll('.objective-card').length,10);
+ const milestone=container.querySelector('[data-objective="Terraformer"]');assert.equal(milestone.querySelectorAll('tbody tr').length,6);
+ assert.match(milestone.querySelector('tr[data-own=true]').textContent,/35 \/ 35Met/);
+ assert.match(milestone.querySelector('caption').textContent,/Terraformer progress/);
+ assert.equal(milestone.querySelectorAll('th[scope=row]').length,6);
+ await click([...milestone.querySelectorAll('tbody button')].at(-1));
+ assert.equal(container.querySelector('.table-detail select').value,'purple');assert.equal(document.activeElement,container.querySelector('.table-detail select'));
+ await click(button(container,'Objectives'));const rules=button(container,'Milestone rules');rules.focus();await click(rules);
+ assert.ok(container.querySelector('.reference-panel'));await click(button(container,'Close'));assert.equal(document.activeElement,rules);
+ assert.equal(field('Steel').value,'9');assert.equal(field('M€').value,'0');assert.equal(saved.length,0);
+ await click(container.querySelector('.confirm'));assert.equal(saved[0][1].response.payment.steel,9);assert.equal(saved[0][1].response.payment.megacredits,0);
+});
+
+test('award comparisons distinguish production estimates, tied ranks, funding order and two-player rules',async t=>{
+ let current=room(null);const color=current.table.players.map(p=>p.color);
+ for(const [name,values] of [['Thermalist',[10,10,9,3,2,1]],['Miner',[10,9,9,2,1,0]],['Banker',[-5,-2,0,0,1,2]]])current.table.game.awards.find(a=>a.name===name).scores=values.map((score,i)=>({color:color[i],score}));
+ const {container,render}=await mounted(t,gameElement(current));await click(button(container,'Objectives'));
+ const award=name=>container.querySelector(`[data-objective="${name}"]`);
+ const ranks=name=>[...award(name).querySelectorAll('tbody tr')].map(row=>row.lastElementChild.textContent);
+ assert.deepEqual(ranks('Thermalist'),['1st (tied)','1st (tied)','3rd','4th','5th','6th']);
+ assert.deepEqual(ranks('Miner'),['1st','2nd (tied)','2nd (tied)','4th','5th','6th']);
+ assert.match(award('Thermalist').textContent,/Estimate after production.*energy converted to heat/s);
+ assert.match(award('Miner').textContent,/Includes steel and titanium stocks plus their production/);
+ assert.match(award('Banker').textContent,/Current comparison/);assert.match(award('Banker').querySelector('tbody tr').textContent,/Player 6/);
+ assert.match(container.querySelector('.objective-comparison').textContent,/Next regular funding costs 8 M€.*Vitor's first action can fund an award for free/s);
+ assert.doesNotMatch(award('Thermalist').textContent,/wins|winner/);
+ for(const [count,cost] of [[1,14],[2,20]]){
+   current=structuredClone(current);current.table.game.awards[count-1].color='purple';current.table.game.awards[count-1].playerName='Player 6';
+   await render(gameElement(current));assert.match(container.querySelector('.objective-comparison').textContent,new RegExp(`Next regular funding costs ${cost} M€`));
+ }
+ current=structuredClone(current);current.table.players=current.table.players.slice(0,2);
+ for(const award of current.table.game.awards)award.scores=award.scores.slice(0,2);
+ await render(gameElement(current));assert.match(container.querySelector('.objective-comparison').textContent,/Two-player scoring: first place receives 5 VP; no second-place points/);
+ delete current.table.game.awards.find(a=>a.name==='Thermalist').scoreBasis;await render(gameElement(structuredClone(current)));
+ assert.match(award('Thermalist').textContent,/Reported comparison/);assert.doesNotMatch(award('Thermalist').textContent,/Estimate after production/);
+});
+
+test('claimed criteria and closed funding remain clear, and completed games can browse objectives and return to results',async t=>{
+ let current=room(null);current.table.game.milestones.forEach((m,i)=>{m.scores=[];if(i<3){m.color='red';m.playerName='Player 1';}});
+ current.table.game.awards.forEach((a,i)=>{if(i<3){a.color='purple';a.playerName='Player 6';}else a.scores=[];});
+ const {container,render}=await mounted(t,gameElement(current));await click(button(container,'Objectives'));
+ assert.match(container.querySelector('[data-objective="Terraformer"]').textContent,/35 TR.*Claimed by Player 1 · 5 VP secured/);
+ assert.match(container.querySelector('[data-objective="Builder"]').textContent,/8 building tags.*all three slots filled/);
+ assert.equal(container.querySelector('[data-objective="Builder"] table'),null);
+ assert.match(container.querySelector('.objective-comparison').textContent,/All funding slots are filled/);
+ assert.match(container.querySelector('[data-objective="Thermalist"]').textContent,/Not funded · all three slots filled/);
+ current=structuredClone(current);current.status='finished';current.table.game.phase='end';
+ current.table.players.forEach((p,i)=>{p.hasRequiredDecision=false;p.score={...current.table.players[0].score,total:50+i};});
+ current.table.game.awards.forEach(a=>a.scoreBasis='final');
+ await render(gameElement(current));assert.ok(container.querySelector('.results'),'completion opens the result even when comparison was previously open');
+ assert.match(container.querySelector('.results h2').textContent,/Player 6 wins/);
+ await click(button(container,'Objectives'));assert.match(container.querySelector('[data-objective="Landlord"]').textContent,/Funded by Player 6.*Final comparison/s);
+ assert.match(container.querySelector('[data-objective="Builder"]').textContent,/Not claimed · no VP/);
+ assert.match(container.querySelector('[data-objective="Thermalist"]').textContent,/Not funded · no VP/);
+ assert.doesNotMatch(container.querySelector('.objective-comparison').textContent,/Next regular funding/);
+ await render(gameElement({...current,revision:2}));assert.ok(container.querySelector('.objective-comparison'),'a poll does not force the results view again');
+ await click(button(container,'Results'));assert.ok(container.querySelector('.results'));
+});
+
+test('solo objective comparison replaces multiplayer slots and retains the chosen goal and deadline',async t=>{
+ let current=room(null);current.table.players=current.table.players.slice(0,1);current.table.game.lastSoloGeneration=14;current.settings.prelude=false;
+ const {container,render}=await mounted(t,gameElement(current));
+ assert.doesNotMatch(container.querySelector('.rail-objectives').textContent,/\/ 3/);
+ await click(button(container.querySelector('.rail-objectives'),'Solo objective'));
+ assert.match(container.querySelector('.objective-comparison').textContent,/Milestones and awards are not used in solo play.*Complete oxygen, temperature and all nine oceans by generation 14/s);
+ current=structuredClone(current);current.settings.prelude=true;current.settings.soloTR=true;current.table.game.lastSoloGeneration=12;
+ await render(gameElement(current));assert.match(container.querySelector('.objective-comparison').textContent,/Reach 63 TR by generation 12/);
+ assert.equal(container.querySelector('.objective-card'),null);
+});
+
 for(const deniedStatus of [403,404])test(`catalog retry restores the actual App and HTTP ${deniedStatus} clears contextual private details`,async t=>{
  const old=globalThis.fetch;t.after(()=>{globalThis.fetch=old;history.replaceState(null,'','/');sessionStorage.clear();});
  const current=room({type:'card',title:'Choose a project',min:1,max:1,cards:[{name:'Mining Area'}]});

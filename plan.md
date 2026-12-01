@@ -10,6 +10,8 @@ The new [UI/UX plan](docs/UI_UX_IMPROVEMENT_PLAN.md) and [28-work-package backlo
 
 Version 9 publishes locally verified direct panel shortcuts, destination focus on mobile/map/player transitions and directional map browsing. Draft payments and server legality are preserved. The full application gate passes 180 checks; visual/assistive-technology acceptance remains open.
 
+The objective-comparison increment is locally verified with 187 passing checks. Six-seat milestones/awards, honest production-estimate labels, tied standings, funding limits, public-player links and solo/completed-game paths are implemented. Publication is pending; visual/human acceptance remains open.
+
 - [x] Audit current layout, cards/reference, turn flow, recovery, and accessibility from source; distinguish visual verification limits.
 - [x] Define desktop/tablet/phone layouts, card and object-help coverage, implementation dependencies, and measurable acceptance.
 - [ ] A: Validate representative fixtures, wireframes, and design tokens.

@@ -3,6 +3,7 @@ import Board from './Board';
 import Prompt from './Prompt';
 import WaitingDecision from './WaitingDecision';
 import ResolutionContext from './ResolutionContext';
+import Objectives from './Objectives';
 import TableManagement from './TableManagement';
 import {focusWorkspacePanel, useWorkspaceLayout, WorkspaceControls, WorkspaceDividers, WorkspacePanel} from './Workspace';
 import {PANEL_IDS, type PanelId} from './table-layout';
@@ -36,7 +37,7 @@ function Tracks({table,soloTR}: {table:any;soloTR:boolean}) {
   </div>;
 }
 
-function PlayerRail({table,onInspect}: {table:any;onInspect:(color:string)=>void}) {
+function PlayerRail({table,onInspect,onCompare}: {table:any;onInspect:(color:string)=>void;onCompare:()=>void}) {
   const help=useReference();
   const simultaneous=['research','drafting'].includes(table.game.phase);
   return <aside className="player-rail" aria-label="All players"><h2>Players <span>{table.players.length}</span></h2>
@@ -44,15 +45,11 @@ function PlayerRail({table,onInspect}: {table:any;onInspect:(color:string)=>void
       <span className={`seat-badge ${p.color}`}>{MARKS[p.color]}</span><span className="player-identity"><strong>{p.name}{p.color===table.color?' · You':''}</strong><span>{p.hasRequiredDecision?'Choosing':table.game.phase==='end'?'Finished':table.game.passedPlayers.includes(p.color)?'Passed':simultaneous?'Ready':'Waiting'}{table.game.firstColor===p.color?' · First':''}</span></span>
       <span className="player-metrics"><b>{p.terraformRating}</b> TR · {p.resources.megacredits} M€ · {p.cardsInHand} cards</span>
     </button>)}</div>
-    <div className="rail-objectives"><h3>Milestones <button type="button" className="text-button" onClick={()=>help.topic('milestones')}>Rules</button></h3><span>{table.game.milestones.filter((x:any)=>x.playerName).length} / 3 claimed</span>
-      <h3>Awards <button type="button" className="text-button" onClick={()=>help.topic('awards')}>Rules</button></h3><span>{table.game.awards.filter((x:any)=>x.playerName).length} / 3 funded</span>
+    <div className="rail-objectives">{table.players.length===1?<button type="button" className="text-button" onClick={onCompare}>Solo objective</button>:<><button type="button" className="text-button" onClick={onCompare}>Compare objectives</button><h3>Milestones <button type="button" className="text-button" onClick={()=>help.topic('milestones')}>Rules</button></h3><span>{table.game.milestones.filter((x:any)=>x.playerName||x.color).length} / 3 claimed</span>
+      <h3>Awards <button type="button" className="text-button" onClick={()=>help.topic('awards')}>Rules</button></h3><span>{table.game.awards.filter((x:any)=>x.playerName||x.color).length} / 3 funded</span>
+      </>}
     </div>
   </aside>;
-}
-
-function Objectives({table}: {table:any}) {
-  const criteria:Record<string,string>={Terraformer:'35 TR',Mayor:'3 cities',Gardener:'3 greeneries',Builder:'8 building tags',Planner:'16 cards in hand',Landlord:'Most owned tiles',Scientist:'Most science tags',Banker:'Highest M€ production',Thermalist:'Most heat',Miner:'Most steel + titanium'};
-  return <div className="objectives">{['milestones','awards'].map(kind=><section key={kind}><h3>{kind==='milestones'?'Milestones':'Awards'}</h3>{table.game[kind].map((x:any)=><article className="objective" key={x.name}><strong>{x.name}</strong><span>{criteria[x.name]}</span>{x.playerName&&<span>{kind==='milestones'?'Claimed':'Funded'} by {x.playerName}</span>}<span className="objective-scores">{x.scores.map((s:any)=>`${table.players.find((p:any)=>p.color===s.color)?.name??s.color}: ${s.score}`).join(' · ')}</span></article>)}</section>)}</div>;
 }
 
 function Results({room,command,disabled}:any) {
@@ -90,6 +87,7 @@ export default function GameTable({room,catalog,disabled,managementDisabled=disa
   const [panelFocus,setPanelFocus]=useState<{id:PanelId}|null>(null);
   const jumpToPanel=(id:PanelId,boardView='board')=>{setMobileView(id);if(id==='board')setView(boardView);setPanelFocus({id});};
   useEffect(()=>{if(panelFocus)focusWorkspacePanel(workspace.ref.current,panelFocus.id);},[panelFocus]);
+  useEffect(()=>{if(table.game.phase==='end'){setView('board');setMobileView('board');}},[table.game.phase]);
   const [choiceFocus,setChoiceFocus]=useState(0);
   const chooseFromCard=(response:any)=>{update(response);setMobileView('action');setChoiceFocus(n=>n+1);};
   useEffect(()=>{if(choiceFocus)heading.current?.focus();},[choiceFocus]);
@@ -110,9 +108,10 @@ export default function GameTable({room,catalog,disabled,managementDisabled=disa
   const hand=table.hand.filter((c:any)=>`${c.name} ${catalog[c.name]?.tags?.join(' ')}`.toLowerCase().includes(handQuery.toLowerCase()));
   const publicPlayer=table.players.find((p:any)=>p.color===inspectPlayer)??own;
   const showBoard=(path:number[])=>{setSpacePath(path);jumpToPanel('board');};
-  const panels={players:(<PlayerRail table={table} onInspect={color=>{setInspectPlayer(color);jumpToPanel('board','players');}}/>),board:(<main className="board-workspace" id="mars-workspace">
-      <nav className="table-view-nav" aria-label="Table information">{[['board','Mars'],['players','Public tableaux'],['objectives','Objectives'],['history','Activity']].map(([id,label])=><button type="button" key={id} aria-pressed={view===id} className={view===id?'selected':''} onClick={()=>setView(id)}>{label}</button>)}</nav>
-      {table.game.phase==='end'?<Results room={room} command={command} disabled={disabled}/>:<>
+  const showPlayer=(color:string)=>{setInspectPlayer(color);jumpToPanel('board','players');};
+  const panels={players:(<PlayerRail table={table} onInspect={showPlayer} onCompare={()=>jumpToPanel('board','objectives')}/>),board:(<main className="board-workspace" id="mars-workspace">
+      <nav className="table-view-nav" aria-label="Table information">{[['board',table.game.phase==='end'?'Results':'Mars'],['players','Public tableaux'],['objectives','Objectives'],['history','Activity']].map(([id,label])=><button type="button" key={id} aria-pressed={view===id} className={view===id?'selected':''} onClick={()=>setView(id)}>{label}</button>)}</nav>
+      {table.game.phase==='end'&&view==='board'?<Results room={room} command={command} disabled={disabled}/>:<>
         {view==='board'&&<>{placement&&resolutionLabel&&<p className="placement-context">Resolving {resolutionLabel}</p>}<Board spaces={table.game.spaces} players={table.players} allowed={disabled||paused?[]:placement?.prompt.spaces??[]} selected={placement?.value.spaceId} onSelect={placement&&!disabled&&!paused?spaceId=>update(setSpace(value,placement.path,spaceId)):undefined}/></>}
         {view==='players'&&<section className="table-detail"><label>Public player<select value={inspectPlayer} onChange={e=>setInspectPlayer(e.target.value)}>{table.players.map((p:any)=><option key={p.color} value={p.color}>{p.name}</option>)}</select></label><ResourceStrip player={publicPlayer}/><h3>Public tags <button type="button" className="text-button" onClick={()=>help.topic('tags')}>Tag rules</button></h3><TagList tags={Object.entries(publicPlayer.tags).flatMap(([tag,count])=>Array(Number(count)).fill(tag))}/><h2>{publicPlayer.name} · Played cards</h2><div className="card-grid">{publicPlayer.tableau.map((card:any,i:number)=>{
           const response=publicPlayer.color===table.color?selectCardAction(prompt,card.name):null;
@@ -122,7 +121,7 @@ export default function GameTable({room,catalog,disabled,managementDisabled=disa
             disabled={disabled||paused} selectLabel="Choose action"
             select={response?()=>chooseFromCard(response):undefined}/>;
         })}</div>{!publicPlayer.tableau.length&&<p>No cards played yet.</p>}</section>}
-        {view==='objectives'&&<section className="table-detail"><Objectives table={table}/></section>}
+        {view==='objectives'&&<section className="table-detail"><Objectives table={table} soloTR={room.settings.soloTR} onInspect={showPlayer}/></section>}
         {view==='history'&&<section className="table-detail"><h2>Table activity</h2>{table.history.length?<ol className="history">{[...table.history].reverse().map((e:any,i:number)=><li key={i}>{historyText(e,table.players)}</li>)}</ol>:<p>Activity will appear after the first choices.</p>}</section>}
       </>}
     </main>),action:(<aside className="action-region" aria-label="Your decision">

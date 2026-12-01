@@ -106,6 +106,8 @@ Projection code uses allowlists of fields. Never serialize the whole game and hi
 
 Apply same-origin/CSRF protections to cookie-authenticated writes, validate request origins, escape display names and text, and rate-limit abusive requests and repeated invite attempts. Errors describe the caller’s own invalid action without revealing another player’s cards or choices. No client-provided player identifier can substitute for server authorization.
 
+Award comparison adds `game.awards[].scoreBasis` as presentation metadata on the authorized view. It labels the existing upstream award counts as current, after-production estimates, or final. It is not stored in the room or journal, invokes no action callback, and does not expose private VP totals. Milestone condition flags remain distinct from affordability and the actual offered command; clients compare public counts without calculating an authoritative result.
+
 ## Synchronization and recovery
 
 Poll a lightweight version or view endpoint while the table is visible. Begin around two seconds, back off when idle, stop while hidden, and refresh immediately on focus. Request only newer visible events where appropriate. Keep board changes revision-ordered and avoid applying an older response after a newer one.

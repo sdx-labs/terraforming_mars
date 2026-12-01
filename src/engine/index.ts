@@ -13,6 +13,7 @@ import {installRulePatches} from './rule-patches';
 import {actionContext} from './action-context';
 import {prepareResolution, acceptResolution, resolutionContext} from './resolution-context';
 import {requiredDecisionColors} from './progress';
+import type {AwardScoreBasis} from '../shared/objectives';
 
 markAsLiveServer();
 globalInitialize();
@@ -117,7 +118,9 @@ export function projectGame(game: Game, seatId: string, revision: number) {
       activeColor: game.activePlayer.color, firstColor: game.first.color,
       oxygen: game.getOxygenLevel(), temperature: game.getTemperature(), oceans: model.game.oceans,
       deckSize: model.game.deckSize, discardPileSize: model.game.discardPileSize,
-      spaces: model.game.spaces, milestones: model.game.milestones, awards: model.game.awards,
+      spaces: model.game.spaces, milestones: model.game.milestones,
+      awards: model.game.awards.map(award=>({...award,scoreBasis:(game.phase===Phase.END?'final':
+        !game.isDoneWithFinalProduction()&&['Thermalist','Miner'].includes(award.name)?'after-production':'current') as AwardScoreBasis})),
       passedPlayers: model.game.passedPlayers, lastSoloGeneration: game.lastSoloGeneration(),
       soloWin: game.phase === 'end' ? game.isSoloModeWin() : undefined,
       extendedTable: game.players.length === 6,
