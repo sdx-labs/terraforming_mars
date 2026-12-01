@@ -12,6 +12,7 @@
     "build:engine": "node scripts/build-engine.mjs",
     "test": "npm run build:engine && npm run build && node --test tests/*.test.mjs",
     "test:browser": "npm run build:engine && npm run build && python tests/browser/table_workspace.py",
+    "test:browser:integration": "npm run build:engine && npm run build && python tests/browser/multiplayer.py",
     "test:rules": "node scripts/build-rules-tests.mjs && mocha --reporter dot --grep '^RegolithEaters Can act with reds, 3MC$' --invert dist/rules-tests.mjs",
     "test:rules:all-contexts": "node scripts/build-rules-tests.mjs && mocha --reporter dot dist/rules-tests.mjs",
     "build": "node scripts/build.mjs",

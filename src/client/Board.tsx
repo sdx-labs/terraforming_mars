@@ -61,7 +61,9 @@ export default function Board({spaces, allowed = [], selected, onSelect, players
   const larger=zoomSteps.find(step=>step>mapWidth/600+.001);
   const placement=Boolean(onSelect&&allowed.length);
   const choices=spaces.filter(s=>location(s)&&(!placement||navigation==='all'||legal.has(s.id)));
-  const active=choices.some(s=>s.id===inspected)?inspected:choices.some(s=>s.id===selected)?selected:choices[0]?.id;
+  // Fresh unrestricted views start on Mars; explicit inspection and placement keep their targets.
+  const initial=placement?choices[0]:choices.find(s=>s.a9==='E5')??choices.find(s=>s.a9)??choices[0];
+  const active=choices.some(s=>s.id===inspected)?inspected:choices.some(s=>s.id===selected)?selected:initial?.id;
   const navigationKey=JSON.stringify(choices.map(s=>s.id));
   const mapNode=(spaceId:string|undefined)=>Array.from(svg.current?.querySelectorAll<SVGGElement>('[data-space-id]')??[]).find(node=>node.dataset.spaceId===spaceId);
   const reveal=(node:SVGGElement|undefined)=>{

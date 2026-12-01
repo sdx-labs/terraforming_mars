@@ -6,6 +6,8 @@ The detailed plan is [docs/DEVELOPMENT_PLAN.md](docs/DEVELOPMENT_PLAN.md). This 
 
 ## UI/UX improvement program
 
+Version 32 is prepared locally after 286 application checks, 14 rendered interface journeys and one real client/Worker/D1 multiplayer journey pass. A fresh unrestricted map now starts at the center of Mars; selected and inspected spaces retain priority. The integration gate uses six isolated browser contexts and synthetic dispatch identities, with actual room creation, joins, starting-card purchases, eight accepted decisions, a deduplicated lost-response retry, unfinished archive/restore/delete and six fresh browser resumes after Worker restart. The final run preserves ten private hand cards across identical per-seat projections. This is local integration evidence, not hosted sign-in or six-human acceptance. Version 31 remains live pending native publication.
+
 Version 31 is deployed from source `c29b185a7f5e8836522b8fb8956c6eb3f51fa5f8` after 286 application checks and 13 rendered Chromium journeys passed. Native publication succeeded at 1:05:53 a.m. EST on December 1 (06:05:53 UTC); exact source and unchanged owner-only access are confirmed in `docs/RELEASE.md`. Brighter map coordinates and named-space labels retain tile colors and selection behavior; seven rendered states yield a minimum 4.62:1 text contrast. Inset focus rings remain visible inside panels, and keyboard focus reveals the last control in a 50-card hand. Twenty-one desktop/phone focus checks pass with at least 8.37:1 ring contrast. Unavailable cards keep their enabled rules buttons readable, with an explicit label and disabled selection. A test-only pinned axe-core audit covers 20 states with zero automated text violations; incomplete entries remain documented review work. Rules, vendor, API, accepted-input order, saves, adapter 2, catalog 2 and schema are unchanged. Remaining contrast states/incomplete samples, actual devices/on-screen keyboards/IME, screen readers, other browsers, audio, hosted-save and six-human acceptance remain open.
 
 Version 30 is deployed from source `d8bca89e82ba4ebd86fdfcd8f2e19469b0931666` after 286 application checks and ten rendered Chromium journeys passed. Native publication succeeded at 12:47:31 a.m. EST on December 1 (05:47:31 UTC); exact source and unchanged owner-only access are confirmed in `docs/RELEASE.md`. Enter in numeric, search, radio and checkbox inputs no longer implicitly submits a decision. Native select and explicit button keyboard behavior remains available. The prior artifact reproduced accidental confirmation from an amount and card search. All 13 decision types now have keyboard-only Chromium paths at 1366×768 and 390×844, with unobscured focus, original response shapes, retained drafts and one explicit submission. Rules, vendor, API, accepted-input order, saves, adapter 2, catalog 2 and schema are unchanged. Continue contrast, real-device/on-screen-keyboard/IME, screen-reader, audio, other-browser, hosted-save and six-human acceptance.
@@ -78,10 +80,11 @@ Version 29 publishes the map-readability increment after 286 application checks 
 
 - [x] Create identity-bound rooms, invitations, and six distinct seats (Worker/D1 tests; hosted identity verification pending).
 - [x] Implement public and per-seat view models without hidden-data leaks (setup and request-boundary tests; broader history audit pending).
-- [x] Build a board, hand, prompt UI, and all six player summaries (bundle and real-model render checks pass; browser QA pending).
-- [x] Implement legal command submission and synchronized revision updates (service/client logic tests pass; browser journeys pending).
-- [ ] Persist and resume each player's pending decisions across devices.
-- [ ] Verify six independently authenticated players and an unauthorized visitor.
+- [x] Build a board, hand, prompt UI, and all six player summaries (selected rendered/keyboard gates pass; broader device and human acceptance remains).
+- [x] Implement legal command submission and synchronized revision updates (service/client gates and a real six-session client/Worker/D1 browser journey pass).
+- [x] Verify private starting offers, accepted choices, exact retry, unfinished lifecycle controls and fresh-browser resume after Worker restart using six local test identities.
+- [ ] Complete cross-device resume acceptance. Six fresh browser contexts recover identical per-seat projections, including private hands, after a local Worker restart; actual device acceptance remains.
+- [ ] Verify six independently authenticated hosted players and an unauthorized visitor. Local synthetic dispatch identities and an excluded outsider pass; actual Sites sign-in/sharing and six-human acceptance remain.
 
 ## M2 Complete game flow
 

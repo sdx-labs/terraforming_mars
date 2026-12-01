@@ -569,6 +569,22 @@ class WorkspaceBrowserTests(unittest.TestCase):
         self.assert_page_fits()
         self.assert_clean()
 
+    def test_fresh_waiting_map_starts_on_mars_and_retains_inspection(self):
+        page = self.open_fixture('waiting')
+        center = page.locator(f'[data-space-id="{self.fixtures["spaceId"]}"]')
+        expect(center).to_have_attribute('tabindex', '0')
+        self.assert_tile_visible(center.locator('.board-hex'))
+        self.keyboard_to(center)
+        page.keyboard.press('End')
+        colony = page.locator('[data-space-id="c02"]')
+        expect(colony).to_be_focused()
+        self.assert_tile_visible(colony.locator('.board-hex'))
+        page.get_by_role('button', name='Zoom in map', exact=True).click()
+        expect(colony).to_have_attribute('tabindex', '0')
+        self.assert_tile_visible(colony.locator('.board-hex'))
+        self.assertEqual(self.commands, [])
+        self.assert_clean()
+
     def test_map_keyboard_pans_to_off_mars_and_retains_choices(self):
         page = self.open_fixture()
         self.edit_payment()
