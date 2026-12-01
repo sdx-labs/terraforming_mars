@@ -331,6 +331,63 @@ test('main hand selection enters the original project action without making a mo
  await click(container.querySelector('.confirm'));assert.equal(saved[0][1].response.index,1);assert.equal(saved[0][1].response.response.card,'Mining Area');
 });
 
+function handRoom(){
+ const cards=[{name:'Mining Area',calculatedCost:17},{name:'Space Mirrors',calculatedCost:3},{name:'Research',calculatedCost:11,isDisabled:true},{name:'Asteroid',calculatedCost:14}];
+ const current=room({type:'or',title:'Take an action',initialIdx:2,options:[{type:'option',title:'Pass'},{type:'option',title:'End turn'},{type:'projectCard',title:'Play a project',cards}]});
+ current.table.hand=cards.map(({isDisabled,...card})=>card);return current;
+}
+function handControl(container,label){return [...container.querySelectorAll('.hand-filter-controls label')].find(l=>l.textContent.startsWith(label))?.querySelector('select,input');}
+function handNames(container){return [...container.querySelectorAll('.hand-cards .card-name')].map(c=>c.textContent);}
+
+test('hand filtering explains a hidden selection and preserves its payment through rules, resizing and reset',async t=>{
+ const saved=[];const {container}=await mounted(t,gameElement(handRoom(),(...args)=>saved.push(args)));
+ const money=()=>[...container.querySelectorAll('.prompt-counter')].find(l=>l.textContent.startsWith('M€')).querySelector('input');await input(money(),19);
+ await click(container.querySelector('.hand-filter-toggle'));await select(handControl(container,'Card type'),'event');await select(handControl(container,'Sort hand'),'cost-down');
+ assert.deepEqual(handNames(container),['Asteroid']);assert.match(container.querySelector('.hand-hidden-choice').textContent,/Mining Area.*pending choice is unchanged/);
+ await click(button(container.querySelector('.hand-filter-controls'),'Done'));
+ assert.equal(document.activeElement,container.querySelector('.hand-filter-toggle'));
+ assert.match(container.querySelector('.hand-view-status').textContent,/1 of 4 cards.*event cards.*high to low/);
+ const rules=container.querySelector('.hand-cards .card-explain');rules.focus();await click(rules);await click(button(container,'Close'));assert.equal(document.activeElement,rules);
+ await select(container.querySelector('[data-panel="hand"] .panel-position'),'players');await eventOn(container.querySelector('.divider-bottom'),'keydown',{key:'ArrowUp'});
+ assert.deepEqual(handNames(container),['Asteroid']);assert.equal(money().value,'19');assert.equal(saved.length,0);
+ await click(button(container,'Show all cards'));
+ assert.equal(document.activeElement,container.querySelector('.hand-dock input[type=search]'));assert.equal(container.querySelectorAll('.hand-hidden-choice').length,0);
+ assert.deepEqual(handNames(container),['Mining Area','Space Mirrors','Research','Asteroid']);assert.equal(money().value,'19');
+ assert.ok(!localStorage.getItem(LAYOUT_KEY).includes('Mining Area'),'hand view and private selection are not persisted preferences');
+ await click(container.querySelector('.confirm'));assert.equal(saved[0][1].response.index,2);assert.equal(saved[0][1].response.response.card,'Mining Area');assert.equal(saved[0][1].response.response.payment.megacredits,19);
+});
+
+test('sorted and filtered hand cards keep their original offered response and distinguish pause from waiting',async t=>{
+ let current=handRoom();const saved=[];const {container,render}=await mounted(t,gameElement(current,(...args)=>saved.push(args)));
+ await click(container.querySelector('.hand-filter-toggle'));await select(handControl(container,'Sort hand'),'cost-up');
+ assert.deepEqual(handNames(container),['Space Mirrors','Research','Asteroid','Mining Area']);
+ await click(handControl(container,'Offered to play'));assert.deepEqual(handNames(container),['Space Mirrors','Asteroid','Mining Area']);
+ await click(handControl(container,'Has a reusable'));assert.deepEqual(handNames(container),['Space Mirrors']);
+ const choose=container.querySelector('.hand-cards .card-select');await click(choose);assert.equal(saved.length,0);
+ await click(container.querySelector('.confirm'));assert.equal(saved[0][1].response.index,2);assert.equal(saved[0][1].response.response.card,'Space Mirrors');assert.equal(saved[0][1].response.response.payment.megacredits,3);
+ current={...current,status:'archived'};await render(gameElement(current,(...args)=>saved.push(args)));
+ assert.deepEqual(handNames(container),['Space Mirrors']);assert.equal(container.querySelector('.hand-cards .card-select').disabled,true);assert.match(container.querySelector('.hand-view-note').textContent,/Game archived; selection is disabled/);
+ current=structuredClone(current);current.status='playing';current.table.decision=null;current.table.actionContext=undefined;await render(gameElement(current,(...args)=>saved.push(args)));
+ assert.deepEqual(handNames(container),[]);assert.match(container.querySelector('.hand-view-note').textContent,/Waiting or another choice may offer no projects/);assert.match(container.querySelector('.hand-cards').textContent,/No cards match this view/);
+ assert.equal(saved.length,1);
+});
+
+test('hand view recovers removed-card focus, leaves other controls focused and resets for another table or seat',async t=>{
+ let current=handRoom();const {container,render}=await mounted(t,gameElement(current));
+ await click(container.querySelector('.hand-filter-toggle'));await click(handControl(container,'Offered to play'));
+ const mining=[...container.querySelectorAll('.hand-cards .game-card')].find(c=>c.querySelector('.card-name').textContent==='Mining Area');mining.querySelector('.card-explain').focus();
+ current=structuredClone(current);current.table.decision.options[2].cards[0].isDisabled=true;current.revision++;
+ await render(gameElement(current));assert.equal(document.activeElement,container.querySelector('.hand-dock input[type=search]'));assert.equal(handControl(container,'Offered to play').checked,true);
+ const heading=container.querySelector('.decision-title h2');heading.focus();
+ current=structuredClone(current);current.table.decision.options[2].cards[1].isDisabled=true;current.revision++;await render(gameElement(current));assert.equal(document.activeElement,heading);
+ await input(container.querySelector('.hand-dock input[type=search]'),'Private query');await select(handControl(container,'Sort hand'),'name');
+ current={...current,id:'g-another-table'};await render(gameElement(current));
+ assert.equal(container.querySelector('.hand-dock input[type=search]').value,'');assert.equal(handControl(container,'Offered to play').checked,false);assert.equal(handControl(container,'Sort hand').value,'hand');
+ await input(container.querySelector('.hand-dock input[type=search]'),'Research');current=structuredClone(current);current.table.seatId='p-1';current.table.color=current.table.players[1].color;await render(gameElement(current));
+ assert.equal(container.querySelector('.hand-dock input[type=search]').value,'');assert.equal(container.querySelectorAll('.hand-view-status').length,0);
+ assert.equal(localStorage.length,1);assert.ok(!localStorage.getItem(LAYOUT_KEY).includes('Private query'));
+});
+
 function actionRoom() {
  const prompt={type:'or',title:'Take your next action',initialIdx:1,options:[
    {type:'option',title:'Pass for this generation',warnings:['pass']},

@@ -9,11 +9,12 @@ import TableManagement from './TableManagement';
 import {focusWorkspacePanel, useWorkspaceLayout, WorkspaceControls, WorkspaceDividers, WorkspacePanel} from './Workspace';
 import {PANEL_IDS, type PanelId} from './table-layout';
 import Card, {TagList} from './Card';
+import Hand from './Hand';
 import {useReference} from './reference-context';
 import {initialResponse, LABELS, UNIT_KEYS, messageText, responseIssues, type ResponseIssue} from './prompt-logic';
-import {confirmLabel, currentChoice, reconcileDraft, selectCardAction, selectProject, setSpace, spaceChoices} from './table-state';
+import {confirmLabel, currentChoice, reconcileDraft, selectCardAction, setSpace, spaceChoices} from './table-state';
 import {focusIssue, issueContext} from './validation';
-import {handCardPlayState, playedCardActionState} from './action-state';
+import {playedCardActionState} from './action-state';
 import {resolutionSourceLabel} from '../shared/resolution-context';
 import type {Catalog} from './reference-data';
 
@@ -84,7 +85,7 @@ export default function GameTable({room,catalog,disabled,managementDisabled=disa
     previousEpoch.current=epoch;
   },[epoch,signature]);
   const update=(next:any)=>setDraft({epoch,signature,prompt,value:next,edited:true,notice:''});
-  const [view,setView]=useState('board'),[inspectPlayer,setInspectPlayer]=useState(table.color),[handQuery,setHandQuery]=useState(''),[mobileView,setMobileView]=useState('action');
+  const [view,setView]=useState('board'),[inspectPlayer,setInspectPlayer]=useState(table.color),[mobileView,setMobileView]=useState('action');
   const [panelFocus,setPanelFocus]=useState<{id:PanelId}|null>(null);
   const jumpToPanel=(id:PanelId,boardView='board')=>{setMobileView(id);if(id==='board')setView(boardView);setPanelFocus({id});};
   useEffect(()=>{if(panelFocus)focusWorkspacePanel(workspace.ref.current,panelFocus.id);},[panelFocus]);
@@ -106,7 +107,6 @@ export default function GameTable({room,catalog,disabled,managementDisabled=disa
   const actionBlocked=archived?'Game archived':paused?'Table paused':blocked||(disabled?'Please wait':'');
   const resolution=prompt?table.resolutionContext:undefined;
   const resolutionLabel=resolution?.sources.map(resolutionSourceLabel).join(' → ');
-  const hand=table.hand.filter((c:any)=>`${c.name} ${catalog[c.name]?.tags?.join(' ')}`.toLowerCase().includes(handQuery.toLowerCase()));
   const publicPlayer=table.players.find((p:any)=>p.color===inspectPlayer)??own;
   const showBoard=(path:number[])=>{setSpacePath(path);jumpToPanel('board');};
   const showPlayer=(color:string)=>{setInspectPlayer(color);jumpToPanel('board','players');};
@@ -144,9 +144,7 @@ export default function GameTable({room,catalog,disabled,managementDisabled=disa
           </div>
         </form>
       </>}
-    </aside>),hand:(<section className="hand-dock" aria-label="Your private hand"><header><h2>Your hand <span>{table.hand.length}</span></h2><span className="private-label">Private</span><label><span className="visually-hidden">Filter your hand</span><input type="search" placeholder="Find a card or tag" value={handQuery} onChange={e=>setHandQuery(e.target.value)}/></label></header>
-      <div className="hand-cards">{hand.map((card:any)=>{const picked=selectProject(prompt,value,card.name,table,catalog);return <Card key={card.name} card={card} catalog={catalog} compact={!canArrange||workspace.slot('hand')==='hand'} selected={selecting?.value.card===card.name} disabled={disabled||paused} actionState={handCardPlayState(table,card.name,!!picked,actionBlocked)} select={picked?()=>chooseFromCard(picked):undefined}/>;})}{!hand.length&&<p className="muted">{table.hand.length?'No cards match this filter.':'No project cards in hand yet.'}</p>}</div>
-    </section>)};
+    </aside>),hand:(<Hand key={`${room.id}:${table.seatId}`} table={table} catalog={catalog} value={value} selected={selecting?.value.card} compact={!canArrange||workspace.slot('hand')==='hand'} disabled={disabled||paused} blocked={actionBlocked} choose={chooseFromCard}/>)};
   return <div ref={workspace.ref} style={canArrange?workspace.style:undefined} className={`table-surface ${canArrange?'custom-layout':''} mobile-${mobileView} ${setup?'is-setup':''} ${table.game.phase==='end'?'is-finished':''}`}>
     <header className="table-heading"><h1>{room.title}</h1><div className="table-tools"><span>{table.players.length===6?'6-player variant':table.players.length===1?'Solo':`${table.players.length} players`} · {room.settings.prelude?'Prelude':'Base'}</span><button type="button" onClick={help.browse}>Rules & cards</button>{canArrange&&<WorkspaceControls workspace={workspace} onJump={jumpToPanel}/>}<TableManagement room={room} disabled={managementDisabled} command={command}/></div></header>
     <Tracks table={table} soloTR={room.settings.soloTR}/>

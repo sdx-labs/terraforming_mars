@@ -22,6 +22,8 @@ Version 14 publishes the locally verified reusable-action explanation increment 
 
 Version 15 publishes the locally verified reference increment after 224 passing application checks. It adds 44 connected topics, tag/type and inspected-space help, robust static search and draft-preserving focus/navigation. [Reference coverage](docs/REFERENCE_COVERAGE.md) records content, entry points and review limits; UX-14 remains in progress.
 
+The next hand-browsing increment is locally verified after 229 passing application checks and awaits publication. It adds combined hand search/filters, stable sorting, a visible hidden-selection reminder and focus recovery without changing pending payments or original server responses. Setup-offer/public-tableau filtering and rendered acceptance remain open.
+
 - [x] Audit current layout, cards/reference, turn flow, recovery, and accessibility from source; distinguish visual verification limits.
 - [x] Define desktop/tablet/phone layouts, card and object-help coverage, implementation dependencies, and measurable acceptance.
 - [ ] A: Validate representative fixtures, wireframes, and design tokens.

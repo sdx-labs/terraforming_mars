@@ -157,6 +157,8 @@ Use shared `CardCompact`, `CardDetail`, and `CardChoice` presentations backed by
 
 Long descriptions may expand, but costs, requirements, actions, and consequential warnings must not be hidden behind a hover. Opening a card's explanation must not toggle its selection. Add search, stable sorting, and filters for name, tags, type, playability, and active actions; make active filters and empty results clear. Keep inspection distinct from game commands.
 
+The private hand now supports search over card text, tag/type filters, an explicit current-offer filter, reusable-action card filtering and stable sorting by name or displayed cost. Hidden pending choices are named without changing them; filters reset across tables/seats and remain in memory only. Setup offers and public-tableau filtering remain separate follow-up work. Rendered narrow-panel and touch acceptance is still open.
+
 Retain repeated tags explicitly, for example “Science ×2,” rather than collapsing them or using duplicate rendering keys. Display relevant zero-valued card resource counters consistently. Static reference search may browse the supported catalog, but must never imply that a card remains in the deck or is held by another player.
 
 ### Reference coverage
