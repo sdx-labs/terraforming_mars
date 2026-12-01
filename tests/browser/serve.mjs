@@ -59,6 +59,12 @@ const keyboardRooms=Object.fromEntries(Object.entries(keyboardPrompts).map(([typ
   if(type==='initialCards')current.table.game.phase='research';
   return [`keyboard-${type}`,current];
 }));
+const drafting=structuredClone(action);
+drafting.title='Six-seat research drafting';drafting.settings={prelude:false,corporateEra:false,drafting:true,soloTR:false};
+drafting.table.game.phase='drafting';drafting.table.game.generation=3;
+drafting.table.players.forEach((p,i)=>{p.name=`Browser Player ${i+1}`;});
+drafting.table.decision=cards('Select a card to keep and pass the rest to Browser Player 5',['Nitrogen-Rich Asteroid','Fish','Ants','Comet'],1,1);
+const draftingWaiting=structuredClone(drafting);draftingWaiting.table.decision=null;
 const contrast=structuredClone(placement);
 contrast.title='Map contrast fixtures';
 for(const [index,color] of ['red','green','yellow','blue','black','purple'].entries())
@@ -66,7 +72,7 @@ for(const [index,color] of ['red','green','yellow','blue','black','purple'].entr
 Object.assign(contrast.table.game.spaces.find(s=>s.a9==='A1'),{highlight:'noctis'});
 Object.assign(contrast.table.game.spaces.find(s=>s.a9==='A2'),{spaceType:'ocean'});
 contrast.table.decision.options[1].spaces.push(spaceId('A2'));
-const fixtures={catalog,rooms:{setup,placement,action,late,waiting,solo,contrast,...keyboardRooms},spaceId:spaceId('E5')};
+const fixtures={catalog,rooms:{setup,placement,action,late,waiting,solo,contrast,drafting,'drafting-waiting':draftingWaiting,...keyboardRooms},spaceId:spaceId('E5')};
 const runtime=new Miniflare({modules:true,scriptPath:process.env.MARS_BROWSER_WORKER??'dist/server/index.js',compatibilityDate:'2026-01-01',cf:false});
 await runtime.dispatchFetch('http://fixture.local/');
 const server=createServer(async(req,res)=>{

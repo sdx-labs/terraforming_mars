@@ -154,7 +154,9 @@ button,.button-link,input,select,.panel,.notice,.error-banner{border-radius:5px}
 
 .choice-review{grid-column:1/-1;margin:0 0 8px;min-width:0}.choice-review-counts{display:flex;flex-wrap:wrap;gap:6px}.choice-review-counts button{flex:1 1 96px;min-width:0;min-height:44px;padding:5px 7px;text-align:left;font-size:.875rem}.choice-review-counts span,.choice-review-counts strong{display:block;overflow-wrap:anywhere}.choice-review-counts strong{font-weight:500;color:#c8d7e2}
 .choice-review .setup-budget,.choice-review .purchase-review{position:static;margin:6px 0 0;padding:0;border:0;background:none;font-size:.9375rem;line-height:1.4;overflow-wrap:anywhere}.choice-review .setup-budget>span{display:block;color:var(--table-muted)}
-@container decision-panel (max-height:440px){
+/* Card offers need room beyond their title, selection review and confirmation.
+   In constrained panels, scroll the complete form instead of a thin card strip. */
+@container decision-panel (max-height:680px){
  .action-region:has(.choice-review){overflow:auto}
  .decision-form:has(.choice-review){flex:none}
  .decision-form:has(.choice-review) .decision-scroll{flex:none;overflow:visible}

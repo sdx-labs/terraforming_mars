@@ -439,6 +439,57 @@ class WorkspaceBrowserTests(unittest.TestCase):
                 self.assert_clean()
                 self.context.close()
 
+    def test_draft_cards_have_readable_space_and_preserve_choice(self):
+        measurements=[]
+        for width,height in [(1366,900),(1440,1050),(1366,1100),(1366,1110),(1440,1200)]:
+            with self.subTest(viewport=(width,height)):
+                page=self.open_fixture('drafting-waiting',width=width,height=height)
+                self.current=copy.deepcopy(self.fixtures['rooms']['drafting'])
+                self.current['revision']=2;self.current['table']['revision']=2;self.current['table']['decisionSequence']=1
+                expect(page.locator('.decision-title h2')).to_have_text('Select a card to keep and pass the rest to Browser Player 5')
+                expect(page.locator('.decision-scroll > .notice')).to_have_text('Your next decision is ready.')
+                card=page.locator('.prompt-card-grid > .prompt-card').first
+                card.scroll_into_view_if_needed()
+                measured=card.evaluate("""card=>{
+                    const r=card.getBoundingClientRect(),panel=card.closest('.action-region'),scroll=card.closest('.decision-scroll');
+                    let top=0,bottom=innerHeight;
+                    for(let p=card.parentElement;p;p=p.parentElement){
+                        if(/hidden|auto|scroll|clip/.test(getComputedStyle(p).overflowY)){
+                            const box=p.getBoundingClientRect();top=Math.max(top,box.top+p.clientTop);bottom=Math.min(bottom,box.top+p.clientTop+p.clientHeight);
+                        }
+                    }
+                    return {panelHeight:panel.clientHeight,choiceBoxHeight:scroll.clientHeight,readingViewport:Math.max(0,bottom-top),scrollMode:getComputedStyle(scroll).overflowY==='visible'?'panel':'fields',cardHeight:r.height,visibleHeight:Math.max(0,Math.min(bottom,r.bottom)-Math.max(top,r.top)),wholeCard:r.top>=top-1&&r.bottom<=bottom+1};
+                }""")
+                measurements.append({'viewport':[width,height],**measured})
+                self.assert_page_fits()
+                self.assertLessEqual(page.evaluate('document.documentElement.scrollHeight'),height)
+                self.screenshot(f'draft-card-{width}x{height}')
+                choice=card.locator('input')
+                choice.check();expect(choice).to_be_checked()
+                # Cross the short/tall layout boundary through the real divider.
+                divider=page.locator('.divider-bottom');divider.focus();divider.press('ArrowUp')
+                expect(choice).to_be_checked();divider.press('ArrowDown');expect(choice).to_be_checked()
+                if height==900:
+                    page.locator('[data-panel="action"] .panel-position').select_option('hand')
+                    expect(choice).to_be_checked();self.assert_reachable(page.locator('.confirm'))
+                    page.locator('[data-panel="action"] .panel-grip').drag_to(page.locator('[data-panel="board"] .panel-layout-header'))
+                    expect(choice).to_be_checked();self.assert_reachable(choice)
+                    rules=card.get_by_role('button',name='Read Nitrogen-Rich Asteroid rules',exact=True)
+                    rules.click();expect(page.locator('.reference-panel')).to_be_visible();page.keyboard.press('Escape')
+                    expect(rules).to_be_focused();expect(choice).to_be_checked()
+                    page.set_viewport_size({'width':390,'height':844})
+                    self.assert_page_fits();expect(choice).to_be_checked();self.assert_reachable(page.locator('.confirm'))
+                    page.set_viewport_size({'width':width,'height':height})
+                    expect(choice).to_be_checked();self.screenshot('draft-choice-moved-and-resized')
+                self.assertEqual(self.commands,[])
+                self.assert_reachable(page.locator('.confirm'));page.locator('.confirm').click()
+                expect(page.locator('.waiting')).to_be_visible()
+                self.assertEqual(len(self.commands),1)
+                self.assertEqual(self.commands[0]['response'],{'type':'card','cards':['Nitrogen-Rich Asteroid']})
+                self.assert_clean();self.context.close()
+        (OUTPUT/'draft-panel-geometry.json').write_text(json.dumps(measurements,indent=2))
+        self.assertTrue(all(m['wholeCard'] for m in measurements),measurements)
+
     def test_native_resize_drag_and_keyboard_keep_draft(self):
         page = self.open_fixture()
         self.edit_payment()
