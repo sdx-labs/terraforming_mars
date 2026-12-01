@@ -12,6 +12,8 @@ The next experience program is defined in the [UI/UX improvement plan](docs/UI_U
 
 Run `npm ci`, then `npm test` for the 286 application checks, including long engine journeys and actual Worker/D1 integration. Run `npm run test:rules` for the 969 selected inherited card checks; nine reviewed prompt assertions are updated during bundling for corrected resource-removal choices. `npm run test:rules:all-contexts` also runs the documented, currently failing Turmoil-only test. Builds use Node 24 or later.
 
+Run `npm run test:browser` for rendered Chromium workspace checks; see [browser setup and evidence limits](docs/BROWSER_TESTING.md).
+
 - [Development and implementation plan](docs/DEVELOPMENT_PLAN.md) — agreed scope, milestones, estimates, risks, and release criteria.
 - [Architecture](docs/ARCHITECTURE.md) — Sites hosting, authentication, rules engine, persistence, and multiplayer protocol.
 - [Implementation backlog](docs/implementation-backlog.csv) — ordered work packages, dependencies, owners, and acceptance evidence.

@@ -46,6 +46,8 @@ Version 26 publishes the locally verified decision/reference focus increment aft
 
 Version 27 publishes the locally verified text placement-review increment after 286 passing application checks. Original space-choice groups now expose selected public board facts and adjacent-ocean counts with rules links; no payout or legal target is inferred. All 63 spaces match engine adjacency, and nested/panel/help/stale-choice journeys preserve exact responses. Native publication confirms the exact source and unchanged owner-only access; rendered/device and screen-reader acceptance remain open. UX-07 remains locally verified and UX-22 stays in progress.
 
+The next responsive-workspace increment passes 286 application checks and five headless Chromium journeys against the real built client. It fixes observed phone economy overflow and squeezed table names, and verifies native resize/drag, short/narrow panel scrolling, rules focus, retained payments, original confirmation and saved layout. Publication is pending. Rendered evidence covers named synthetic fixtures; real-device, screen-reader, hosted and six-human acceptance remain open. The short desktop map needs a readability pass next.
+
 - [x] Audit current layout, cards/reference, turn flow, recovery, and accessibility from source; distinguish visual verification limits.
 - [x] Define desktop/tablet/phone layouts, card and object-help coverage, implementation dependencies, and measurable acceptance.
 - [ ] A: Validate representative fixtures, wireframes, and design tokens.
