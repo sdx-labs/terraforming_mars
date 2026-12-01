@@ -1,6 +1,24 @@
 # Private Site release record
 
-**Current release: version 14**, deployed successfully on December 1, 2026, at 02:22:08 UTC (November 30, 9:22:08 p.m. EST). It adds own reusable-action payment/draw, resource-shortfall and corporation-prerequisite explanations. Earlier release provenance and hosted evidence are retained below.
+**Current release: version 15**, deployed successfully on December 1, 2026, at 02:37:32 UTC (November 30, 9:37:32 p.m. EST). It adds connected tag/type and inspected-space help, related rules and improved reference search. Earlier release provenance and hosted evidence are retained below.
+
+## Version 15: connected rules and object help
+
+| Item | Verified value |
+| --- | --- |
+| Source commit | `d85ec1c683d877344ac5d59f3a582da3c0b5da96` |
+| Saved version | `appgprj_6b0d9e90cdfc819189d70e26ce2587ce~appgver_9f162a51cab08191bb3754c3f7f04673` |
+| Deployment | `appgdep_6b0e32e70e9481918c64f538e1c3ccc8` |
+| Result | `succeeded` |
+| Local archive | `/workspace/terraforming-mars-ui-release-v15.tar` |
+| Archive SHA-256 | `8e24b2caddc1325e5816bdafa88f150275da31b0b97e4824c877a440468d017d` |
+| Game rules adapter / catalog / schema | `2` / `2` / unchanged |
+
+The reference has 44 connected authored topics plus the existing 13 clarifications. Tag/type controls in card details, public tag totals and board inspection open relevant help without changing choices. Related-rule navigation moves focus to the new detail, returning to all topics focuses search, and closing restores the original control. Search normalizes money terms, apostrophes/hyphens and multiple words using explicit static catalog/topic fields. Buying versus playing, tags versus resources/tiles, event counts versus ongoing tags, greenery and reserved spaces have dedicated explanations. [Reference coverage](REFERENCE_COVERAGE.md) records source checks and entry-point limits.
+
+The final full application gate passed **224/224**. The earlier focused reference/DOM run passed 52 checks before the board entry point; a separate final board journey passed. Six new data/DOM checks cover all supported tag/type destinations, unique/live related links and all-topic reachability; search aliases/punctuation/all-word matching and static-field boundaries; preserved selections and original-trigger focus through tag/type/related help; edited payment through panel moves/resizing; public-player/event-tag inspection; and inspected-space help without changing the actual pending legal placement. Existing full-game, six-seat replay, Worker/D1, eligibility, privacy/access-loss and retry/restart gates pass. The previous selected inherited-rule result was not rerun. No rules, vendor, API, command, saved-input, adapter, catalog or schema change.
+
+The separate clean deployment checkout built and pushed the exact source above without force, and read it back. Native publication succeeded; `get_site_version` confirms version 15, its source and nine normalized archive files. `get_site` confirms active status, one owner, no groups and zero external visitors. No browser was opened or production game mutated. DOM checks do not establish rendered geometry, contrast or screen-reader behavior. Complete content/edition review, device and six-human acceptance remain open; UX-14 and the broader UI/UX goal remain active.
 
 ## Version 14: reusable-action explanations
 
