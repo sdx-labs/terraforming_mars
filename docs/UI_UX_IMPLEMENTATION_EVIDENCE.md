@@ -1,8 +1,8 @@
 # UI/UX implementation evidence
 
-November 30, 2026 (America/New_York). This record follows the [UI/UX plan](UI_UX_IMPROVEMENT_PLAN.md). Versions 2–16 established the table/reference, management, adjustable-panel, action/recovery, eligibility, connected-rule and private-hand increments recorded below. **Version 17** adds card-choice filters and purchase summaries from source `5e5fa5bafe0eff76c4a3b0bd697671198042089c`. Native deployment and exact source provenance are confirmed in [RELEASE.md](RELEASE.md), with owner-only access preserved. The complete program remains in progress.
+November 30, 2026 (America/New_York). This record follows the [UI/UX plan](UI_UX_IMPROVEMENT_PLAN.md). Versions 2–17 established the table/reference, management, adjustable-panel, action/recovery, eligibility, connected-rule and hand/card-choice increments recorded below. **Version 18** adds public played-card browsing from source `8072a5cead504550330279d396b38ba0e39c03b2`. Native deployment and exact source provenance are confirmed in [RELEASE.md](RELEASE.md), with owner-only access preserved. The complete program remains in progress.
 
-## Version 18: public played-card browsing (publication pending)
+## Version 18: public played-card browsing
 
 The public-player inspector gains static card-text search, printed-tag and type filters (including corporations/Preludes), stable name/displayed-cost sorting, and reusable/used/unused-action filters. An actual-offer filter appears only for the viewer's own cards and uses the original `selectCardAction` response. Other players receive only public used/unused facts; missing history is unknown. The original used-state precedence and eligibility explanations are unchanged. Printed event tags are searchable without changing ongoing public tag totals. Pinned `PlayedCards.asArray()` and `cardsToModel` retain played order; tableau costs are the existing displayed costs.
 
@@ -10,7 +10,7 @@ Filtered-out selected actions remain explicitly named. Search/filter state survi
 
 The full application gate passes **238/238**. The existing 59 DOM journeys and four new focused journeys pass. New checks cover stable card DOM through sorting, zero counters, hidden-action review, preserved 20 M€ branch payment through help/tab/panel moves, original option index 2 at explicit confirmation, opponent public/unknown history, event tags versus public totals, corporation/Prelude filters, archive/waiting behavior, focus recovery without stealing focus, and owner/table/seat resets. Initial new-test assertions expected plural lowercase resource labels; they were corrected to the existing catalog labels, with no product change. Shared sorting/filter logic, six-seat replay/full game, Worker/D1, privacy/access-loss, eligibility and retry/restart checks pass. The earlier selected inherited-rule result was not rerun.
 
-No vendor, rules, API, command, accepted-input, adapter 2, catalog 2 or schema change. No browser was opened or production game mutated. Exact source/publication verification is pending. Pinned setup/comparison layout, full content/edition review, rendered/device/assistive-technology and six-human acceptance remain open. The broader UI/UX goal stays active.
+No vendor, rules, API, command, accepted-input, adapter 2, catalog 2 or schema change. No browser was opened or production game mutated. Native publication confirms version 18, the exact source and unchanged owner-only access; see `RELEASE.md`. Pinned setup/comparison layout, full content/edition review, rendered/device/assistive-technology and six-human acceptance remain open. The broader UI/UX goal stays active.
 
 ## Version 17: card-choice comparison controls
 

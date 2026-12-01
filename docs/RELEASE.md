@@ -1,6 +1,24 @@
 # Private Site release record
 
-**Current release: version 17**, deployed successfully on December 1, 2026, at 03:00:23 UTC (November 30, 10:00:23 p.m. EST). It adds card-choice filters/sorting, explicit hidden-selection review and full purchase totals without changing selected input order. Earlier release provenance and hosted evidence are retained below.
+**Current release: version 18**, deployed successfully on December 1, 2026, at 03:11:28 UTC (November 30, 10:11:28 p.m. EST). It adds public played-card filters/sorting and preserves hidden selections through table tabs and panel moves. Earlier release provenance and hosted evidence are retained below.
+
+## Version 18: public played-card browsing
+
+| Item | Verified value |
+| --- | --- |
+| Source commit | `8072a5cead504550330279d396b38ba0e39c03b2` |
+| Saved version | `appgprj_6b0d9e90cdfc819189d70e26ce2587ce~appgver_748b5d5f0b448191a7139133c18628e5` |
+| Deployment | `appgdep_6b0e3adaffa881919d6e52f4095d8ad0` |
+| Result | `succeeded` |
+| Local archive | `/workspace/terraforming-mars-ui-release-v18.tar` |
+| Archive SHA-256 | `b610ae0997434a92d46c5e9a16c9a6c387980be5dbe92cacdf35e30c1987fca8` |
+| Game rules adapter / catalog / schema | `2` / `2` / unchanged |
+
+The public-player inspector supports static card-text search, printed-tag/type filters, stable name/displayed-cost sorting and reusable/used/unused-action filters. A viewer-only actual-offer filter retains the original action response. Another player's unused action is not labeled available, and missing use history remains unknown. Printed event tags do not change public tag totals. Hidden selections stay explicit; view state and pending choices survive table tabs and panel moves. Owner/table/seat changes clear filters without storing search or selection data.
+
+The full application gate passed **238/238**. Four new DOM journeys cover stable card DOM, zero counters, hidden-action review, preserved branch payments/help/tab/panel state, exact original option index at confirmation, opponent use/unknown states, event/public-tag distinctions, corporation/Prelude filters, archive/waiting behavior, focus recovery and owner/table/seat reset. The existing 59 DOM checks and four focused new journeys also pass. Shared sorting/filter logic, six-seat/full-game replay, Worker/D1, privacy/access-loss, eligibility and retry/restart checks pass. The earlier selected inherited-rule result was not rerun. No vendor, rules, API, command, accepted-input, adapter, catalog or schema change.
+
+A separate clean deployment checkout built and pushed the exact source without force, then read it back. Native publication succeeded at **03:11:28.382486 UTC**; `get_site_version` confirms version 18, its source and nine normalized archive files (1,853,440 bytes; normalized hash `33249732432dc66c5415a9d1a36944f8a70fbb810e4ef8d8bda56ecf1585fe29`). `get_site` confirms active status, one owner, no groups and zero external visitors. No browser was opened or production game mutated. Pinned setup/comparison layout, full content/edition review, rendered/device/assistive-technology and six-human acceptance remain open. The broader UI/UX goal remains active.
 
 ## Version 17: card-choice comparison controls
 
