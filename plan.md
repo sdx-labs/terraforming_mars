@@ -145,6 +145,8 @@ Version 29 publishes the map-readability increment after 286 application checks 
 
 ## M5 Release
 
+- [x] Publish the complete verified project history and version 37 release documentation to [GitHub main](https://github.com/sdx-labs/terraforming_mars/tree/main), as requested. The repository was empty, so `main` was initialized with a normal non-force push; the private Sites repository remains separate.
+
 - [x] Complete a six-seat 727-decision local game and test its 600-decision record through Worker/D1, including concurrent private reads and retry integrity.
 - [x] Complete a six-player local browser game through six isolated identities: 120 accepted UI decisions, rotating first player, final greenery, independent scoring, six fresh result resumes after Worker restart and a separately joined/started rematch with completed history preserved.
 - [x] Add explicit rules-adapter compatibility checks that preserve incompatible saves.
