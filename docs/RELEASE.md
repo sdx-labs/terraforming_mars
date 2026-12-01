@@ -1,6 +1,24 @@
 # Private Site release record
 
-**Current release: version 26**, deployed successfully on December 1, 2026, at 04:41:14 UTC (November 30, 11:41:14 p.m. EST). It fixes decision-arrival focus and rules-reference return focus across movable panels. Earlier release provenance and hosted evidence are retained below.
+**Current release: version 27**, deployed successfully on December 1, 2026, at 04:51:58 UTC (November 30, 11:51:58 p.m. EST). It adds selected-space facts and adjacent-ocean counts beside the placement picker. Earlier release provenance and hosted evidence are retained below.
+
+## Version 27: text placement review
+
+| Item | Verified value |
+| --- | --- |
+| Source commit | `ab8eccd4bf1360197aad966904660a9455fa4233` |
+| Saved version | `appgprj_6b0d9e90cdfc819189d70e26ce2587ce~appgver_52f50dee388481918fdb7bb41bec41df` |
+| Deployment | `appgdep_6b0e526965788191887f5418c91a2779` |
+| Result | `succeeded` |
+| Local archive | `/workspace/terraforming-mars-ui-release-v27.tar` |
+| Archive SHA-256 | `2c537b67af645c7e3ba8aa1907853d4a0267dac2ea3bcdd33a47c3c4e7f24f8b` |
+| Game rules adapter / catalog / schema | `2` / `2` / unchanged |
+
+Each original space-choice group now includes the selected space's coordinate/name, tile or owner, uncovered printed bonuses, named-space restrictions and adjacent-ocean count/names, with contextual rules. The map and picker share public descriptions; off-Mars choices are named consistently, repeated bonuses retain their counts, and missing details/geometry stay explicit. The text description is attached alongside any field error. Original offered IDs determine choices, while public geometry supplies adjacency only. Applicable bonuses remain determined by the current action; the review does not predict payouts, legality or scoring.
+
+All **286/286** application checks pass, including the build, six-seat/full-game replay, Worker/D1, privacy/access-loss and retry/restart gates. Two focused logic checks cover shared descriptions and all 63 spaces' adjacency/ocean counts against the pinned engine. Three focused DOM journeys cover edited payment, contextual rules, moved/resized panels, changing public ocean counts, independent nested surface/colony choices, stale targets, missing details and pause. Selections retain their original response paths until explicit confirmation; no private choices enter layout storage. The earlier selected inherited-rule suite was not rerun.
+
+No API, engine, vendor, rules, command, accepted-input order, save, adapter, catalog or schema change. A clean deployment checkout built and pushed the exact source without force and read it back. Native publication succeeded at **04:51:58.263466 UTC**. `get_site_version` confirms version 27, its source and nine normalized archive files (1,873,920 bytes; normalized hash `0428688548dffcff73d42432854714fc502298f5b7d0ae7bd3c2860723f9de9c`). `get_site` confirms active status, one owner, no groups and zero external visitors. No browser was opened or production game mutated. Source/DOM checks do not establish rendered space budgets, native keyboard behavior or screen-reader announcement quality. UX-07 remains locally verified and UX-22 remains in progress; independent content review, finer eligibility, browser audio, rendered/device and six-human checks remain open. The broader UI/UX goal remains active.
 
 ## Version 26: decision and reference focus
 
