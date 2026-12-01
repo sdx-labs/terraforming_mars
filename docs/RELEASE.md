@@ -1,6 +1,24 @@
 # Private Site release record
 
-**Current release: version 27**, deployed successfully on December 1, 2026, at 04:51:58 UTC (November 30, 11:51:58 p.m. EST). It adds selected-space facts and adjacent-ocean counts beside the placement picker. Earlier release provenance and hosted evidence are retained below.
+**Current release: version 28**, deployed successfully on December 1, 2026, at 05:11:05 UTC (12:11:05 a.m. EST). It fixes phone economy labels and table-name readability and adds repeatable rendered workspace validation. Earlier release provenance and hosted evidence are retained below.
+
+## Version 28: phone readability and rendered workspace checks
+
+| Item | Verified value |
+| --- | --- |
+| Source commit | `0bba790ed375b9be815caa97d043a8c7c6fb2883` |
+| Saved version | `appgprj_6b0d9e90cdfc819189d70e26ce2587ce~appgver_3a491b5e9e5081919b758fed8f7c680a` |
+| Deployment | `appgdep_6b0e56e470a081919512a1d442e365fa` |
+| Result | `succeeded` |
+| Local archive | `/workspace/terraforming-mars-ui-release-v28.tar` |
+| Archive SHA-256 | `6e8f1bd95f822603e3b6bb0430a714857dbc04b0298a1e50105f4ded8fdca86a` |
+| Game rules adapter / catalog / schema | `2` / `2` / unchanged |
+
+Focused layouts give the table name its own row and let its controls wrap. Full production labels wrap safely; economy controls use two columns through 420px and retain their readable values. The baseline version 27 artifact reproduced 329px page width at a 320px viewport and a clipped short title at 390px. Both failures are resolved; the tested 320px page is now exactly 320px wide. Before/after phone screenshots and a desktop screenshot were visually inspected.
+
+All **286/286** application checks and **5/5** rendered Chromium journeys pass. The browser gate serves the actual built HTML/JS/CSS locally and intercepts API requests with synthetic six-seat/solo fixtures. It verifies desktop fit at 1440×900/1366×768; phone resource/title bounds and horizontal page fit at 320/390/760px; reachable confirmation in short/narrow moved panels; native pointer/keyboard resizing and drag-and-drop; position-menu and rules-return focus; retained payment through phone/panel transitions; exact single explicit submission; and layout reload without private-choice storage. Further captures cover setup, long names/50 cards, solo final greenery and 683×384 reflow. The last size approximates available CSS space at 200% zoom and is not actual zoom or text-enlargement evidence. Captured POSTs do not establish engine acceptance or hosted authentication. The selected inherited-rule suite was not rerun. See [the browser guide](BROWSER_TESTING.md).
+
+Only responsive CSS, test tooling and documentation change; rules, vendor, API, commands, accepted-input order, saves, adapter, catalog and schema are unchanged. A clean deployment checkout built and pushed the exact source without force and read it back. Native publication succeeded at **05:11:05.426820 UTC**. `get_site_version` confirms version 28, its source and nine normalized archive files (1,873,920 bytes; normalized hash `4c43fd0ad6cb741274cfddbf6232ccae601884eacd36f681a39ac4b3b61067e5`). `get_site` confirms active status, one owner, no groups and zero external visitors. No production game was mutated or user-facing preview opened. The visual survey identified a too-small map in short desktop center panels, which remains the next layout issue. Actual devices, screen readers, browser audio, other browsers, hosted save comparison and six-human/formative acceptance remain open. The broader UI/UX goal remains active.
 
 ## Version 27: text placement review
 
