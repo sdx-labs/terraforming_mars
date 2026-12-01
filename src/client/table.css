@@ -267,3 +267,11 @@ button,.button-link,input,select,.panel,.notice,.error-banner{border-radius:5px}
 .board-workspace .mars-board[data-map-size=fit] .board-pan{flex-basis:32px;min-height:32px}
 .board-workspace .board-svg{min-width:0;max-width:none;max-height:none;margin:0 auto}
 .board-navigation{flex:none;gap:6px 10px;padding:6px 8px}
+
+/* Inset keyboard rings survive the table's clipped and scrolling panels. */
+.table-surface :focus-visible{outline-offset:-3px;scroll-margin:8px}
+.table-surface .primary:focus-visible{outline-color:var(--accent-ink)}
+
+/* An unavailable selection still has readable text and an enabled rules button. */
+.prompt-card.unavailable{opacity:1;border-style:dashed}
+.choice-unavailable-note{margin:0 0 6px;color:var(--table-muted);font-size:.875rem;font-weight:600}

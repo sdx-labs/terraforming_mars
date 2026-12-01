@@ -19,7 +19,11 @@ export default function Hand({table,catalog,value,selected,compact,disabled,bloc
   // A public update may remove the focused card from an offered-only view.
   // Recover only lost focus; never take it from a decision or reference control.
   useEffect(()=>{if(lastFocus.current&&!lastFocus.current.isConnected&&document.activeElement===document.body)search.current?.focus();});
-  return <section className={`hand-dock ${open?'hand-filters-open':''}`} aria-label="Your private hand" onFocusCapture={event=>{lastFocus.current=event.target as HTMLElement;}}>
+  return <section className={`hand-dock ${open?'hand-filters-open':''}`} aria-label="Your private hand" onFocusCapture={event=>{
+    const target=event.target as HTMLElement;lastFocus.current=target;
+    // Native Tab can leave a partly visible card control outside a long hand's viewport.
+    if(target.matches(':focus-visible'))target.scrollIntoView?.({block:'nearest',inline:'nearest',behavior:'instant'});
+  }}>
     <header><h2>Your hand <span>{table.hand.length}</span></h2><span className="private-label">Private</span>
       <label><span className="visually-hidden">Filter your hand</span><input ref={search} type="search" maxLength={160} placeholder="Find a card, tag or rule text" value={view.query} onChange={e=>setView({...view,query:e.target.value})}/></label>
       <button ref={toggle} type="button" className="hand-filter-toggle" aria-expanded={open} aria-controls={controls} onClick={()=>setOpen(!open)}>Filter & sort{labels.length?` · ${labels.length}`:''}</button>

@@ -24,6 +24,7 @@
   },
   "devDependencies": {
     "@types/node": "26.6.11",
+    "axe-core": "4.14.1",
     "chai": "6.3.0",
     "chai-as-promised": "8.0.2",
     "drizzle-kit": "0.31.10",

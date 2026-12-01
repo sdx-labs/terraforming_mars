@@ -16,6 +16,7 @@ import urllib.request
 from urllib.parse import urlparse
 
 from playwright.sync_api import sync_playwright, expect
+from contrast import BOARD_COLORS, contrast_ratio
 
 ROOT = Path(__file__).resolve().parents[2]
 OUTPUT = Path(os.environ.get("MARS_BROWSER_OUTPUT", ROOT / "outputs/browser-workspace"))
@@ -164,6 +165,143 @@ class WorkspaceBrowserTests(unittest.TestCase):
         if first:
             self.page.keyboard.press('ArrowDown')  # Skip the empty placeholder.
         self.page.keyboard.press('Enter')
+
+    def test_map_text_and_symbols_have_contrast_in_each_state(self):
+        reports = []
+        def check(state):
+            colors = page.evaluate(BOARD_COLORS)
+            self.assertGreater(len(colors), 100)
+            failures = []
+            for item in colors:
+                item['ratio'] = contrast_ratio(item['foreground'], item['background'])
+                if item['ratio'] < (4.5 if item['kind'] == 'text' else 3):
+                    failures.append(item)
+            reports.append({'state': state, 'colors': colors})
+            self.assertEqual(failures, [], f'Map text must meet 4.5:1 and symbols 3:1 in {state}')
+        try:
+            for state in ['ordinary', 'hover-land', 'focus-land', 'selected-land', 'hover-ocean', 'focus-ocean', 'selected-ocean']:
+                with self.subTest(state=state):
+                    page = self.open_fixture('contrast')
+                    if state != 'ordinary':
+                        coordinate = 'A2' if state.endswith('ocean') else 'A1'
+                        space = next(s['id'] for s in self.current['table']['game']['spaces'] if s.get('a9') == coordinate)
+                        target = page.locator(f'.board-space[data-space-id="{space}"]')
+                        if state.startswith('hover'):
+                            target.hover()
+                        elif state.startswith('focus'):
+                            page.keyboard.press('Tab')
+                            target.focus()
+                            self.assertTrue(target.evaluate("e=>e.matches(':focus-visible')"))
+                        else:
+                            target.click()
+                            expect(page.locator('[data-validation-field="spaceId"]')).to_have_value(space)
+                            page.mouse.move(0, 0)
+                            expect(target).to_have_attribute('aria-pressed', 'true')
+                        page.locator('.board-svg').evaluate('''async e=>{
+                            await new Promise(resolve=>requestAnimationFrame(()=>requestAnimationFrame(resolve)));
+                            await Promise.all(e.getAnimations({subtree:true}).map(a=>a.finished.catch(()=>{})));
+                        }''')
+                    check(state)
+                    if state in ['focus-land', 'selected-ocean']:
+                        self.screenshot('map-contrast-' + state)
+                    self.assertEqual(self.commands, [])
+                    self.assert_clean()
+                    self.context.close()
+        finally:
+            (OUTPUT/'map-contrast.json').write_text(json.dumps(reports, indent=2))
+
+    def test_focus_rings_remain_inside_clipped_panels(self):
+        reports = []
+        try:
+            for width, height in [(1366, 768), (390, 844)]:
+                page = self.open_fixture('late', width=width, height=height)
+                targets = ([page.locator('.panel-position').nth(i) for i in range(4)] +
+                           [page.locator('.table-view-nav button').nth(i) for i in range(4)] +
+                           [page.locator('.board-pan'), page.locator('.player-summary').first, page.locator('.player-summary').last,
+                            page.locator('.hand-cards .card-explain').first, page.locator('.hand-cards .card-explain').last] if width > 760 else
+                           [page.locator('.mobile-table-nav button').nth(i) for i in range(4)])
+                targets += [page.locator('.decision-form [data-validation-field="payment.steel"]'), page.locator('.confirm')]
+                for index, target in enumerate(targets):
+                    with self.subTest(viewport=width, target=index):
+                        self.keyboard_to(target)
+                        result = target.evaluate('''e=>{
+                          const s=getComputedStyle(e),r=e.getBoundingClientRect(),reach=parseFloat(s.outlineOffset)+parseFloat(s.outlineWidth),clipped=[];
+                          for(let p=e.parentElement;p;p=p.parentElement){
+                            const st=getComputedStyle(p),b=p.getBoundingClientRect();
+                            if(/auto|scroll|hidden|clip/.test(st.overflowY)&&(r.top-reach<b.top+p.clientTop-.75||r.bottom+reach>b.top+p.clientTop+p.clientHeight+.75))clipped.push(p.className);
+                            if(/auto|scroll|hidden|clip/.test(st.overflowX)&&(r.left-reach<b.left+p.clientLeft-.75||r.right+reach>b.left+p.clientLeft+p.clientWidth+.75))clipped.push(p.className);
+                          }
+                          let background='';
+                          for(let p=parseFloat(s.outlineOffset)>=0?e.parentElement:e;p;p=p.parentElement){const c=getComputedStyle(p).backgroundColor;if(c!=='rgba(0, 0, 0, 0)'){background=c;break;}}
+                          return {label:e.getAttribute('aria-label')||e.textContent.slice(0,70),width:parseFloat(s.outlineWidth),style:s.outlineStyle,color:s.outlineColor,background,visible:e.matches(':focus-visible'),clipped};
+                        }''')
+                        reports.append({'viewport': width, **result})
+                        self.assertTrue(result['visible'])
+                        self.assertNotEqual(result['style'], 'none')
+                        self.assertGreaterEqual(result['width'], 2)
+                        self.assertGreaterEqual(contrast_ratio(result['color'], result['background']), 3)
+                        self.assertEqual(result['clipped'], [], 'The entire focus ring must survive panel clipping')
+                self.screenshot(f'focus-confirm-{width}x{height}')
+                self.assertEqual(self.commands, [])
+                self.assert_clean()
+                self.context.close()
+        finally:
+            (OUTPUT/'focus-contrast.json').write_text(json.dumps(reports, indent=2))
+
+    def test_text_contrast_across_table_states(self):
+        reports = []
+        def audit(state):
+            if not self.page.evaluate("typeof axe !== 'undefined'"):
+                # Same-origin test asset keeps the real production CSP intact.
+                self.page.add_script_tag(url=self.base + '/__axe.js')
+            result = self.page.evaluate('''async()=>{
+              const r=await axe.run(document,{runOnly:{type:'rule',values:['color-contrast']}});
+              return {version:r.testEngine.version,violations:r.violations,incomplete:r.incomplete,passes:r.passes.map(p=>({id:p.id,count:p.nodes.length}))};
+            }''')
+            reports.append({'state': state, **result})
+            self.assertEqual(result['violations'], [], state)
+            self.assertGreater(sum(item['count'] for item in result['passes']), 20)
+        try:
+            for name in ['placement','keyboard-initialCards','keyboard-card','keyboard-resources','keyboard-productionToLose','late','solo']:
+                page = self.open_fixture(name)
+                with self.subTest(state=name):
+                    audit(name)
+                if name == 'placement':
+                    self.edit_payment()
+                    page.locator('[data-validation-field="payment.megacredits"]').fill('14')
+                    with self.subTest(state='overpayment'):
+                        expect(page.locator('.prompt-warning')).to_contain_text('more than required')
+                        audit('overpayment')
+                    page.get_by_role('button', name='Rules & cards', exact=True).click()
+                    with self.subTest(state='rules'):
+                        audit('rules')
+                    page.get_by_role('button', name='Close rules reference', exact=True).click()
+                    for label in ['Public tableaux','Objectives','Activity']:
+                        page.locator('.table-view-nav').get_by_role('button', name=label, exact=True).click()
+                        with self.subTest(state=label):
+                            audit(label)
+                    for menu in ['display-controls','workspace-controls','table-management']:
+                        page.locator('.' + menu + ' summary').click()
+                        with self.subTest(state=menu):
+                            audit(menu)
+                        page.locator('.' + menu + ' summary').click()
+                elif name == 'keyboard-card':
+                    page.locator('.prompt-card-grid > .prompt-card:nth-child(2) input').check()
+                    with self.subTest(state='selected-card'):
+                        audit('selected-card')
+                        self.screenshot('unavailable-card-rules')
+                self.assertEqual(self.commands, [])
+                self.assert_clean()
+                self.context.close()
+            page = self.open_fixture(width=390, height=844)
+            for label in ['Decision','Mars','Hand (1)','Players']:
+                page.locator('.mobile-table-nav').get_by_role('button', name=label, exact=True).click()
+                with self.subTest(state='phone-' + label):
+                    audit('phone-' + label)
+            self.assertEqual(self.commands, [])
+            self.assert_clean()
+        finally:
+            (OUTPUT/'text-contrast.json').write_text(json.dumps(reports, indent=2))
 
     def test_all_decision_types_with_only_the_keyboard(self):
         units = {key: 0 for key in ['megacredits', 'steel', 'titanium', 'plants', 'energy', 'heat']}

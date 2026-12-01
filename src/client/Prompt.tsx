@@ -37,7 +37,7 @@ function ConsequenceWarnings({warnings}: {warnings?: string[]}) {
 
 function CardFacts({card, catalog, table, showOwner = false, showWarnings = true}: {card: any; catalog: Catalog; table?: any; showOwner?: boolean; showWarnings?: boolean}) {
   const owner = showOwner ? table?.players?.find((player: any) => player.tableau?.some((played: any) => played.name === card.name)) : null;
-  return <div className="prompt-card-facts">{showWarnings&&<ConsequenceWarnings warnings={card.warnings}/>}<CardContent card={card} catalog={catalog} owner={showOwner?(owner?`${owner.name} · ${owner.color}`:'unavailable'):undefined}/></div>;
+  return <div className="prompt-card-facts">{card.isDisabled&&<p className="choice-unavailable-note">Unavailable for this choice</p>}{showWarnings&&<ConsequenceWarnings warnings={card.warnings}/>}<CardContent card={card} catalog={catalog} owner={showOwner?(owner?`${owner.name} · ${owner.color}`:'unavailable'):undefined}/></div>;
 }
 
 function Counter({label, value, max, onChange, min = 0, validation}: {label: string; value: number; max: number; min?: number; validation?:FieldAttributes; onChange: (n: number) => void}) {

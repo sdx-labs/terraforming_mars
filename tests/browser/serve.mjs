@@ -59,7 +59,14 @@ const keyboardRooms=Object.fromEntries(Object.entries(keyboardPrompts).map(([typ
   if(type==='initialCards')current.table.game.phase='research';
   return [`keyboard-${type}`,current];
 }));
-const fixtures={catalog,rooms:{setup,placement,action,late,waiting,solo,...keyboardRooms},spaceId:spaceId('E5')};
+const contrast=structuredClone(placement);
+contrast.title='Map contrast fixtures';
+for(const [index,color] of ['red','green','yellow','blue','black','purple'].entries())
+  Object.assign(contrast.table.game.spaces.find(s=>s.a9===`B${index+1}`),{tileType:[0,2,4][index%3],color});
+Object.assign(contrast.table.game.spaces.find(s=>s.a9==='A1'),{highlight:'noctis'});
+Object.assign(contrast.table.game.spaces.find(s=>s.a9==='A2'),{spaceType:'ocean'});
+contrast.table.decision.options[1].spaces.push(spaceId('A2'));
+const fixtures={catalog,rooms:{setup,placement,action,late,waiting,solo,contrast,...keyboardRooms},spaceId:spaceId('E5')};
 const runtime=new Miniflare({modules:true,scriptPath:process.env.MARS_BROWSER_WORKER??'dist/server/index.js',compatibilityDate:'2026-01-01',cf:false});
 await runtime.dispatchFetch('http://fixture.local/');
 const server=createServer(async(req,res)=>{
@@ -67,6 +74,10 @@ const server=createServer(async(req,res)=>{
     const url=new URL(req.url,'http://127.0.0.1');
     if(req.method==='GET'&&url.pathname==='/__fixtures'){
       res.writeHead(200,{'content-type':'application/json','cache-control':'no-store'});res.end(JSON.stringify(fixtures));return;
+    }
+    if(req.method==='GET'&&url.pathname==='/__axe.js'){
+      res.writeHead(200,{'content-type':'text/javascript','cache-control':'no-store'});
+      res.end(await readFile('node_modules/axe-core/axe.min.js'));return;
     }
     if(req.method!=='GET'||!(url.pathname==='/'||url.pathname.startsWith('/assets/'))){res.writeHead(404);res.end();return;}
     const response=await runtime.dispatchFetch(`http://fixture.local${url.pathname}`);
