@@ -52,9 +52,15 @@ export function useWorkspaceLayout() {
 }
 type Workspace=ReturnType<typeof useWorkspaceLayout>;
 
+export function focusWorkspacePanel(root:HTMLElement|null,id:PanelId) {
+  const panel=root?.querySelector<HTMLElement>(`[data-panel="${id}"]`);
+  const entry={players:'.player-summary',board:'[data-space-id][tabindex="0"], .table-detail select',action:'.decision-title h2',hand:'.hand-dock input'}[id];
+  (panel?.querySelector<HTMLElement>(entry)??panel)?.focus();
+}
+
 export function WorkspacePanel({id,workspace,editable,children}:{id:PanelId;workspace:Workspace;editable:boolean;children:React.ReactNode}) {
   const slot=editable?workspace.slot(id):id;
-  return <section className={`workspace-panel ${workspace.dragging?'panel-drop-target':''}`} data-panel={id} data-slot={slot} aria-label={`${names[id]} panel`}
+  return <section className={`workspace-panel ${workspace.dragging?'panel-drop-target':''}`} data-panel={id} data-slot={slot} tabIndex={-1} aria-label={`${names[id]} panel`}
     onDragOver={event=>{if(workspace.dragging){event.preventDefault();if(event.dataTransfer)event.dataTransfer.dropEffect='move';}}}
     onDrop={event=>{if(workspace.dragging){event.preventDefault();workspace.move(workspace.dragging,slot);}}}>
     {editable&&<header className="panel-layout-header"><span className="panel-grip" draggable title={`Drag ${names[id]} onto another panel to swap positions`} aria-hidden="true" onDragStart={event=>{workspace.setDragging(id);event.dataTransfer.effectAllowed='move';event.dataTransfer.setData('text/plain',id);}} onDragEnd={()=>workspace.setDragging(null)}>⠿</span><h2>{names[id]}</h2><label><span className="visually-hidden">{names[id]} panel position</span><select className="panel-position" value={slot} onChange={event=>workspace.move(id,event.target.value as PanelId,true)}>{PANEL_IDS.map(position=><option key={position} value={position}>{slots[position]}</option>)}</select></label></header>}
@@ -71,6 +77,9 @@ export function WorkspaceDividers({workspace}:{workspace:Workspace}) {
     }}/>)}</>;
 }
 
-export function WorkspaceControls({workspace}:{workspace:Workspace}) {
-  return <details className="workspace-controls"><summary>Layout</summary><div><p>Drag the dividers to resize. Drag a panel's dotted handle onto another panel to swap them, or choose its position menu.</p><p>For keyboard resizing, focus a divider and use the arrow keys. Layout is remembered on this device.</p><button type="button" onClick={workspace.reset}>Reset layout</button></div></details>;
+export function WorkspaceControls({workspace,onJump}:{workspace:Workspace;onJump:(id:PanelId)=>void}) {
+  const menu=useRef<HTMLDetailsElement>(null);
+  return <details ref={menu} className="workspace-controls" onKeyDown={event=>{if(event.key==='Escape'){event.stopPropagation();if(menu.current)menu.current.open=false;menu.current?.querySelector('summary')?.focus();}}}><summary>Layout</summary><div>
+    <nav className="panel-shortcuts" aria-label="Jump to panel">{workspace.layout.order.map(id=><button key={id} type="button" onClick={()=>{if(menu.current)menu.current.open=false;onJump(id);}}>{names[id]}</button>)}</nav>
+    <p>Drag the dividers to resize. Drag a panel's dotted handle onto another panel to swap them, or choose its position menu.</p><p>For keyboard resizing, focus a divider and use the arrow keys. Layout is remembered on this device.</p><button type="button" onClick={workspace.reset}>Reset layout</button></div></details>;
 }

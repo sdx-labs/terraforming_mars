@@ -425,6 +425,85 @@ test('keyboard map navigation moves the single tab stop among legal targets',asy
  assert.equal(container.querySelectorAll('[data-space-id][tabindex="0"]').length,1);
 });
 
+test('spatial map browsing can inspect every space without changing the legal placement or submitting',async t=>{
+ const id=a9=>original.game.spaces.find(s=>s.a9===a9).id;
+ const offered=['A1','A5','E5','J3'].map(id),saved=[];
+ const {container}=await mounted(t,gameElement(room({type:'space',title:'Choose a space',spaces:offered}),(...args)=>saved.push(args)));
+ const key=async value=>eventOn(document.activeElement,'keydown',{key:value});
+ await click(button(container,'Choose on the main map'));
+ assert.equal(document.activeElement.dataset.spaceId,id('A1'));
+ await key('ArrowDown');assert.equal(document.activeElement.dataset.spaceId,id('E5'));
+ await eventOn(document.activeElement,'keydown',{key:'ArrowLeft',altKey:true});assert.equal(document.activeElement.dataset.spaceId,id('E5'),'browser shortcuts are not handled as map movement');
+ assert.equal(container.querySelector('.prompt-space select').value,'','focus alone never selects a space');
+ await key('Enter');assert.equal(container.querySelector('.prompt-space select').value,id('E5'));
+ const navigation=container.querySelector('.board-navigation select');await select(navigation,'all');
+ await key('ArrowUp');assert.equal(document.activeElement.dataset.spaceId,id('D4'));
+ await key('Enter');assert.equal(container.querySelector('.prompt-space select').value,id('E5'),'a non-target is inspectable but cannot be selected');
+ assert.match(container.querySelector('.space-inspector').textContent,/D4/);
+ assert.equal(container.querySelector('.space-inspector').hasAttribute('aria-live'),false,'focus labels supply the description without a second live announcement');
+ await key('Home');assert.equal(document.activeElement.dataset.spaceId,id('A1'));await key(' ');
+ await key('End');assert.equal(document.activeElement.dataset.spaceId,'c02');await key(' ');
+ assert.equal(container.querySelector('.prompt-space select').value,id('A1'));
+ await select(navigation,'legal');assert.equal(document.activeElement.dataset.spaceId,id('A1'));
+ assert.equal(container.querySelectorAll('[data-space-id][tabindex="0"]').length,1);
+ assert.equal(saved.length,0);await click(container.querySelector('.confirm'));
+ assert.equal(saved[0][1].response.spaceId,id('A1'));
+});
+
+test('changing map targets repairs only map focus and pausing prevents keyboard selection',async t=>{
+ const prompt={type:'space',title:'Place an ocean',spaces},saved=[];let current=room(prompt);
+ const {container,render}=await mounted(t,gameElement(current,(...args)=>saved.push(args)));
+ await click(button(container,'Choose on the main map'));assert.equal(document.activeElement.dataset.spaceId,spaces[0]);
+ current=room({...prompt,spaces:spaces.slice(1)});await render(gameElement(current,(...args)=>saved.push(args)));
+ assert.equal(document.activeElement.dataset.spaceId,spaces[1]);
+ assert.equal(container.querySelectorAll('[data-space-id][tabindex="0"]').length,1);
+ const filter=container.querySelector('.hand-dock input');filter.focus();await input(filter,'Mining');
+ current=room({...prompt,spaces:[spaces[2]]});await render(gameElement(current,(...args)=>saved.push(args)));
+ assert.equal(document.activeElement,filter,'polling must not steal focus from another panel');
+ assert.equal(filter.value,'Mining');
+ await render(gameElement({...current,status:'paused'},(...args)=>saved.push(args)));
+ assert.equal(container.querySelector('[data-legal=true]'),null);
+ await click(button(container.querySelector('.panel-shortcuts'),'Mars'));
+ await eventOn(document.activeElement,'keydown',{key:'Enter'});
+ assert.equal(container.querySelector('.prompt-space select').value,'');assert.equal(saved.length,0);
+});
+
+test('panel shortcuts follow moved panels and preserve payment through keyboard focus and mobile view changes',async t=>{
+ const current=room({type:'projectCard',title:'Play a project',cards:[{name:'Mining Area',calculatedCost:17}]}),saved=[];
+ const {container,render}=await mounted(t,gameElement(current,(...args)=>saved.push(args)));
+ const field=name=>[...container.querySelectorAll('.prompt-counter')].find(l=>l.textContent.startsWith(name))?.querySelector('input');
+ await input(field('Steel'),2);await input(field('M€'),14);
+ await select(container.querySelector('[data-panel="hand"] .panel-position'),'players');
+ assert.deepEqual([...container.querySelectorAll('.panel-shortcuts button')].map(b=>b.textContent),['Hand','Mars','Decision','Players']);
+ const menu=container.querySelector('.workspace-controls'),summary=menu.querySelector('summary');
+ menu.open=true;await click(button(menu,'Hand'));assert.equal(menu.open,false);
+ const filter=container.querySelector('.hand-dock input');assert.equal(document.activeElement,filter);await input(filter,'Mining');
+ await click(button(menu,'Players'));assert.equal(document.activeElement,container.querySelector('.player-summary'));
+ await click(document.activeElement);assert.equal(document.activeElement,container.querySelector('.table-detail select'));
+ await click(button(menu,'Mars'));assert.equal(document.activeElement,container.querySelector('[data-space-id][tabindex="0"]'));
+ await click(button(menu,'Decision'));assert.equal(document.activeElement,container.querySelector('.decision-title h2'));
+ const mobile=container.querySelector('.mobile-table-nav');await click(button(mobile,'Hand (1)'));
+ assert.equal(document.activeElement,filter);assert.ok(container.querySelector('.table-surface').classList.contains('mobile-hand'));
+ await click(button(mobile,'Players'));assert.equal(document.activeElement,container.querySelector('.player-summary'));
+ await click(button(container,'Review choice'));assert.equal(document.activeElement,container.querySelector('.decision-title h2'));
+ assert.ok(container.querySelector('.table-surface').classList.contains('mobile-action'));
+ menu.open=true;await eventOn(button(menu,'Hand'),'keydown',{key:'Escape'});assert.equal(menu.open,false);assert.equal(document.activeElement,summary);
+ await render(gameElement({...current,revision:2},(...args)=>saved.push(args)));
+ assert.equal(document.activeElement,summary);assert.equal(filter.value,'Mining');
+ assert.equal(field('Steel').value,'2');assert.equal(field('M€').value,'14');assert.equal(saved.length,0);
+ assert.deepEqual(Object.keys(JSON.parse(localStorage.getItem(LAYOUT_KEY))).sort(),['bottom','left','order','right']);
+ await click(container.querySelector('.confirm'));assert.equal(saved[0][1].response.card,'Mining Area');
+ assert.deepEqual(Object.fromEntries(Object.entries(saved[0][1].response.payment).filter(([,amount])=>amount!==0)),{megacredits:14,steel:2});
+});
+
+test('a waiting decision remains a reachable named panel without stealing focus on updates',async t=>{
+ const current=room(null),{container,render}=await mounted(t,gameElement(current));
+ await click(button(container.querySelector('.panel-shortcuts'),'Decision'));
+ const panel=container.querySelector('[data-panel="action"]');assert.equal(document.activeElement,panel);
+ assert.equal(panel.getAttribute('aria-label'),'Decision panel');assert.equal(panel.getAttribute('tabindex'),'-1');
+ await render(gameElement({...current,revision:2}));assert.equal(document.activeElement,panel);
+});
+
 for(const deniedStatus of [403,404])test(`catalog retry restores the actual App and HTTP ${deniedStatus} clears contextual private details`,async t=>{
  const old=globalThis.fetch;t.after(()=>{globalThis.fetch=old;history.replaceState(null,'','/');sessionStorage.clear();});
  const current=room({type:'card',title:'Choose a project',min:1,max:1,cards:[{name:'Mining Area'}]});

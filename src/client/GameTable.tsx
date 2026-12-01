@@ -4,8 +4,8 @@ import Prompt from './Prompt';
 import WaitingDecision from './WaitingDecision';
 import ResolutionContext from './ResolutionContext';
 import TableManagement from './TableManagement';
-import {useWorkspaceLayout, WorkspaceControls, WorkspaceDividers, WorkspacePanel} from './Workspace';
-import {PANEL_IDS} from './table-layout';
+import {focusWorkspacePanel, useWorkspaceLayout, WorkspaceControls, WorkspaceDividers, WorkspacePanel} from './Workspace';
+import {PANEL_IDS, type PanelId} from './table-layout';
 import Card, {TagList} from './Card';
 import {useReference} from './reference-context';
 import {initialResponse, LABELS, UNIT_KEYS, messageText, responseIssues, type ResponseIssue} from './prompt-logic';
@@ -87,6 +87,9 @@ export default function GameTable({room,catalog,disabled,managementDisabled=disa
   },[epoch,signature]);
   const update=(next:any)=>setDraft({epoch,signature,prompt,value:next,edited:true,notice:''});
   const [view,setView]=useState('board'),[inspectPlayer,setInspectPlayer]=useState(table.color),[handQuery,setHandQuery]=useState(''),[mobileView,setMobileView]=useState('action');
+  const [panelFocus,setPanelFocus]=useState<{id:PanelId}|null>(null);
+  const jumpToPanel=(id:PanelId,boardView='board')=>{setMobileView(id);if(id==='board')setView(boardView);setPanelFocus({id});};
+  useEffect(()=>{if(panelFocus)focusWorkspacePanel(workspace.ref.current,panelFocus.id);},[panelFocus]);
   const [choiceFocus,setChoiceFocus]=useState(0);
   const chooseFromCard=(response:any)=>{update(response);setMobileView('action');setChoiceFocus(n=>n+1);};
   useEffect(()=>{if(choiceFocus)heading.current?.focus();},[choiceFocus]);
@@ -106,8 +109,8 @@ export default function GameTable({room,catalog,disabled,managementDisabled=disa
   const resolutionLabel=resolution?.sources.map(resolutionSourceLabel).join(' → ');
   const hand=table.hand.filter((c:any)=>`${c.name} ${catalog[c.name]?.tags?.join(' ')}`.toLowerCase().includes(handQuery.toLowerCase()));
   const publicPlayer=table.players.find((p:any)=>p.color===inspectPlayer)??own;
-  const showBoard=(path:number[])=>{setSpacePath(path);setView('board');setMobileView('board');};
-  const panels={players:(<PlayerRail table={table} onInspect={color=>{setInspectPlayer(color);setView('players');setMobileView('board');}}/>),board:(<main className="board-workspace" id="mars-workspace">
+  const showBoard=(path:number[])=>{setSpacePath(path);jumpToPanel('board');};
+  const panels={players:(<PlayerRail table={table} onInspect={color=>{setInspectPlayer(color);jumpToPanel('board','players');}}/>),board:(<main className="board-workspace" id="mars-workspace">
       <nav className="table-view-nav" aria-label="Table information">{[['board','Mars'],['players','Public tableaux'],['objectives','Objectives'],['history','Activity']].map(([id,label])=><button type="button" key={id} aria-pressed={view===id} className={view===id?'selected':''} onClick={()=>setView(id)}>{label}</button>)}</nav>
       {table.game.phase==='end'?<Results room={room} command={command} disabled={disabled}/>:<>
         {view==='board'&&<>{placement&&resolutionLabel&&<p className="placement-context">Resolving {resolutionLabel}</p>}<Board spaces={table.game.spaces} players={table.players} allowed={disabled||paused?[]:placement?.prompt.spaces??[]} selected={placement?.value.spaceId} onSelect={placement&&!disabled&&!paused?spaceId=>update(setSpace(value,placement.path,spaceId)):undefined}/></>}
@@ -145,14 +148,14 @@ export default function GameTable({room,catalog,disabled,managementDisabled=disa
       <div className="hand-cards">{hand.map((card:any)=>{const picked=selectProject(prompt,value,card.name,table,catalog);return <Card key={card.name} card={card} catalog={catalog} compact={!canArrange||workspace.slot('hand')==='hand'} selected={selecting?.value.card===card.name} disabled={disabled||paused} select={picked?()=>chooseFromCard(picked):undefined}/>;})}{!hand.length&&<p className="muted">{table.hand.length?'No cards match this filter.':'No project cards in hand yet.'}</p>}</div>
     </section>)};
   return <div ref={workspace.ref} style={canArrange?workspace.style:undefined} className={`table-surface ${canArrange?'custom-layout':''} mobile-${mobileView} ${setup?'is-setup':''} ${table.game.phase==='end'?'is-finished':''}`}>
-    <header className="table-heading"><h1>{room.title}</h1><div className="table-tools"><span>{table.players.length===6?'6-player variant':table.players.length===1?'Solo':`${table.players.length} players`} · {room.settings.prelude?'Prelude':'Base'}</span><button type="button" onClick={help.browse}>Rules & cards</button>{canArrange&&<WorkspaceControls workspace={workspace}/>}<TableManagement room={room} disabled={managementDisabled} command={command}/></div></header>
+    <header className="table-heading"><h1>{room.title}</h1><div className="table-tools"><span>{table.players.length===6?'6-player variant':table.players.length===1?'Solo':`${table.players.length} players`} · {room.settings.prelude?'Prelude':'Base'}</span><button type="button" onClick={help.browse}>Rules & cards</button>{canArrange&&<WorkspaceControls workspace={workspace} onJump={jumpToPanel}/>}<TableManagement room={room} disabled={managementDisabled} command={command}/></div></header>
     <Tracks table={table} soloTR={room.settings.soloTR}/>
     <section className="own-ledger" aria-label="Your economy"><button type="button" className="tr-value" onClick={()=>help.topic('tr')}><strong>{own.terraformRating}</strong> TR</button><ResourceStrip player={own}/></section>
-    <nav className="mobile-table-nav" aria-label="Game workspace">{[['action','Decision'],['board','Mars'],['hand',`Hand (${table.hand.length})`],['players','Players']].map(([key,label])=><button type="button" key={key} aria-pressed={mobileView===key} onClick={()=>setMobileView(key)}>{label}</button>)}</nav>
+    <nav className="mobile-table-nav" aria-label="Game workspace">{[['action','Decision'],['board','Mars'],['hand',`Hand (${table.hand.length})`],['players','Players']].map(([key,label])=><button type="button" key={key} aria-pressed={mobileView===key} onClick={()=>jumpToPanel(key as PanelId)}>{label}</button>)}</nav>
     {(canArrange?workspace.layout.order:PANEL_IDS).map(id=><WorkspacePanel key={id} id={id} workspace={workspace} editable={canArrange}>{panels[id]}</WorkspacePanel>)}
     {canArrange&&<WorkspaceDividers workspace={workspace}/>}
     <span className="visually-hidden" role="status">{workspace.notice}</span>
 
-    <div className="mobile-choice-bar"><span>{archived?'Game archived':paused?'Table paused':resolutionLabel?`${resolutionLabel} · ${placement?.value.spaceId?'space selected':'follow-up choice'}`:prompt?placement?.value.spaceId?`Space selected · review to confirm`:messageText(prompt.title,table)||'Your decision is ready':'Waiting for the table'}</span><button type="button" onClick={()=>setMobileView('action')}>Review choice</button></div>
+    <div className="mobile-choice-bar"><span>{archived?'Game archived':paused?'Table paused':resolutionLabel?`${resolutionLabel} · ${placement?.value.spaceId?'space selected':'follow-up choice'}`:prompt?placement?.value.spaceId?`Space selected · review to confirm`:messageText(prompt.title,table)||'Your decision is ready':'Waiting for the table'}</span><button type="button" onClick={()=>jumpToPanel('action')}>Review choice</button></div>
   </div>;
 }

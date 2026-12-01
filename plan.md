@@ -8,6 +8,8 @@ The detailed plan is [docs/DEVELOPMENT_PLAN.md](docs/DEVELOPMENT_PLAN.md). This 
 
 The new [UI/UX plan](docs/UI_UX_IMPROVEMENT_PLAN.md) and [28-work-package backlog](docs/ui-ux-backlog.csv) answer Sean's request for a clean, intentional game-table experience with readable rules and decision-critical information visible together. Versions 2–8 publish the table/reference, game-management/adjustable-panel, structured-card, grouped-action, follow-up-context, saved-table and field-validation increments; 174 application checks pass. [Implementation evidence](docs/UI_UX_IMPLEMENTATION_EVIDENCE.md) and the backlog distinguish verified interactions from unfinished content and visual/human acceptance.
 
+The next navigation increment is locally verified: direct panel shortcuts, destination focus on mobile/map/player transitions and directional map browsing preserve draft payments and server legality. The full application gate passes 180 checks; publication and visual/assistive-technology acceptance are pending.
+
 - [x] Audit current layout, cards/reference, turn flow, recovery, and accessibility from source; distinguish visual verification limits.
 - [x] Define desktop/tablet/phone layouts, card and object-help coverage, implementation dependencies, and measurable acceptance.
 - [ ] A: Validate representative fixtures, wireframes, and design tokens.
