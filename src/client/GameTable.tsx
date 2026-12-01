@@ -11,6 +11,8 @@ import {PANEL_IDS, type PanelId} from './table-layout';
 import {TagList} from './Card';
 import Hand from './Hand';
 import PublicTableau from './PublicTableau';
+import ChoiceReview from './ChoiceReview';
+import {cardChoiceReviews} from './choice-review';
 import {useReference} from './reference-context';
 import {initialResponse, LABELS, UNIT_KEYS, messageText, responseIssues, type ResponseIssue} from './prompt-logic';
 import {confirmLabel, currentChoice, reconcileDraft, setSpace, spaceChoices} from './table-state';
@@ -78,7 +80,7 @@ export default function GameTable({room,catalog,disabled,managementDisabled=disa
   const value=isNew?(prompt?initialResponse(prompt,table,catalog):null):changed?(prompt?reconcileDraft(draft.prompt,prompt,draft.value,table,catalog):null):draft.value;
   const notice=isNew?'Your next decision is ready.':changed&&draft.edited?'The table changed. Review your selections; unavailable choices have been cleared.':draft.notice;
   const heading=useRef<HTMLHeadingElement>(null),previousEpoch=useRef(epoch);
-  const form=useRef<HTMLFormElement>(null),errorsId=useId();
+  const form=useRef<HTMLFormElement>(null),errorsId=useId(),reviewId=useId();
   useEffect(()=>{
     setDraft({epoch,signature,prompt,value,edited:!isNew&&draft.edited,notice});
     if(previousEpoch.current!==epoch&&prompt)heading.current?.focus();
@@ -99,6 +101,7 @@ export default function GameTable({room,catalog,disabled,managementDisabled=disa
   useEffect(()=>{if(issueTarget?.epoch===epoch&&issueTarget.signature===signature)focusIssue(form.current,issueTarget.issue);},[issueTarget,epoch,signature]);
   const choices=spaceChoices(prompt,value),placement=choices.find(c=>JSON.stringify(c.path)===JSON.stringify(spacePath))??choices[0];
   const issues=prompt&&value?responseIssues(prompt,value,table,catalog):[];
+  const reviews=cardChoiceReviews(prompt,value,table,catalog);
   const selecting=prompt&&value?currentChoice(prompt,value):null;
   const setup=prompt?.type==='initialCards';
   const canArrange=!setup&&table.game.phase!=='end';
@@ -128,13 +131,15 @@ export default function GameTable({room,catalog,disabled,managementDisabled=disa
           <div className="decision-scroll"><ResolutionContext context={resolution} spaces={table.game.spaces}/>{notice&&<p className="notice" role="status">{notice}</p>}
             <fieldset disabled={disabled||paused} className="decision-fields"><Prompt key={epoch} prompt={prompt} value={value} onChange={update} table={table} catalog={catalog} onBoardRequest={showBoard} issues={issues}/></fieldset>
           </div>
-          <div className="decision-footer">{!!issues.length&&<div className="decision-validation">
+          <div className={`decision-footer ${reviews.length?'has-choice-review':''}`}>
+            <ChoiceReview id={reviewId} groups={reviews} disabled={disabled||paused} onReview={path=>reviewIssue({path,field:'cards',message:''})}/>
+            {!!issues.length&&<div className="decision-validation">
             <p id={errorsId}>{issues.length} issue{issues.length===1?'':'s'} to review before confirming.</p>
             <button type="button" className="text-button" disabled={disabled||paused} onClick={()=>reviewIssue(issues[0])} aria-label={`Review first issue: ${issueContext(prompt,issues[0],table)}. ${issues[0].message}`}>Review first issue</button>
             <details><summary>Review all issues</summary><ul>{issues.map((issue,index)=><li key={`${issue.path.join('.')}:${issue.field}:${index}`}><button type="button" disabled={disabled||paused} onClick={()=>reviewIssue(issue)}><strong>{issueContext(prompt,issue,table)}</strong><span>{issue.message}</span></button></li>)}</ul></details>
           </div>}
             {actionBlocked&&<p className="save-note" role="status">{actionBlocked}</p>}
-            <button type="submit" className="primary confirm" disabled={disabled||paused||issues.length>0} aria-describedby={issues.length?errorsId:undefined}>{actionBlocked||confirmLabel(prompt,value)}</button>
+            <button type="submit" className="primary confirm" disabled={disabled||paused||issues.length>0} aria-describedby={[issues.length?errorsId:'',reviews.length?reviewId:''].filter(Boolean).join(' ')||undefined}>{actionBlocked||confirmLabel(prompt,value)}</button>
             <small>Only confirmation submits this choice. Accepted steps are saved.</small>
           </div>
         </form>

@@ -28,6 +28,8 @@ Version 17 publishes the locally verified card-choice browsing increment after 2
 
 Version 18 publishes locally verified public-tableau browsing after 238 passing application checks. It adds search, printed-tag/type and public action-use filters, stable sorting, hidden-action review and retained views across table tabs/panel moves. Other-player eligibility is never inferred; original action response paths are retained.
 
+Version 19 is locally verified after 243 passing application checks and awaits publication. Counts and purchase totals sit beside confirmation; review shortcuts preserve hidden selections and original paths. Small panels use a whole-form scrolling fallback. Rendered comparison and device acceptance remain open.
+
 - [x] Audit current layout, cards/reference, turn flow, recovery, and accessibility from source; distinguish visual verification limits.
 - [x] Define desktop/tablet/phone layouts, card and object-help coverage, implementation dependencies, and measurable acceptance.
 - [ ] A: Validate representative fixtures, wireframes, and design tokens.

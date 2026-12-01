@@ -87,12 +87,6 @@ export default function Prompt(props: PromptProps): React.ReactElement {
     switch (prompt.type) {
       case 'option': return <p className="prompt-option-detail">{prompt.buttonLabel || 'Confirm this choice'}</p>;
       case 'and': case 'initialCards': return <div className="prompt-sections">
-        {prompt.type === 'initialCards' && (() => {
-          const corporation = catalog[value.responses[0]?.cards?.[0]];
-          const cost = corporation?.cardCost ?? 3;
-          const projectCount = value.responses.at(-1)?.cards?.length ?? 0;
-          return <p className="setup-budget">Starting projects cost {cost} M€ each. Selected: {projectCount * cost} M€{typeof corporation?.startingMegaCredits === 'number' && ` · ${corporation.startingMegaCredits - projectCount * cost} M€ left from your corporation`}. Prelude effects resolve after setup.</p>;
-        })()}
         {prompt.options.map((p: PromptModel, index: number) => <div key={index}>{nested(p, value.responses[index], response => onChange({...value, responses: value.responses.map((r: ResponseModel, i: number) => i === index ? response : r)}), index)}</div>)}</div>;
       case 'or': {
         const groups=path.length===0?actionGroups(table,prompt.options.length):null;

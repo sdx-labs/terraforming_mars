@@ -198,6 +198,53 @@ function choiceControl(group,label){return [...group.querySelectorAll('.choice-f
 function choiceNames(group){return [...group.querySelectorAll('.prompt-card-grid > .prompt-card .card-name')].map(c=>c.textContent);}
 function cardInput(group,name){return [...group.querySelectorAll('.prompt-card-grid > .prompt-card')].find(card=>card.querySelector('.card-name').textContent===name)?.querySelector('input');}
 
+test('starting-card review sits beside confirmation and updates funds and focus without changing hidden choices',async t=>{
+ const card=(title,names,min,max)=>({type:'card',title,cards:names.map(name=>({name})),min,max,showSelectAll:true});
+ const names=['Fish','Birds','Mining Area','Media Group','Tardigrades','Aquifer Pumping','Space Mirrors','Ironworks'];
+ const prompt={type:'initialCards',title:'Starting cards',options:[card('Select corporation',['PhoboLog','ThorGate'],1,1),card('Select 2 Prelude cards',['Business Empire','Donation'],2,2),card('Select initial cards to buy',names,0,8)]};
+ const saved=[];const {container}=await mounted(t,gameElement(room(prompt),(...args)=>saved.push(args)));
+ const group=path=>container.querySelector(`[data-prompt-path="${path}"]`),review=container.querySelector('.choice-review');
+ assert.ok(review.closest('.decision-footer'));assert.equal(review.closest('.decision-scroll'),null);assert.match(review.textContent,/Choose a corporation to see starting funds/);
+ assert.ok(container.querySelector('.confirm').getAttribute('aria-describedby').split(' ').includes(review.id));
+ await click(cardInput(group('0'),'PhoboLog'));await click(button(group('1'),'Select all'));await click(button(group('2'),'Select all'));
+ assert.match(review.textContent,/Corporation1 selected · 1 required.*Preludes2 selected · 2 required.*Projects8 selected · 0–8 allowed/);
+ assert.match(review.querySelector('.setup-budget').textContent,/Selected: 24 M€.*-1 M€ left.*Prelude effects resolve after setup/);assert.equal(container.querySelector('.confirm').disabled,true);
+ await click(group('2').querySelector('.choice-filter-toggle'));await input(choiceControl(group('2'),'Search'),'No matching cards');
+ const reviewProjects=[...review.querySelectorAll('button')].find(button=>button.textContent.startsWith('Projects'));await click(reviewProjects);
+ assert.ok(document.activeElement===group('2').querySelector('.choice-empty button'),'review focuses the empty choice grid reset control');assert.match(group('2').querySelector('.choice-hidden-selected').textContent,/8 selected cards are hidden/);
+ await click([...review.querySelectorAll('button')].find(button=>button.textContent.startsWith('Corporation')));assert.ok(document.activeElement===cardInput(group('0'),'PhoboLog'));
+ await click(cardInput(group('0'),'ThorGate'));assert.match(review.querySelector('.setup-budget').textContent,/Selected: 24 M€.*24 M€ left/);assert.equal(container.querySelector('.confirm').disabled,false);
+ const rules=group('0').querySelector('[aria-label="Read ThorGate rules"]');rules.focus();await click(rules);await click(button(container,'Close'));assert.ok(document.activeElement===rules);
+ assert.equal(choiceControl(group('2'),'Search').value,'No matching cards');assert.equal(saved.length,0);
+ await click(container.querySelector('.confirm'));assert.deepEqual(saved[0][1].response.responses.map(response=>response.cards),[['ThorGate'],['Business Empire','Donation'],names]);
+});
+
+test('research footer reviews hidden purchases without guessing a cash-only balance and clears for payment follow-up',async t=>{
+ let current=room({type:'card',title:'Select card(s) to buy',buttonLabel:'Buy',min:0,max:2,cards:[{name:'Mining Area',calculatedCost:17},{name:'Space Mirrors',calculatedCost:3}]});
+ current.table.game.phase='research';current.table.players[0].cardCost=3;current.table.players[0].resources.megacredits=1;current.table.players[0].resources.heat=10;current.table.players[0].tableau=[{name:'Helion'}];
+ const saved=[];const {container,render}=await mounted(t,gameElement(current,(...args)=>saved.push(args)));
+ await click(cardInput(container,'Mining Area'));await click(cardInput(container,'Space Mirrors'));await click(container.querySelector('.choice-filter-toggle'));await input(choiceControl(container,'Search'),'Mining');
+ const review=container.querySelector('.choice-review');assert.match(review.querySelector('.purchase-review').textContent,/Purchase: 6 M€.*2 cards × 3 M€/);assert.doesNotMatch(review.textContent,/left|cannot afford|over budget/);assert.equal(container.querySelector('.confirm').disabled,false);
+ await select(container.querySelector('[data-panel="action"] .panel-position'),'hand');await eventOn(container.querySelector('.divider-bottom'),'keydown',{key:'ArrowUp'});assert.ok(container.querySelector('.choice-review')===review);
+ await click(review.querySelector('button'));assert.ok(document.activeElement===cardInput(container,'Mining Area'));assert.equal(choiceControl(container,'Search').value,'Mining');assert.equal(saved.length,0);
+ current={...current,status:'archived'};await render(gameElement(current,(...args)=>saved.push(args)));assert.equal(review.querySelector('button').disabled,true);assert.match(review.textContent,/Purchase: 6 M€/);
+ current={...current,status:'playing'};await render(gameElement(current,(...args)=>saved.push(args)));await click(container.querySelector('.confirm'));assert.deepEqual(saved[0][1].response.cards,['Mining Area','Space Mirrors']);
+ current=structuredClone(current);current.table.decisionSequence++;current.table.decision={type:'payment',title:'Pay for the selected cards',amount:6,paymentOptions:{heat:true}};await render(gameElement(current,(...args)=>saved.push(args)));
+ assert.equal(container.querySelector('.choice-review'),null);assert.ok(container.querySelector('.payment-editor'));assert.doesNotMatch(localStorage.getItem(LAYOUT_KEY),/Mining Area|purchase|Helion/);
+});
+
+test('draft review counts hidden picks without purchase claims and disappears when the choice is saved',async t=>{
+ let current=room({type:'card',title:'Choose a project to draft',min:1,max:1,cards:[{name:'Research'},{name:'Fish'}]});current.table.game.phase='drafting';
+ const saved=[];const {container,render}=await mounted(t,gameElement(current,(...args)=>saved.push(args)));
+ await click(cardInput(container,'Research'));await click(container.querySelector('.choice-filter-toggle'));await input(choiceControl(container,'Search'),'Fish');
+ const review=container.querySelector('.choice-review');assert.match(review.textContent,/1 selected · 1 required/);assert.equal(review.querySelector('.purchase-review'),null);assert.equal(review.querySelector('.setup-budget'),null);
+ await click(review.querySelector('button'));assert.ok(document.activeElement===cardInput(container,'Fish'));assert.equal(cardInput(container,'Fish').checked,false);assert.equal(saved.length,0);
+ await click(container.querySelector('.confirm'));assert.deepEqual(saved[0][1].response.cards,['Research']);
+ current=structuredClone(current);current.table.decision=null;current.table.draftPickSaved=true;await render(gameElement(current,(...args)=>saved.push(args)));assert.equal(container.querySelector('.choice-review'),null);assert.match(container.querySelector('.waiting').textContent,/Draft pick saved/);
+ current=structuredClone(current);current.table.decisionSequence++;current.table.draftPickSaved=false;current.table.decision={type:'card',title:'Choose a project to draft',min:1,max:1,cards:[{name:'Birds'},{name:'Asteroid'}]};await render(gameElement(current,(...args)=>saved.push(args)));
+ assert.match(container.querySelector('.choice-review').textContent,/0 selected · 1 required/);assert.equal(container.querySelector('.confirm').disabled,true);
+});
+
 test('filtered starting offers retain hidden selections, the PhoboLog budget and original bulk-selection order',async t=>{
  const card=(title,names,min,max)=>({type:'card',title,cards:names.map(name=>({name})),min,max,showSelectAll:true});
  const names=['Fish','Birds','Mining Area','Media Group','Tardigrades','Aquifer Pumping','Space Mirrors','Ironworks'];
