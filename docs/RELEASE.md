@@ -1,6 +1,24 @@
 # Private Site release record
 
-**Current release: version 22**, deployed successfully on December 1, 2026, at 03:53:39 UTC (November 30, 10:53:39 p.m. EST). It adds compact spacing and reduced-motion table display preferences while preserving choices and panel layout. Earlier release provenance and hosted evidence are retained below.
+**Current release: version 23**, deployed successfully on December 1, 2026, at 04:05:08 UTC (November 30, 11:05:08 p.m. EST). It adds optional own-choice sound with explicit per-tab activation and cancellable playback. Earlier release provenance and hosted evidence are retained below.
+
+## Version 23: optional turn sound
+
+| Item | Verified value |
+| --- | --- |
+| Source commit | `36a3f8c69f79e2af75c6518f780ef72e5ceddb11` |
+| Saved version | `appgprj_6b0d9e90cdfc819189d70e26ce2587ce~appgver_1de4c74de2e8819199ec3cd35b3f64cd` |
+| Deployment | `appgdep_6b0e476e02408191afe7ee26ec433779` |
+| Result | `succeeded` |
+| Local archive | `/workspace/terraforming-mars-ui-release-v23.tar` |
+| Archive SHA-256 | `091b65573e4187e0702dd285085d788f7b6792d24d2f81a0ecbac4a21915d1fd` |
+| Game rules adapter / catalog / schema | `2` / `2` / unchanged |
+
+Display adds Turn sound, off by default. Enabling plays a local 0.3-second synthesized sample; saved-on preferences require Test sound for a reopened tab. Automatic cues require an active, enabled same-seat waiting-to-own-choice transition. Initial load, public/other-player updates, immediate follow-ups, retries and paused/restored views remain silent. Automatic cues never resume suspended audio or queue old notifications. Disabling/reset, identity changes and unmount cancel pending samples and close/disconnect audio. Failures leave recoverable controls. Only a strict `turnSound` boolean joins the existing local preference allowlist; no room, seat, readiness history or gameplay data is stored. No external audio asset/request or notification permission is introduced.
+
+All **263/263** application checks pass, including the build, six-seat/full-game replay, Worker/D1, privacy/access-loss and retry/restart gates. Four new logic/audio-controller checks and three DOM journeys cover transition boundaries, lazy/bounded/non-overlapping audio, suspended-context behavior, competing/cancelled activation, failures and recovery, private-choice isolation, reopening/identity cleanup, and preserved edited payment/selection through panel/help/preference changes. The focused runs pass five logic checks and six DOM checks including existing preference coverage. Audio is simulated: actual audibility, browser autoplay/background behavior and device output remain unverified. The earlier selected inherited-rule suite was not rerun. No API, engine, rules, command, saved-input order, adapter, catalog or schema change.
+
+A clean deployment checkout built and pushed the exact source without force and read it back. Native publication succeeded at **04:05:08.581292 UTC**. `get_site_version` confirms version 23, its source and nine normalized archive files (1,863,680 bytes; normalized hash `cec455febfa83b4c45a36d6d7fee908fc71a8fdfe4a998df943a03b057c7cd17`). `get_site` confirms active status, one owner, no groups and zero external visitors. No browser was opened or production game mutated. UX-25 remains in progress for browser/device audio and rendered acceptance; content/edition review, finer eligibility, assistive-technology and six-human acceptance also remain open. The broader UI/UX goal remains active.
 
 ## Version 22: table display preferences
 
