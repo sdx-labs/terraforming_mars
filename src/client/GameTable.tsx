@@ -14,6 +14,7 @@ import {TagList} from './Card';
 import Hand from './Hand';
 import PublicTableau from './PublicTableau';
 import ChoiceReview from './ChoiceReview';
+import SetupReview from './SetupReview';
 import DisplaySettings, {useTableDisplay} from './DisplaySettings';
 import {useTurnSound} from './use-turn-sound';
 import {cardChoiceReviews} from './choice-review';
@@ -88,6 +89,7 @@ export default function GameTable({room,catalog,disabled,managementDisabled=disa
   const value=isNew?(prompt?initialResponse(prompt,table,catalog):null):changed?(prompt?reconcileDraft(draft.prompt,prompt,draft.value,table,catalog):null):draft.value;
   const notice=!prompt?'':isNew||!draft.prompt?'Your next decision is ready.':changed&&draft.edited?'The table changed. Review your selections; unavailable choices have been cleared.':draft.notice;
   const heading=useRef<HTMLHeadingElement>(null);
+  const setupConfirmation=useRef<HTMLHeadingElement>(null);
   const form=useRef<HTMLFormElement>(null),errorsId=useId(),reviewId=useId();
   useEffect(()=>{
     setDraft({epoch,signature,prompt,value,edited:!!prompt&&!isNew&&!!draft.prompt&&draft.edited,notice});
@@ -152,11 +154,13 @@ export default function GameTable({room,catalog,disabled,managementDisabled=disa
           // Keep native select, disclosure, button and IME interactions intact.
           if(event.key==='Enter'&&!event.nativeEvent.isComposing&&event.target instanceof HTMLInputElement&&!['submit','button','reset','image'].includes(event.target.type))event.preventDefault();
         }} onSubmit={event=>{event.preventDefault();if(disabled||paused)return;if(issues.length)reviewIssue(issues[0]);else command('decision',{response:value,promptId:table.promptId});}}>
-          <div className="decision-scroll">{solo?.stage==='final-greenery'&&<p className="notice final-greenery-note">{FINAL_SOLO_GREENERY} <button type="button" className="text-button" onClick={()=>help.topic('solo')}>Solo rules</button></p>}<ResolutionContext context={resolution} spaces={table.game.spaces}/>{notice&&<p className="notice">{notice}</p>}
+          <div className="decision-scroll">
+            {setup&&<SetupReview id={reviewId} groups={reviews} disabled={disabled||paused} onReview={path=>reviewIssue({path,field:'cards',message:''})} onConfirmReview={()=>{setupConfirmation.current?.scrollIntoView?.({block:'center'});setupConfirmation.current?.focus({preventScroll:true});}}/>}
+            {solo?.stage==='final-greenery'&&<p className="notice final-greenery-note">{FINAL_SOLO_GREENERY} <button type="button" className="text-button" onClick={()=>help.topic('solo')}>Solo rules</button></p>}<ResolutionContext context={resolution} spaces={table.game.spaces}/>{notice&&<p className="notice">{notice}</p>}
             <fieldset disabled={disabled||paused} className="decision-fields"><Prompt key={epoch} prompt={prompt} value={value} onChange={update} table={table} catalog={catalog} onBoardRequest={showBoard} issues={issues}/></fieldset>
           </div>
           <div className={`decision-footer ${reviews.length?'has-choice-review':''}`}>
-            <ChoiceReview id={reviewId} groups={reviews} disabled={disabled||paused} onReview={path=>reviewIssue({path,field:'cards',message:''})}/>
+            {setup?<h3 className="setup-confirmation-heading" ref={setupConfirmation} tabIndex={-1}>Review starting cards</h3>:<ChoiceReview id={reviewId} groups={reviews} disabled={disabled||paused} onReview={path=>reviewIssue({path,field:'cards',message:''})}/>}
             {!!issues.length&&<div className="decision-validation">
             <p id={errorsId}>{issues.length} issue{issues.length===1?'':'s'} to review before confirming.</p>
             <button type="button" className="text-button" disabled={disabled||paused} onClick={()=>reviewIssue(issues[0])} aria-label={`Review first issue: ${issueContext(prompt,issues[0],table)}. ${issues[0].message}`}>Review first issue</button>

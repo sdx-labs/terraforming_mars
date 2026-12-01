@@ -8,6 +8,8 @@ Version 33 is privately deployed after **371/371 application checks**, **15/15 r
 
 ## UI/UX improvement program
 
+- [ ] Privately publish the persistent setup review, compact phone budget/count strip and focus-only confirmation shortcut. Local gates pass 371 application checks, 16 interface journeys and six real-service browser tests; selections and original purchase responses are preserved.
+
 - [x] Reproduce the cramped draft-card area against the prior artifact and verify full representative-card visibility, retained choices and reachable confirmation through resize/relocation at five desktop sizes.
 
 Version 32 is deployed from source `f872442dad84c008174889df44f3d5f8124b2068` after 286 application checks, 14 rendered interface journeys and one real client/Worker/D1 multiplayer journey passed. Native publication succeeded at 1:28:46 a.m. EST on December 1 (06:28:46 UTC); exact source and unchanged owner-only access are confirmed in `docs/RELEASE.md`. A fresh unrestricted map starts at the center of Mars, preserving selected/inspected targets and original placement order. The integrated gate uses six isolated browser contexts and synthetic dispatch identities with real creation, joins, starting purchases, eight accepted decisions, a deduplicated lost-response retry, unfinished archive/restore/delete and six fresh browser resumes after Worker restart. The final run preserves ten private hand cards across identical per-seat projections. Rules, vendor, API, accepted-input order, saves, adapter 2, catalog 2 and schema are unchanged. Local integration evidence does not establish hosted sign-in/sharing/recovery/capacity, a completed browser-driven game, actual devices or six-human acceptance; those items remain open.

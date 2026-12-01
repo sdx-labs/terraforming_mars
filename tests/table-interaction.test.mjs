@@ -200,13 +200,13 @@ function choiceControl(group,label){return [...group.querySelectorAll('.choice-f
 function choiceNames(group){return [...group.querySelectorAll('.prompt-card-grid > .prompt-card .card-name')].map(c=>c.textContent);}
 function cardInput(group,name){return [...group.querySelectorAll('.prompt-card-grid > .prompt-card')].find(card=>card.querySelector('.card-name').textContent===name)?.querySelector('input');}
 
-test('starting-card review sits beside confirmation and updates funds and focus without changing hidden choices',async t=>{
+test('starting-card review stays above choices and updates funds and focus without changing hidden choices',async t=>{
  const card=(title,names,min,max)=>({type:'card',title,cards:names.map(name=>({name})),min,max,showSelectAll:true});
  const names=['Fish','Birds','Mining Area','Media Group','Tardigrades','Aquifer Pumping','Space Mirrors','Ironworks'];
  const prompt={type:'initialCards',title:'Starting cards',options:[card('Select corporation',['PhoboLog','ThorGate'],1,1),card('Select 2 Prelude cards',['Business Empire','Donation'],2,2),card('Select initial cards to buy',names,0,8)]};
  const saved=[];const {container}=await mounted(t,gameElement(room(prompt),(...args)=>saved.push(args)));
  const group=path=>container.querySelector(`[data-prompt-path="${path}"]`),review=container.querySelector('.choice-review');
- assert.ok(review.closest('.decision-footer'));assert.equal(review.closest('.decision-scroll'),null);assert.match(review.textContent,/Choose a corporation to see starting funds/);
+ assert.ok(review.closest('.setup-review'));assert.ok(review.closest('.decision-scroll'));assert.match(review.textContent,/Choose a corporation to see starting funds/);
  assert.ok(container.querySelector('.confirm').getAttribute('aria-describedby').split(' ').includes(review.id));
  await click(cardInput(group('0'),'PhoboLog'));await click(button(group('1'),'Select all'));await click(button(group('2'),'Select all'));
  assert.match(review.textContent,/Corporation1 selected · 1 required.*Preludes2 selected · 2 required.*Projects8 selected · 0–8 allowed/);
@@ -218,6 +218,7 @@ test('starting-card review sits beside confirmation and updates funds and focus 
  await click(cardInput(group('0'),'ThorGate'));assert.match(review.querySelector('.setup-budget').textContent,/Selected: 24 M€.*24 M€ left/);assert.equal(container.querySelector('.confirm').disabled,false);
  const rules=group('0').querySelector('[aria-label="Read ThorGate rules"]');rules.focus();await click(rules);await click(button(container,'Close'));assert.ok(document.activeElement===rules);
  assert.equal(choiceControl(group('2'),'Search').value,'No matching cards');assert.equal(saved.length,0);
+ await click(button(container,'Review confirmation'));assert.ok(document.activeElement===container.querySelector('.setup-confirmation-heading'));assert.equal(saved.length,0);
  await click(container.querySelector('.confirm'));assert.deepEqual(saved[0][1].response.responses.map(response=>response.cards),[['ThorGate'],['Business Empire','Donation'],names]);
 });
 

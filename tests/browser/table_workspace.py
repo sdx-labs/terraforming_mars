@@ -439,6 +439,81 @@ class WorkspaceBrowserTests(unittest.TestCase):
                 self.assert_clean()
                 self.context.close()
 
+    def test_setup_review_stays_available_during_card_comparison(self):
+        measurements=[]
+        for width,height in [(1366,768),(1440,1000),(390,844),(320,720)]:
+            with self.subTest(viewport=(width,height)):
+                page=self.open_fixture('setup',width=width,height=height)
+                groups=[page.locator(f'[data-prompt-path="{i}"]') for i in range(3)]
+                corporation=lambda name:groups[0].locator('.prompt-card-grid > .prompt-card').filter(has_text=name).locator('input')
+                corporation('PhoboLog').check()
+                for index in [0,1]:groups[1].locator('.prompt-card-grid > .prompt-card input').nth(index).check()
+                for choice in groups[2].locator('.prompt-card-grid > .prompt-card input').all():choice.check()
+                review=page.locator('.choice-review');budget=review.locator('.setup-budget')
+                expect(budget).to_contain_text('Selected: 30 M€')
+                expect(budget).to_contain_text('-7 M€ left')
+                expect(page.locator('.confirm')).to_be_disabled()
+                project=groups[2].locator('.prompt-card-grid > .prompt-card').first
+                project.scroll_into_view_if_needed()
+                compact=page.locator('.setup-review-toggle')
+                measured=(compact if compact.is_visible() else review).evaluate("""(e,card)=>{
+                    const r=e.getBoundingClientRect(),p=e.closest('.action-region').getBoundingClientRect();
+                    const x=r.x+r.width/2,y=r.y+r.height/2,hit=document.elementFromPoint(x,y);
+                    const summary=e.closest('.setup-review')?.getBoundingClientRect();
+                    let top=0,bottom=innerHeight;
+                    for(let parent=card.parentElement;parent;parent=parent.parentElement){
+                        if(/hidden|auto|scroll|clip/.test(getComputedStyle(parent).overflowY)){
+                            const box=parent.getBoundingClientRect();top=Math.max(top,box.top+parent.clientTop);bottom=Math.min(bottom,box.top+parent.clientTop+parent.clientHeight);
+                        }
+                    }
+                    return {height:r.height,panelHeight:p.height,readingHeight:Math.max(0,bottom-Math.max(top,summary?.bottom??top)),top:r.top-p.top,fullyVisible:r.top>=p.top-1&&r.bottom<=p.bottom+1&&!!hit&&e.contains(hit)};
+                }""",project.element_handle())
+                measurements.append({'viewport':[width,height],**measured})
+                (OUTPUT/'setup-review-geometry.json').write_text(json.dumps(measurements,indent=2))
+                self.screenshot(f'setup-comparison-{width}x{height}')
+                self.assertTrue(measured['fullyVisible'],measured)
+                self.assertGreaterEqual(measured['readingHeight'],180,measured)
+                if compact.is_visible():
+                    compact.click();expect(compact).to_have_attribute('aria-expanded','true')
+                    page.keyboard.press('Escape');expect(compact).to_be_focused();expect(compact).to_have_attribute('aria-expanded','false')
+                    compact.click()
+                review.get_by_role('button').filter(has_text='Corporation').click()
+                expect(corporation('Inventrix')).to_be_focused()
+                self.keyboard_to(corporation('Inventrix'))
+                page.keyboard.press('ArrowRight');expect(corporation('PhoboLog')).to_be_focused()
+                page.keyboard.press('ArrowLeft');expect(corporation('Inventrix')).to_be_checked()
+                expect(budget).to_contain_text('15 M€ left')
+                expect(page.locator('.confirm')).to_be_enabled()
+                rules=groups[0].get_by_role('button',name='Read Inventrix rules',exact=True)
+                rules.click();expect(page.locator('.reference-panel')).to_be_visible();page.keyboard.press('Escape')
+                expect(rules).to_be_focused();self.keyboard_to(rules)
+                if compact.is_visible():compact.click()
+                review.get_by_role('button').filter(has_text='Projects').click()
+                groups[2].get_by_role('button',name='Filter & sort choices',exact=True).click()
+                groups[2].get_by_label('Search these choices').fill('No matching cards')
+                expect(groups[2].locator('.choice-hidden-selected')).to_contain_text('10 selected cards are hidden')
+                expect(budget).to_contain_text('Selected: 30 M€')
+                if compact.is_visible():
+                    page.locator('.mobile-table-nav').get_by_role('button',name='Players',exact=True).click()
+                    page.locator('.mobile-table-nav').get_by_role('button',name='Decision',exact=True).click()
+                    expect(groups[2].get_by_label('Search these choices')).to_have_value('No matching cards')
+                    expect(compact).to_contain_text('15 M€ left');compact.click()
+                page.get_by_role('button',name='Review confirmation',exact=True).click()
+                confirmation=page.get_by_role('heading',name='Review starting cards',exact=True)
+                expect(confirmation).to_be_focused();self.keyboard_to(confirmation)
+                self.assert_reachable(page.locator('.confirm'));self.assert_page_fits()
+                self.screenshot(f'setup-confirmation-{width}x{height}')
+                self.assertEqual(self.commands,[])
+                page.locator('.confirm').click();expect(page.locator('.waiting')).to_be_visible()
+                prompt=self.fixtures['rooms']['setup']['table']['decision']
+                self.assertEqual(len(self.commands),1)
+                self.assertEqual(self.commands[0]['response'],{'type':'initialCards','responses':[
+                    {'type':'card','cards':['Inventrix']},
+                    {'type':'card','cards':[c['name'] for c in prompt['options'][1]['cards'][:2]]},
+                    {'type':'card','cards':[c['name'] for c in prompt['options'][2]['cards']]},
+                ]})
+                self.assert_clean();self.context.close()
+
     def test_draft_cards_have_readable_space_and_preserve_choice(self):
         measurements=[]
         for width,height in [(1366,900),(1440,1050),(1366,1100),(1366,1110),(1440,1200)]:
