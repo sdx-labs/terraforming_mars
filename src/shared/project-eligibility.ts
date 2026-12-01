@@ -10,6 +10,7 @@ export type RequirementFailure = {
 export type ProjectFailure =
   | {code: 'payment'; cost: number; reserve: Partial<Record<'megacredits'|'steel'|'titanium'|'plants'|'energy'|'heat', number>>}
   | {code: 'requirements'; requirement?: RequirementFailure}
+  | {code: 'production'; resource: 'megacredits'|'steel'|'titanium'|'plants'|'energy'|'heat'; reduction: number; current: number; minimum: number}
   | {code: 'condition'};
 export type UnavailableProject = {name: string; reason: ProjectFailure};
 export type StandardProjectFailure =

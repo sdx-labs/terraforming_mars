@@ -10,6 +10,9 @@ import {CardRequirements} from '../../vendor/terraforming-mars/src/server/cards/
 import {CardRequirement} from '../../vendor/terraforming-mars/src/server/cards/requirements/CardRequirement';
 import {InequalityRequirement} from '../../vendor/terraforming-mars/src/server/cards/requirements/InequalityRequirement';
 import {GlobalParameterRequirement} from '../../vendor/terraforming-mars/src/server/cards/requirements/GlobalParameterRequirement';
+import {getBehaviorExecutor} from '../../vendor/terraforming-mars/src/server/behavior/BehaviorExecutor';
+import {Production} from '../../vendor/terraforming-mars/src/server/player/Production';
+import {PRODUCTION_MINIMUMS} from '../../vendor/terraforming-mars/src/common/constants';
 import type {ProjectFailure, RequirementFailure, StandardProjectFailure, UnavailableProject, UnavailableStandardProject} from '../shared/project-eligibility';
 
 type Candidate = {player: IPlayer; card: IProjectCard; paymentObserved: boolean; reason?: ProjectFailure};
@@ -20,6 +23,7 @@ const menuFailures = new WeakMap<OrOptions, UnavailableProject[]>();
 const menuStandardFailures = new WeakMap<OrOptions, UnavailableStandardProject[]>();
 let turn: TurnTrace | undefined;
 let candidate: Candidate | undefined;
+let production: {candidate: Candidate; pending: boolean} | undefined;
 let standardCandidate: StandardCandidate | undefined;
 let requirements: RequirementTrace | undefined;
 let installed = false;
@@ -106,6 +110,36 @@ export function installEligibilityObservers() {
       else turn.failures.set(card.name, trace.reason ?? {code: 'condition'});
       return result;
     } finally { candidate = previous; }
+  };
+
+  // Only the mandatory production gate of this card's root play behavior.
+  // Nested alternatives and unrelated/bespoke checks must not supply its reason.
+  const executor = getBehaviorExecutor(), canExecute = executor.canExecute;
+  executor.canExecute = function(behavior, player, card, options) {
+    const previous = production;
+    production = candidate?.player === player && candidate.card === card &&
+      behavior === candidate.card.behavior && behavior.production !== undefined
+      ? {candidate, pending: true} : undefined;
+    try { return canExecute.apply(this, arguments as unknown as Parameters<typeof canExecute>); }
+    finally { production = previous; }
+  };
+  const canAdjust = Production.prototype.canAdjust;
+  Production.prototype.canAdjust = function(units) {
+    const trace = production?.pending && production.candidate.player.production === this ? production : undefined;
+    if (trace) trace.pending = false;
+    const result = canAdjust.apply(this, arguments as unknown as Parameters<typeof canAdjust>);
+    if (result === false && trace && candidate === trace.candidate) {
+      // The original counter has already evaluated these units. Read own current
+      // production; do not rerun the counter, compare resource stocks, or scan targets.
+      for (const resource of ['megacredits','steel','titanium','plants','energy','heat'] as const) {
+        const change = units[resource], current = this[resource], minimum = PRODUCTION_MINIMUMS[resource];
+        if (Number.isFinite(change) && change < 0 && Number.isFinite(current) && current + change < minimum) {
+          trace.candidate.reason = {code: 'production', resource, reduction: -change, current, minimum};
+          break;
+        }
+      }
+    }
+    return result;
   };
 
   // The first canAffordInternal call is Player.canPlay's existing payment gate.

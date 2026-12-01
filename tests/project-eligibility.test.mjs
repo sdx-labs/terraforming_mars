@@ -225,7 +225,7 @@ test('ordinary-turn failures are viewer-only, projection-only reads never rerun 
   const game=await replayGame(fixture({prelude:false,beginner:true}),[]),player=game.players[0];
   const view=projectGame(game,player.id,0);
   assert.deepEqual(failure(view,'Insects'),{code:'requirements',requirement:{type:'O2',count:6,max:false,all:false}});
-  assert.equal(failure(view,'Hackers').code,'condition');
+  assert.deepEqual(failure(view,'Hackers'),{code:'production',resource:'energy',reduction:1,current:0,minimum:0});
   const waiting=player.getWaitingFor(),before=JSON.stringify(game.serialize()),prompt=structuredClone(view.decision);
   for(const p of game.players){p.getActions=()=>{throw new Error('projection rebuilt actions');};p.canPlay=()=>{throw new Error('projection reevaluated a card');};}
   for(const card of game.standardProjects)card.canAct=()=>{throw new Error('projection reevaluated a standard project');};
@@ -272,6 +272,73 @@ test('minimum, maximum, production, combined-tag and requirement-modifier result
   assert.equal(failure(view,'Insects'),undefined,'two oxygen steps of tolerance are applied');
   assert.equal(failure(view,'ArchaeBacteria'),undefined,'two temperature steps are four degrees for a maximum');
   assert.ok(['Insects','ArchaeBacteria'].every(name=>!projectOptions(view).cards.find(c=>c.name===name).isDisabled));
+});
+
+test('mandatory production reductions use current production and the money floor, never resource stocks',async()=>{
+  const cases=[['Hackers','energy',1,0],['Strip Mine','energy',2,0],['Magnetic Field Generators','energy',4,0],['Tropical Resort','heat',2,0],['Food Factory','plants',1,0],['Investment Loan','megacredits',1,-5],['Nuclear Power','megacredits',2,-5]];
+  const s=await scenario(cases.map(([name])=>name));
+  Object.assign(s.player,{megaCredits:100,energy:99,heat:99,plants:99,steel:99,titanium:99});
+  for(const [name,resource,reduction,minimum] of cases){
+    s.player.production.override({[resource]:minimum+reduction-1});
+    const view=s.view(),reason=failure(view,name);
+    assert.deepEqual(reason,{code:'production',resource,reduction,current:minimum+reduction-1,minimum},name);
+    assert.equal(selectProject(view.decision,null,name,view,catalog),null,`${name} is still unavailable`);
+    s.player.production[resource]++;
+    const eligible=s.view();assert.equal(failure(eligible,name),undefined,name);assert.ok(selectProject(eligible.decision,null,name,eligible,catalog),`${name} can reduce production exactly to its floor`);
+  }
+});
+
+test('production reasons preserve earlier gates and exclude nested alternatives and bespoke checks',async()=>{
+  const s=await scenario(['Electro Catapult','Insulation','Tardigrades']);
+  s.player.production.override({});s.player.megaCredits=0;
+  assert.equal(failure(s.view(),'Electro Catapult').code,'payment');
+  s.player.megaCredits=100;Reflect.set(s.game,'oxygenLevel',10);
+  assert.equal(failure(s.view(),'Electro Catapult').code,'requirements');
+  Reflect.set(s.game,'oxygenLevel',8);
+  assert.deepEqual(failure(s.view(),'Electro Catapult'),{code:'production',resource:'energy',reduction:1,current:0,minimum:0});
+  s.player.production.energy=1;
+  assert.equal(failure(s.view(),'Electro Catapult'),undefined);
+  assert.deepEqual(failure(s.view(),'Insulation'),{code:'condition'},'a bespoke heat condition is not a captured production gate');
+
+  const card=s.card('Tardigrades'),properties=card.properties,bespoke=card.bespokeCanPlay;
+  const energy={production:{energy:-1}},heat={production:{heat:-1}};
+  s.player.production.override({});
+  try{
+    for(const behavior of [
+      {or:{behaviors:[energy,heat]}},
+      {production:{plants:1},or:{behaviors:[energy,heat]}},
+      {or:{behaviors:[energy,{or:{behaviors:[energy,heat]}}]}},
+    ]){
+      card.properties={...properties,behavior};
+      assert.deepEqual(failure(s.view(),'Tardigrades'),{code:'condition'},'failed optional production is not the whole card cost');
+    }
+    card.properties={...properties,behavior:{or:{behaviors:[energy,{}]}}};
+    assert.equal(failure(s.view(),'Tardigrades'),undefined,'a free alternative remains eligible');
+    card.properties={...properties,behavior:{production:{energy:-1},or:{behaviors:[energy,{}]}}};
+    assert.deepEqual(failure(s.view(),'Tardigrades'),{code:'production',resource:'energy',reduction:1,current:0,minimum:0},'mandatory root production still precedes alternatives');
+    card.properties={...properties,behavior:{production:{energy:1}}};card.bespokeCanPlay=()=>false;
+    assert.deepEqual(failure(s.view(),'Tardigrades'),{code:'condition'},'a later bespoke failure is not blamed on a successful production gate');
+  }finally{card.properties=properties;card.bespokeCanPlay=bespoke;}
+});
+
+test('production observers preserve thrown errors, read purity and exact viewer/menu scope',async()=>{
+  const s=await scenario(['Hackers','Investment Loan']);s.player.megaCredits=100;s.player.production.override({megacredits:-5});
+  const canAdjust=s.player.production.canAdjust,error=new Error('fixture production failure');
+  s.player.production.canAdjust=()=>{throw error;};
+  assert.throws(()=>s.player.getActions(),e=>e===error);
+  s.player.production.canAdjust=canAdjust;
+  const view=s.view(),waiting=s.player.getWaitingFor(),before=JSON.stringify(s.game.serialize());
+  assert.equal(failure(view,'Hackers').code,'production');assert.equal(failure(view,'Investment Loan').code,'production');
+  for(const player of s.game.players){
+    player.production.canAdjust=()=>{throw new Error('projection reran production eligibility');};
+    const next=projectGame(s.game,player.id,0);
+    if(player===s.player)assert.deepEqual(next,view);else assert.equal(next.actionContext,undefined);
+    assert.ok(next.players.every(p=>p.unavailableProjects===undefined));
+  }
+  assert.equal(s.player.getWaitingFor(),waiting);assert.equal(JSON.stringify(s.game.serialize()),before);
+  s.player.waitingFor=undefined;assert.equal(projectGame(s.game,s.player.id,1).actionContext,undefined);
+  const next=await scenario(['Hackers']);next.player.megaCredits=100;next.player.production.energy=1;
+  assert.equal(failure(next.view(),'Hackers'),undefined,'failed-menu traces do not survive into another game');
 });
 
 test('all-unplayable hands still explain failures; stale or different menus never reuse explanations',async()=>{
@@ -424,15 +491,17 @@ test('observed and unobserved menus evaluate the full base/Corporate Era project
         Reflect.set(game,'oxygenLevel',10);Reflect.set(game,'temperature',0);
       }
       const calls={},afford=player.canAffordInternal;
-      let paymentChecks=0;
+      let paymentChecks=0,productionChecks=0;
       player.canAffordInternal=function(...args){paymentChecks++;return afford.apply(this,args);};
+      const canAdjust=player.production.canAdjust;
+      player.production.canAdjust=function(...args){productionChecks++;return canAdjust.apply(this,args);};
       for(const card of pool){const check=card.canPlay;card.canPlay=function(...args){calls[this.name]=(calls[this.name]??0)+1;return check.apply(this,args);};}
       const menu=player.getActions();player.waitingFor=undefined;player.setWaitingFor(menu);
       const view=engine.projectGame(game,player.id,0);
       if(view.actionContext){delete view.actionContext.unavailableProjects;delete view.actionContext.unavailableStandardProjects;delete view.actionContext.unavailableCardActions;}
-      records.push({view,calls,paymentChecks,rng:game.rng.serialize(),cards:pool.map(c=>({name:c.name,warnings:[...c.warnings],additionalProjectCosts:c.additionalProjectCosts}))});
+      records.push({view,calls,paymentChecks,productionChecks,rng:game.rng.serialize(),cards:pool.map(c=>({name:c.name,warnings:[...c.warnings],additionalProjectCosts:c.additionalProjectCosts}))});
     }
-    assert.deepEqual(records[0],records[1],'same callbacks, payment checks, warnings, costs, RNG and prompt indices');
+    assert.deepEqual(records[0],records[1],'same callbacks, payment/production checks, warnings, costs, RNG and prompt indices');
   }
 });
 
@@ -440,6 +509,7 @@ test('client explanations are informative without guessing a missing reason or e
   assert.equal(projectFailureText({code:'payment',cost:1,reserve:{heat:5}}),'Cannot cover the 1 M€ payment and reserve 5 heat.');
   assert.match(projectFailureText({code:'requirements',requirement:{type:'C',count:-18,max:true,all:false}}),/temperature at most -18°C/);
   assert.match(projectFailureText({code:'requirements'}),/cannot all be met/);
+  assert.equal(projectFailureText({code:'production',resource:'megacredits',reduction:1,current:-5,minimum:-5}),'Cannot reduce M€ production by 1: your current production is -5 (minimum -5).');
   assert.equal(handCardPlayState({actionContext:{kind:'turnActions'},hand:[]},'unknown',false).label,'Not available in the current decision.');
   assert.equal(handCardPlayState({},'Insects',false),undefined);
   assert.deepEqual(handCardPlayState({},'Insects',true,'Table paused'),{status:'blocked',label:'Table paused'});

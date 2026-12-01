@@ -684,6 +684,46 @@ test('real unavailable-card reasons remain readable beside choices and preserve 
  assert.ok(!localStorage.getItem(LAYOUT_KEY).includes('Insects'),'private explanations are not layout preferences');
 });
 
+test('production explanations describe disabled hand and project choices while panel navigation preserves a payment',async t=>{
+ const game=await replayGame(fixture({prelude:false,beginner:true}),[]),player=game.players[0];
+ const pool=[...game.projectDeck.drawPile,...game.players.flatMap(p=>p.cardsInHand)];
+ player.cardsInHand=['Hackers','Investment Loan','Tardigrades'].map(name=>pool.find(c=>c.name===name));
+ player.megaCredits=100;player.energy=99;player.production.override({megacredits:-5});
+ const view=()=>{const menu=player.getActions();player.waitingFor=undefined;player.setWaitingFor(menu);const table=projectGame(game,player.id,0);table.decisionSequence=0;return table;};
+ let current=room(null,{table:view()});const saved=[];
+ const {container,render}=await mounted(t,gameElement(current,(...args)=>saved.push(args)));
+ const handCard=name=>[...container.querySelectorAll('.hand-cards .game-card')].find(c=>c.querySelector('.card-name').textContent===name);
+ assert.match(handCard('Hackers').textContent,/Cannot reduce energy production by 1: your current production is 0 \(minimum 0\)/);
+ assert.match(handCard('Investment Loan').textContent,/Cannot reduce M€ production by 1: your current production is -5 \(minimum -5\)/);
+ assert.equal(handCard('Hackers').querySelector('.card-select'),null);
+ await click(button(container,'Play project card'));
+ const row=name=>[...container.querySelectorAll('.project-option')].find(r=>r.querySelector('strong').textContent===name);
+ for(const name of ['Hackers','Investment Loan']){
+   const option=row(name),reason=option.querySelector('.project-unavailable');
+   assert.equal(option.querySelector('button').disabled,true);
+   assert.equal(reason.textContent,handCard(name).querySelector('.card-action-state').textContent);
+   assert.equal(option.querySelector('.card-explain').getAttribute('aria-describedby'),reason.id);
+ }
+ await click(handCard('Tardigrades').querySelector('.card-select'));
+ const money=()=>[...container.querySelectorAll('.prompt-counter')].find(l=>l.textContent.startsWith('M€')).querySelector('input');
+ await input(money(),3);const edited=money(),rules=row('Hackers').querySelector('.card-explain');
+ rules.focus();await click(rules);assert.match(container.querySelector('.reference-card').textContent,/Lower your energy production by 1/);
+ await click(button(container,'Close'));assert.ok(document.activeElement===rules);
+ await select(container.querySelector('[data-panel="hand"] .panel-position'),'players');
+ await eventOn(container.querySelector('.divider-right'),'keydown',{key:'ArrowLeft'});
+ assert.ok(money()===edited);assert.equal(money().value,'3');assert.equal(saved.length,0);
+ assert.ok(!localStorage.getItem(LAYOUT_KEY).includes('Hackers'));
+ player.production.energy=1;player.production.megacredits=-4;
+ current={...current,revision:2,table:view()};await render(gameElement(current,(...args)=>saved.push(args)));
+ for(const name of ['Hackers','Investment Loan']){
+   assert.equal(handCard(name).querySelector('.card-action-state').textContent,'Available to play');
+   assert.equal(row(name).querySelector('.project-unavailable'),null);assert.equal(row(name).querySelector('button').disabled,false);
+ }
+ assert.equal(money().value,'3');assert.equal(saved.length,0);
+ current=structuredClone(current);current.table.actionContext=undefined;current.table.decision=null;
+ await render(gameElement(current));assert.equal(container.querySelector('.hand-cards .card-action-state'),null);
+});
+
 test('hand availability follows the actual decision and clears explanations after a turn or phase change',async t=>{
  let current=room({type:'or',title:'Take your first action',options:[{type:'option',title:'Pass for this generation'}]});
  current.table.hand=[{name:'Insects',calculatedCost:9}];

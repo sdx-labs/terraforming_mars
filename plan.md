@@ -32,6 +32,8 @@ Version 19 publishes the locally verified confirmation-review increment after 24
 
 Version 20 publishes the locally verified action-alternative/target increment after 248 passing application checks. It adds bounded alternative-resource and eligible-target explanations for own unused card actions, preserves original checks/menus and retains generic fallback for unsupported branches. Finer bespoke effects and rendered/human acceptance remain open.
 
+The next production-explanation increment is locally implemented: own project cards report an observed mandatory reduction and current production/floor. All 252 application checks, the focused 26-test eligibility gate and the new draft-preserving DOM journey pass; publication is pending. Nested alternatives/bespoke conditions retain a general explanation. UX-16 remains in progress.
+
 - [x] Audit current layout, cards/reference, turn flow, recovery, and accessibility from source; distinguish visual verification limits.
 - [x] Define desktop/tablet/phone layouts, card and object-help coverage, implementation dependencies, and measurable acceptance.
 - [ ] A: Validate representative fixtures, wireframes, and design tokens.
