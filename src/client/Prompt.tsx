@@ -3,6 +3,8 @@ import {CardContent, CardInspect} from './Card';
 import CardChoices from './CardChoices';
 import {reconcileDraft} from './table-state';
 import Board from './Board';
+import SpaceReview from './SpaceReview';
+import {spaceName} from './board-space';
 import {actionGroups, projectUnavailableReason, standardProjectUnavailableReason} from './action-state';
 import {ACTION_GROUP_LABELS} from '../shared/action-context';
 import {promptPath} from './validation';
@@ -123,15 +125,19 @@ export default function Prompt(props: PromptProps): React.ReactElement {
         <PaymentEditor key={value.card} {...props} fieldAttributes={attributes}/>
       </>;
       case 'payment': return <PaymentEditor {...props} fieldAttributes={attributes}/>;
-      case 'space': return <>
-        <div className="prompt-space-map">{onBoardRequest?<button type="button" onClick={()=>onBoardRequest(path)}>Choose on the main map</button>:<Board spaces={table.game.spaces} allowed={prompt.spaces} selected={value.spaceId} onSelect={spaceId => onChange({...value, spaceId})}/>}</div>
+      case 'space': {
+        const selected=!!value.spaceId&&prompt.spaces.includes(value.spaceId),reviewId=`${id}-space-review`,field=attributes('spaceId');
+        return <>
+        <div className="prompt-space-map">{onBoardRequest?<button type="button" onClick={()=>onBoardRequest(path)}>Choose on the main map</button>:<Board spaces={table.game.spaces} players={table.players} allowed={prompt.spaces} selected={value.spaceId} onSelect={spaceId => onChange({...value, spaceId})}/>}</div>
         <label htmlFor={id}>Board space</label>
-        <select {...attributes('spaceId')} id={id} value={value.spaceId} onChange={event => onChange({...value, spaceId: event.target.value})}><option value="">Select a highlighted space</option>{prompt.spaces.map((spaceId: string) => {
+        <select {...field} aria-describedby={[field['aria-describedby'],selected?reviewId:''].filter(Boolean).join(' ')||undefined} id={id} value={value.spaceId} onChange={event => onChange({...value, spaceId: event.target.value})}><option value="">Select a highlighted space</option>{prompt.spaces.map((spaceId: string) => {
           const space = table.game.spaces.find((s: any) => s.id === spaceId);
-          return <option key={spaceId} value={spaceId}>{space?.a9 ?? spaceId}{space?.spaceType ? ` · ${space.spaceType}` : ''}</option>;
+          return <option key={spaceId} value={spaceId}>{spaceName(space??{id:spaceId})}{space?.spaceType ? ` · ${space.spaceType}` : ''}</option>;
         })}</select>
+        {selected&&<SpaceReview id={reviewId} spaceId={value.spaceId} spaces={table.game.spaces} players={table.players}/>}
         <p className="muted">Select here or on the highlighted board, then confirm your decision.</p>
       </>;
+      }
       case 'player': return <><label htmlFor={id}>Player</label><select {...attributes('player')} id={id} value={value.player} onChange={event => onChange({...value, player: event.target.value})}><option value="">Select a player</option>{prompt.players.map((color: string) => <option key={color} value={color}>{table.players.find((p: any) => p.color === color)?.name ?? color} · {color}</option>)}</select></>;
       case 'amount': return <Counter validation={attributes('amount')} label={`Amount (${prompt.min}–${prompt.max})`} min={prompt.min} max={prompt.max} value={value.amount} onChange={amount => onChange({...value, amount})}/>;
       case 'resource': return <><label htmlFor={id}>Resource</label><select {...attributes('resource')} id={id} value={value.resource} onChange={event => onChange({...value, resource: event.target.value})}><option value="">Select a resource</option>{prompt.include.map((resource: string) => <option key={resource} value={resource}>{LABELS[resource] ?? resource}</option>)}</select></>;

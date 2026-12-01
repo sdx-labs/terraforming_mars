@@ -44,6 +44,8 @@ Version 25 publishes the locally verified solo-progress increment after 274 pass
 
 Version 26 publishes the locally verified decision/reference focus increment after 281 passing application checks. New arrivals preserve other-panel/reference/management/recovery focus; decision focus reveals its destination first. Closing rules restores a surviving origin or a current visible fallback. Three reproduced regressions now pass within seven focused DOM journeys. Native publication confirms the exact source and unchanged owner-only access; rendered/device and assistive-technology acceptance remain open. UX-22 stays in progress.
 
+The next text placement-review increment is locally verified after 286 passing application checks. Original space-choice groups now expose selected public board facts and adjacent-ocean counts with rules links; no payout or legal target is inferred. All 63 spaces match engine adjacency, and nested/panel/help/stale-choice journeys preserve exact responses. Publication is pending; rendered/device and screen-reader acceptance remain open. UX-07 remains locally verified and UX-22 stays in progress.
+
 - [x] Audit current layout, cards/reference, turn flow, recovery, and accessibility from source; distinguish visual verification limits.
 - [x] Define desktop/tablet/phone layouts, card and object-help coverage, implementation dependencies, and measurable acceptance.
 - [ ] A: Validate representative fixtures, wireframes, and design tokens.

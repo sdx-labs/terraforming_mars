@@ -1,17 +1,10 @@
 import React, {useEffect, useId, useRef, useState} from 'react';
 import {MAP_ROWS as rows, MAP_ROW_LENGTHS as lengths, mapLocation as location, nextMapSpace} from './board-navigation';
 import {useReference} from './reference-context';
+import {describeSpace, spaceBonuses as bonuses, spaceName, spaceTopic, tileNames, type BoardSpace} from './board-space';
 import './board.css';
 
-export type BoardSpace = {
-  id: string;
-  a9?: string;
-  spaceType: string;
-  bonus: number[];
-  color?: string;
-  tileType?: number;
-  highlight?: string;
-};
+export type {BoardSpace} from './board-space';
 
 type Props = {
   spaces: BoardSpace[];
@@ -25,16 +18,6 @@ const colors: Record<string, string> = {
   red: '#fc786b', green: '#74d894', yellow: '#f7d469', blue: '#78b9ff', black: '#d4d8df', purple: '#d09aff', neutral: '#f2e9da',
 };
 const marks: Record<string, string> = {red: 'R', green: 'G', yellow: 'Y', blue: 'Bu', black: 'Bk', purple: 'P', neutral: 'N'};
-const tileNames = ['Greenery', 'Ocean', 'City', 'Capital', 'Commercial district', 'Ecological zone', 'Industrial center', 'Lava flows', 'Mining area', 'Mining rights', 'Mohole area', 'Natural preserve', 'Nuclear zone', 'Restricted area'];
-const bonusNames = ['Titanium', 'Steel', 'Plant', 'Card', 'Heat', 'Ocean', 'M€', 'Animal', 'Microbe', 'Energy'];
-const bonusMarks = ['Ti', 'St', 'Pl', 'C', 'H', 'O', 'M€', 'A', 'Mi', 'E'];
-
-function bonuses(space: BoardSpace) {
-  const counts = new Map<number, number>();
-  for (const bonus of space.bonus ?? []) counts.set(bonus, (counts.get(bonus) ?? 0) + 1);
-  return [...counts].map(([bonus, count]) => ({name: bonusNames[bonus] ?? 'Bonus', mark: bonusMarks[bonus] ?? '+', count}));
-}
-
 function tileClass(space: BoardSpace) {
   if (space.tileType === 0) return 'greenery';
   if (space.tileType === 1) return 'ocean';
@@ -70,11 +53,11 @@ export default function Board({spaces, allowed = [], selected, onSelect, players
     }
   },[navigationKey]);
   const selection = spaces.find(space => space.id === inspected)??spaces.find(space=>space.id===selected);
-  const selectionTopic=selection?.tileType===0?'greenery':selection?.tileType===1?'oceans':selection?.tileType===2||selection?.tileType===3?'cities':selection?.tileType!==undefined||selection?.highlight||selection?.spaceType==='colony'?'special-tiles':selection?.spaceType==='ocean'?'oceans':'board';
-  const describe=(space:BoardSpace)=>[space.a9??(space.id==='c01'?'Ganymede colony':'Phobos Space Haven'),space.tileType===undefined?`${space.spaceType} space`:tileNames[space.tileType]??'Special tile',space.color?`owned by ${players.find(p=>p.color===space.color)?.name??space.color}`:'',space.tileType===undefined?bonuses(space).map(b=>`${b.count} ${b.name}`).join(', '):'',space.highlight==='noctis'?'reserved for Noctis City':space.highlight==='volcanic'?'volcanic area':'',allowed.includes(space.id)?'legal placement':''].filter(Boolean).join(' · ');
+  const selectionTopic=selection?spaceTopic(selection):'board';
+  const describe=(space:BoardSpace)=>describeSpace(space,players,legal.has(space.id));
   return <section className="mars-board" aria-label="Tharsis board">
     <div className="board-header"><div><span className="board-eyebrow">THARSIS PLANITIA</span><h3>The surface of Mars</h3></div><span className="board-map-label">61 surface spaces</span></div>
-    {allowed.length > 0 && <p className="board-instruction" aria-live="polite">{selected ? `Selected ${spaces.find(s=>s.id===selected)?.a9 ?? selected}. Confirm your decision to place the tile.` : `Choose one of ${allowed.length} highlighted spaces. Selection is confirmed in your decision panel.`}</p>}
+    {allowed.length > 0 && <p className="board-instruction" aria-live="polite">{selected ? `Selected ${spaceName(spaces.find(s=>s.id===selected)??{id:selected})}. Confirm your decision to place the tile.` : `Choose one of ${allowed.length} highlighted spaces. Selection is confirmed in your decision panel.`}</p>}
     <div className="board-navigation">
       <button type="button" onClick={()=>help.topic('board')}>Placement rules</button>
       {placement&&<label>Navigate map<select value={navigation} onChange={event=>setNavigation(event.target.value)}><option value="legal">Legal placements</option><option value="all">All spaces</option></select></label>}

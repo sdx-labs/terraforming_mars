@@ -989,6 +989,62 @@ test('board help follows the inspected public space while preserving the actual 
  assert.equal(saved.length,0);await click(container.querySelector('.confirm'));assert.equal(saved[0][1].response.spaceId,spaces[0]);
 });
 
+test('text placement review exposes public bonuses and adjacent oceans while rules, polls and panel changes preserve payment',async t=>{
+ const id=a9=>original.game.spaces.find(s=>s.a9===a9).id,target=id('E5');
+ let current=room({type:'and',title:'Review project and space',options:[{type:'projectCard',title:'Pay for the project',cards:[{name:'Mining Area',calculatedCost:17}]},{type:'space',title:'Choose land',spaces:[target,id('A1')]}]});
+ const selected=current.table.game.spaces.find(s=>s.id===target);Object.assign(selected,{bonus:[2,2],color:'red',spaceType:'land',highlight:undefined});
+ for(const a9 of ['D4','E4'])current.table.game.spaces.find(s=>s.a9===a9).tileType=1;
+ const saved=[],element=()=>gameElement(current,(...args)=>saved.push(args));const {container,render}=await mounted(t,element());
+ const group=()=>container.querySelector('[data-prompt-path="1"]'),field=()=>group().querySelector('select');
+ const steel=container.querySelector('[data-validation-field="payment.steel"]');await input(steel,2);field().focus();await select(field(),target);
+ const review=()=>group().querySelector('.placement-review');assert.match(review().textContent,/Selected E5.*owned by Player 1.*2 Plant.*Adjacent oceans: 2 \(D4, E4\)/s);
+ assert.match(review().textContent,/current action determines which bonuses apply/);assert.doesNotMatch(review().textContent,/gain|receive|4 M€/i);
+ assert.ok(document.getElementById(field().getAttribute('aria-describedby'))===review().querySelector('p'));
+ assert.equal(review().querySelector('[role="status"],[aria-live]'),null);assert.equal(container.querySelectorAll('.board-svg').length,1);
+ const rules=button(review(),'Explain selected space');rules.focus();await click(rules);assert.equal(container.querySelector('.reference-body article h3').textContent,'Tharsis and placement');
+ await click(button(container,'Close'));assert.ok(document.activeElement===rules);
+ await select(container.querySelector('[data-panel="action"] .panel-position'),'board');await eventOn(container.querySelector('.divider-bottom'),'keydown',{key:'ArrowUp'});
+ field().focus();current=structuredClone(current);current.revision++;current.table.game.spaces.find(s=>s.a9==='D4').tileType=2;await render(element());
+ assert.ok(document.activeElement===field());assert.equal(field().value,target);assert.match(review().textContent,/Adjacent oceans: 1 \(E4\)/);
+ assert.equal(steel.value,'2');assert.equal(container.querySelector('[data-validation-field="payment.megacredits"]').value,'13');assert.equal(saved.length,0);
+ await click(container.querySelector('.confirm'));assert.equal(saved.length,1);
+ assert.equal(saved[0][1].response.responses[0].payment.steel,2);assert.equal(saved[0][1].response.responses[0].payment.megacredits,13);
+ assert.deepEqual(saved[0][1].response.responses[1],{type:'space',spaceId:target});
+ assert.deepEqual(Object.keys(JSON.parse(localStorage.getItem(LAYOUT_KEY))).sort(),['bottom','left','order','right']);
+});
+
+test('text placement reviews follow their own original paths through map inspection, colony selection and stale targets',async t=>{
+ const id=a9=>original.game.spaces.find(s=>s.a9===a9).id;
+ let current=room({type:'and',title:'Choose both spaces',options:[{type:'space',title:'Surface choice',spaces:[id('E5'),id('A1')]},{type:'space',title:'Off-Mars choice',spaces:['c01','c02']}]});
+ const saved=[],element=()=>gameElement(current,(...args)=>saved.push(args));const {container,render}=await mounted(t,element());
+ const group=path=>container.querySelector(`[data-prompt-path="${path}"]`),field=path=>group(path).querySelector('select'),review=path=>group(path).querySelector('.placement-review');
+ await select(field('0'),id('E5'));await select(field('1'),'c01');
+ assert.match(review('0').textContent,/Selected E5/);assert.match(review('1').textContent,/Selected Ganymede colony.*Adjacent oceans: 0/s);
+ assert.equal(field('1').options[1].textContent,'Ganymede colony · colony');assert.equal(field('1').options[2].textContent,'Phobos Space Haven · colony');
+ assert.notEqual(review('0').querySelector('p').id,review('1').querySelector('p').id);
+ await click(button(group('1'),'Choose on the main map'));await click(container.querySelector('[data-space-id="c02"]'));
+ assert.equal(field('0').value,id('E5'));assert.equal(field('1').value,'c02');assert.match(review('1').textContent,/Phobos Space Haven/);
+ await select(container.querySelector('.board-navigation select'),'all');await click(container.querySelector(`[data-space-id="${id('F5')}"]`));
+ assert.match(container.querySelector('.space-inspector').textContent,/F5/);assert.match(review('0').textContent,/Selected E5/);assert.match(review('1').textContent,/Phobos Space Haven/);
+ current=structuredClone(current);current.revision++;current.table.decision.options[0].spaces=[id('A1')];await render(element());
+ assert.equal(field('0').value,'');assert.equal(review('0'),null);assert.equal(field('0').getAttribute('aria-invalid'),'true');
+ assert.equal(document.getElementById(field('0').getAttribute('aria-describedby')).textContent,'Select a highlighted space.');assert.equal(field('1').value,'c02');
+ await click(button(container,'Review first issue'));assert.ok(document.activeElement===field('0'));
+ await select(field('0'),id('A1'));assert.equal(saved.length,0);await click(container.querySelector('.confirm'));
+ assert.deepEqual(saved[0][1].response.responses,[{type:'space',spaceId:id('A1')},{type:'space',spaceId:'c02'}]);
+});
+
+test('text placement review keeps missing board data explicit and retains the original offered identifier',async t=>{
+ let current=room({type:'space',title:'Choose the offered space',spaces:['future-space','c01']});const saved=[];
+ const element=()=>gameElement(current,(...args)=>saved.push(args));const {container,render}=await mounted(t,element());
+ const field=()=>container.querySelector('[data-validation-field="spaceId"]');await select(field(),'future-space');
+ const review=container.querySelector('.placement-review');assert.match(review.textContent,/Selected future-space.*Board details are unavailable/s);
+ assert.doesNotMatch(review.textContent,/Phobos|Adjacent oceans: 0|No printed bonus/);
+ current={...current,status:'paused'};await render(element());assert.equal(container.querySelector('.confirm').disabled,true);assert.equal(field().value,'future-space');
+ current={...current,status:'playing'};await render(element());assert.equal(saved.length,0);await click(container.querySelector('.confirm'));
+ assert.deepEqual(saved[0][1].response,{type:'space',spaceId:'future-space'});
+});
+
 test('keyboard map navigation moves the single tab stop among legal targets',async t=>{
  const {container}=await mounted(t,gameElement(room({type:'space',title:'Place an ocean',spaces})));
  const target=container.querySelector('[data-legal="true"][tabindex="0"]');
