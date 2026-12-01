@@ -1,8 +1,8 @@
 # UI/UX implementation evidence
 
-November 30, 2026 (America/New_York). This record follows the [UI/UX plan](UI_UX_IMPROVEMENT_PLAN.md). Versions 2–22 established the table/reference, management, adjustable-panel, action/recovery, eligibility, card-browsing, confirmation-review and display increments recorded below. **Version 23** adds optional turn sound from source `36a3f8c69f79e2af75c6518f780ef72e5ceddb11`. Native deployment and exact source provenance are confirmed in [RELEASE.md](RELEASE.md), with owner-only access preserved. The complete program remains in progress.
+November 30, 2026 (America/New_York). This record follows the [UI/UX plan](UI_UX_IMPROVEMENT_PLAN.md). Versions 2–23 established the table/reference, management, adjustable-panel, action/recovery, eligibility, card-browsing, confirmation-review and display increments recorded below. **Version 24** adds observed mandatory project-placement explanations from source `8226a33877ec0e5349842cf4df1fc4be7a7549c4`. Native deployment and exact source provenance are confirmed in [RELEASE.md](RELEASE.md), with owner-only access preserved. The complete program remains in progress.
 
-## Pending increment: mandatory project placement
+## Version 24: mandatory project placement
 
 Own ordinary-turn project cards now explain an observed empty placement list during their exact mandatory root city, greenery or special-tile play behavior. Capture matches the candidate player, board, placement type and original affordability options. The wrapper delegates once with the original arguments/receiver/result/error, and adds no scan or target identities. The wording says no legal placement is available with current resources and points to the card's placement rules; it does not claim the whole board is full. Payment, requirements and production failures retain their existing precedence.
 
@@ -10,7 +10,7 @@ Nested/optional alternatives are outside capture; a failed alternative cannot be
 
 The full application gate passes **267/267**, including the build, six-seat/full-game replay, Worker/D1, privacy/access-loss and retry/restart gates. The focused eligibility gate passes 29 checks and the new DOM journey passes separately. Three new engine checks cover eight cards across open, land-full, ocean-full, non-isolated and claimed-land states versus the unobserved engine; earlier-gate precedence, optional/nested/bespoke/fixed-location fallback and completed-ocean legality; and original errors, cleanup and projection privacy/read purity. The existing 208-project comparison adds an occupied-land state and counters for seven placement query methods, preserving calls, menus, warnings, costs and RNG. The DOM journey distinguishes unavailable Research Outpost from playable Restricted Area, links explanations to rules controls, retains an edited payment through rules/help focus and panel moves/resizing, and clears the reason when the actual offer becomes available. The earlier selected inherited-rule suite was not rerun.
 
-Native publication is pending. Finer bespoke/fixed-location/target explanations, independent content review, real browser audio, rendered/device/assistive-technology and six-human acceptance remain open. UX-16 and the broader UI/UX goal remain active.
+Native publication succeeded at 04:18:23 UTC on December 1 (11:18:23 p.m. EST on November 30); exact source and unchanged owner-only access are confirmed. No browser was opened or production game mutated. Finer bespoke/fixed-location/target explanations, independent content review, real browser audio, rendered/device/assistive-technology and six-human acceptance remain open. UX-16 and the broader UI/UX goal remain active.
 
 ## Version 23: optional turn sound
 

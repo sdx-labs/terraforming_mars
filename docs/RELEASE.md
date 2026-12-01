@@ -1,6 +1,24 @@
 # Private Site release record
 
-**Current release: version 23**, deployed successfully on December 1, 2026, at 04:05:08 UTC (November 30, 11:05:08 p.m. EST). It adds optional own-choice sound with explicit per-tab activation and cancellable playback. Earlier release provenance and hosted evidence are retained below.
+**Current release: version 24**, deployed successfully on December 1, 2026, at 04:18:23 UTC (November 30, 11:18:23 p.m. EST). It adds explanations for observed mandatory project-placement failures with links to placement rules. Earlier release provenance and hosted evidence are retained below.
+
+## Version 24: mandatory project placement
+
+| Item | Verified value |
+| --- | --- |
+| Source commit | `8226a33877ec0e5349842cf4df1fc4be7a7549c4` |
+| Saved version | `appgprj_6b0d9e90cdfc819189d70e26ce2587ce~appgver_3d344538d4388191bcc4791811425a97` |
+| Deployment | `appgdep_6b0e4a8aa8248191a7ca7966bae43f8b` |
+| Result | `succeeded` |
+| Local archive | `/workspace/terraforming-mars-ui-release-v24.tar` |
+| Archive SHA-256 | `0f691a0113e3d3175bfec55516f154fe932c6912657124d7c936175c88d1adba` |
+| Game rules adapter / catalog / schema | `2` / `2` / unchanged |
+
+Own ordinary-turn project cards explain an observed empty placement list for their mandatory root city, greenery or special-tile behavior. Capture matches the exact candidate, player, board, placement type and original affordability options, and adds no board query or target identities. Payment, requirement and production failures retain precedence. The wording reports no legal placement with current resources and links to the card's placement rules; it does not infer that the whole board is full. Optional/nested alternatives, bespoke checks and fixed locations retain a general explanation. Completed-ocean play remains legal where the engine permits other benefits. Prelude's bespoke Lava Tube Settlement placement is outside this increment.
+
+All **267/267** application checks pass, including the build, six-seat/full-game replay, Worker/D1, privacy/access-loss and retry/restart gates. The focused eligibility run passes 29 checks and the new DOM journey passes separately. Three new engine checks cover eight cards across five board states against the unobserved engine; earlier-gate precedence, conservative optional/bespoke/fixed-location handling and completed-ocean legality; and original errors, cleanup and projection privacy/read purity. The existing 208-project comparison adds occupied land and counters for seven placement-query methods, preserving calls, menus, warnings, costs and RNG. The new DOM journey checks rules-linked explanations, actual-offer precedence and edited-payment preservation through help and panel moves/resizing. The earlier selected inherited-rule suite was not rerun.
+
+Only an additive diagnostic reason changed; vendor, rules outcomes, commands, accepted-input order, adapter, catalog and schema remain unchanged. A clean deployment checkout built and pushed the exact source without force and read it back. Native publication succeeded at **04:18:23.816838 UTC**. `get_site_version` confirms version 24, its source and nine normalized archive files (1,873,920 bytes; normalized hash `58fe443566d60c0993c730d04c5c8cdd40a2d637a5bc6109becde2a4eb1459e4`). `get_site` confirms active status, one owner, no groups and zero external visitors. No browser was opened or production game mutated. Finer bespoke/fixed-location/target reasons, independent content review, real browser audio, rendered/device/assistive-technology and six-human acceptance remain open. UX-16 and the broader UI/UX goal remain active.
 
 ## Version 23: optional turn sound
 
