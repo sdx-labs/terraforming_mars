@@ -1,6 +1,24 @@
 # Private Site release record
 
-**Current release: version 31**, deployed successfully on December 1, 2026, at 06:05:53 UTC (1:05:53 a.m. EST). It improves map-label contrast, visible panel focus, keyboard reveal in long hands and unavailable-card readability. Earlier release provenance and hosted evidence are retained below.
+**Current release: version 32**, deployed successfully on December 1, 2026, at 06:28:46 UTC (1:28:46 a.m. EST). It starts fresh unrestricted map views on Mars and adds real six-session local browser recovery validation. Earlier release provenance and hosted evidence are retained below.
+
+## Version 32: initial map view and six-session browser recovery
+
+| Item | Verified value |
+| --- | --- |
+| Source commit | `f872442dad84c008174889df44f3d5f8124b2068` |
+| Saved version | `appgprj_6b0d9e90cdfc819189d70e26ce2587ce~appgver_4b4000eff70481919898d349456b0d7d` |
+| Deployment | `appgdep_6b0e6919232c8191879420a3a2fc2979` |
+| Result | `succeeded` |
+| Site | https://mars-private-table.deep-boar-8280.chatgpt.site |
+| Local archive SHA-256 | `d77f7e4c0afac0ef1416d4d1be5087f87246bc3bc57bd2d1f3269a40e777cc69` |
+| Audience | Owner only; unchanged |
+
+The new real multiplayer browser journey exposed a map default: fresh unrestricted views centered on the first serialized space, an off-Mars colony. They now begin at the central public E5 surface space, with safe surface/mapped fallbacks. Existing selection or inspection still wins, and placement choices keep their original order. A rendered regression reproduces version 31’s old roving target and verifies the corrected view, off-Mars keyboard inspection and retained inspection through zoom without a command. Before/after resumed-table captures were inspected.
+
+All **286/286** application checks, **14/14** rendered interface journeys and **1/1** integrated multiplayer journey pass. `npm run test:browser:integration` uses the actual client and Worker, packaged Drizzle migrations and persistent local D1. Six isolated browser contexts use synthetic dispatch identities; gameplay API projections are not mocked. The UI creates/joins a six-seat Prelude table, preserves 60 private starting project offers, excludes an outsider, buys a project for every seat and submits eight accepted decisions. A deliberately lost response is retried with the exact command, returning the original accepted revision without another saved input. Archive/restore before completion preserves the saved-game fingerprint. A new Worker and six new browser contexts recover identical per-seat projections, including ten private hand cards in the final run. Typed deletion before completion removes the game for every seat. No external browser requests occur. See [the browser guide](BROWSER_TESTING.md) for the test boundary and reproducible command. The selected inherited-rule suite was not rerun.
+
+Only initial map presentation, test tooling/fixtures and documentation change; rules, vendor, API, accepted-input order, saves, adapter 2, catalog 2 and schema are unchanged. The synthetic identity gateway and stdin-only control channel are never shipped. The clean separate deployment checkout built and pushed the exact source without force, and remote main was read back. Native publication succeeded at **06:28:46.335771 UTC**. `get_site_version` confirms version 32, its source and nine normalized archive files (1,884,160 bytes; normalized hash `a5b0a76b7dd20c38a1757995972e95b484135ddd65b586fb3aecf889179ee9b6`). `get_site` confirms active status, one owner, no groups and zero external visitors; the access policy is unchanged. No production game was mutated or user-facing preview opened. This local integration evidence does not establish hosted OAuth/sharing/recovery/capacity, a completed browser-driven game, actual devices, or six-human usability. Broader contrast/accessibility, browser audio and content acceptance remain open. The UI/UX goal stays active.
 
 ## Version 31: measured contrast and visible panel focus
 

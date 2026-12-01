@@ -2,7 +2,7 @@
 
 A persistent online table for Sean and friends, delivered through ChatGPT Sites. The first release covers the original game with Corporate Era and Prelude, private games for 2–6 players, and official solo play.
 
-**Current stage:** [Private Site version 31 is live](https://mars-private-table.deep-boar-8280.chatgpt.site), supporting six-player tables, solo, base/Corporate Era/Prelude, resumable decisions, archive/delete at any phase, and resizable/movable panels. The latest update brightens map labels, keeps keyboard focus visible inside panels and reveals focused controls in long hands. Unavailable cards retain readable rules links and explicit status. All 286 application checks and 13 rendered browser journeys pass, including keyboard-only decisions, native resize/drag, retained payments and targeted contrast measurements. Access remains owner-only. Version 1’s hosted create/action/resume evidence is preserved; remaining contrast/device, screen-reader, audio and six-person acceptance remain open. See [release evidence and next checks](docs/RELEASE.md).
+**Current stage:** [Private Site version 32 is live](https://mars-private-table.deep-boar-8280.chatgpt.site), supporting six-player tables, solo, base/Corporate Era/Prelude, resumable decisions, archive/delete at any phase, and resizable/movable panels. A fresh table view now opens on the surface of Mars while preserving selected or inspected targets. All 286 application checks, 14 rendered interface journeys and a real six-session client/Worker/D1 integration journey pass. The local integration test verifies private hands, accepted decisions, lost-response retry, unfinished lifecycle controls and six fresh browser resumes after a Worker restart. Access remains owner-only. Hosted sign-in/sharing, broader device/accessibility and six-person acceptance remain open. See [release evidence and next checks](docs/RELEASE.md).
 
 The sixth seat is an extended-table variant; the printed base game supports two to five people. The first multiplayer implementation supports all six seats from the beginning.
 
@@ -12,7 +12,7 @@ The next experience program is defined in the [UI/UX improvement plan](docs/UI_U
 
 Run `npm ci`, then `npm test` for the 286 application checks, including long engine journeys and actual Worker/D1 integration. Run `npm run test:rules` for the 969 selected inherited card checks; nine reviewed prompt assertions are updated during bundling for corrected resource-removal choices. `npm run test:rules:all-contexts` also runs the documented, currently failing Turmoil-only test. Builds use Node 24 or later.
 
-Run `npm run test:browser` for rendered Chromium workspace checks; see [browser setup and evidence limits](docs/BROWSER_TESTING.md).
+Run `npm run test:browser` for rendered Chromium workspace checks. Run `npm run test:browser:integration` for the separate real-client/Worker/D1 six-session journey, using synthetic local dispatch identities. See [browser setup and evidence limits](docs/BROWSER_TESTING.md).
 
 - [Development and implementation plan](docs/DEVELOPMENT_PLAN.md) — agreed scope, milestones, estimates, risks, and release criteria.
 - [Architecture](docs/ARCHITECTURE.md) — Sites hosting, authentication, rules engine, persistence, and multiplayer protocol.
