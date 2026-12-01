@@ -1,6 +1,26 @@
 # Private Site release record
 
-**Current release: version 8**, deployed successfully on December 1, 2026, at 01:01:52 UTC (November 30, 8:01:52 p.m. EST). It adds field-linked validation, draft-preserving issue review and explicit payment reset to the existing table, reference, game management and adjustable panels. Earlier release provenance and hosted evidence are retained below.
+**Current release: version 9**, deployed successfully on December 1, 2026, at 01:14:25 UTC (November 30, 8:14:25 p.m. EST). It adds direct panel shortcuts, destination focus and directional map navigation. Earlier release provenance and hosted evidence are retained below.
+
+## Version 9: direct panel focus and directional map navigation
+
+| Item | Verified value |
+| --- | --- |
+| Source commit | `3f1ba79d739fd99205a7026511bf60339f7d4668` |
+| Saved version | `appgprj_6b0d9e90cdfc819189d70e26ce2587ce~appgver_5b8bd1ba75c88191841044ef9928c16d` |
+| Deployment | `appgdep_6b0e1f6ba3c881918d4635ecc9bba80a` |
+| Result | `succeeded` |
+| Local archive | `/workspace/terraforming-mars-ui-release-v9.tar` |
+| Archive SHA-256 | `f72c92a8b3aeab2d1e8eec5ee388c2be22943cacd5dd338dccc0ed372ba49ead` |
+| Game rules adapter / catalog / schema | `2` / `2` / unchanged |
+
+Layout contains direct jumps to Hand, Mars, Decision and Players in their current order. The destination receives focus, the menu closes, and pending choices stay intact. Mobile navigation, player inspection and Choose on the main map use the same destination-focus behavior; a waiting decision remains reachable as a named panel. Escape closes Layout and restores its summary focus. Polling does not repeat a completed jump.
+
+Map arrows follow public hex geometry and stop at directional edges. Home/End reach reading-order boundaries; All spaces permits inspecting unavailable or occupied hexes during placement. Only the server's legal targets respond to Enter/Space selection, and confirmation remains separate. Focus is repaired when the current map target becomes unavailable, without taking it from another control. Focus descriptions no longer produce a duplicate inspector live announcement. Keyboard help is expandable, and all focused spaces have CSS markers.
+
+The focused geometry/render/DOM gate passed **42 checks**; the final full application gate passed **180/180** after the keyboard-help and modifier-key changes. Six new tests cover axes/edges, sparse targets, all 63 public spaces, inspection versus selection, changed target sets, pause, moved-panel shortcuts/mobile transitions and preserved manual overpayment, and waiting-panel focus. The separate deployment checkout built successfully. The earlier 969 selected inherited-rule result was not rerun. No rules, server API, save, vendor, adapter, catalog or schema change occurred.
+
+The clean deployment checkout was fast-forwarded, built and pushed without force; remote main was read back as the exact source above. Native publication succeeded. `get_site_version` confirms version 9, that source and nine normalized archive files. `get_site` confirms active status, one owner, no groups and zero external visitors. No browser was opened or production game mutated. The environment still reports the approved Site hostname absent from its enforced allowlist; no repeated grant request or workaround was attempted. UX-22 and the broader goal remain active: rendered/device, assistive-technology and comprehensive keyboard acceptance, independent content review and six-human validation are still open.
 
 ## Version 8: field-linked validation and issue navigation
 
