@@ -481,6 +481,84 @@ function actionRoom() {
  return current;
 }
 
+function tableauControl(container,label) {return [...container.querySelectorAll('.tableau-filter-controls label')].find(row=>row.textContent.startsWith(label))?.querySelector('select');}
+function tableauNames(container) {return [...container.querySelectorAll('.public-tableau .game-card .card-name')].map(card=>card.textContent);}
+function tableauCard(container,name) {return [...container.querySelectorAll('.public-tableau .game-card')].find(card=>card.querySelector('.card-name').textContent===name);}
+
+test('played-card browsing keeps stable cards, hidden action choices, payment drafts and original submission through panel moves',async t=>{
+ const current=actionRoom(),saved=[];const {container}=await mounted(t,gameElement(current,(...args)=>saved.push(args)));
+ const money=()=>[...container.querySelectorAll('.prompt-counter')].find(l=>l.textContent.startsWith('M€')).querySelector('input');
+ await input(money(),20);await click(container.querySelector('[aria-label="Inspect Player 1, you"]'));
+ const tardigrades=tableauCard(container,'Tardigrades');assert.match(tardigrades.textContent,/0 stored Microbe/);
+ await click(container.querySelector('.tableau-filter-toggle'));await select(tableauControl(container,'Sort played cards'),'name');
+ assert.deepEqual(tableauNames(container),['Ironworks','Media Group','Space Mirrors','Tardigrades']);assert.ok(tableauCard(container,'Tardigrades')===tardigrades,'sorting preserves the card DOM');
+ await select(tableauControl(container,'Card action'),'offered');assert.deepEqual(tableauNames(container),['Tardigrades']);
+ await click(tableauCard(container,'Tardigrades').querySelector('.card-select'));assert.equal(saved.length,0);
+ assert.equal(container.querySelector('.confirm').textContent,'Use Tardigrades action');
+ await input(container.querySelector('.public-tableau input[type=search]'),'Space');assert.deepEqual(tableauNames(container),[]);
+ assert.match(container.querySelector('.tableau-hidden-choice').textContent,/selected action, Tardigrades.*pending choice is unchanged/);
+ await click(button(container,'Mars'));assert.equal(container.querySelector('.public-player-detail').hidden,true);
+ await click(button(container,'Public tableaux'));assert.equal(container.querySelector('.public-tableau input[type=search]').value,'Space');
+ await select(container.querySelector('[data-panel="board"] .panel-position'),'hand');await eventOn(container.querySelector('.divider-bottom'),'keydown',{key:'ArrowUp'});
+ assert.match(container.querySelector('.tableau-hidden-choice').textContent,/Tardigrades/);assert.equal(container.querySelector('.confirm').textContent,'Use Tardigrades action');
+ await click(container.querySelector('.tableau-hidden-choice button'));assert.equal(document.activeElement,container.querySelector('.public-tableau input[type=search]'));
+ const rules=tableauCard(container,'Tardigrades').querySelector('.card-explain');rules.focus();await click(rules);await click(button(container,'Close'));assert.ok(document.activeElement===rules);
+ await click(button(container,'Play project card'));assert.equal(money().value,'20');
+ await click(tableauCard(container,'Tardigrades').querySelector('.card-select'));await click(container.querySelector('.confirm'));
+ assert.deepEqual(saved[0][1].response,{type:'or',index:2,response:{type:'card',cards:['Tardigrades']}});
+ assert.equal(localStorage.length,1);assert.deepEqual(Object.keys(JSON.parse(localStorage.getItem(LAYOUT_KEY))).sort(),['bottom','left','order','right']);
+ assert.doesNotMatch(localStorage.getItem(LAYOUT_KEY),/Tardigrades|Space|offered/);
+});
+
+test('opponent tableau filters distinguish public used history from legality and printed event tags from tag totals',async t=>{
+ let current=actionRoom();const other=current.table.players[1];
+ other.tableau=[{name:'Fish',resources:2},{name:'Tardigrades',resources:0},{name:'Space Mirrors'},{name:'Media Group'},{name:'Asteroid'},{name:'PhoboLog'},{name:'Business Empire'},{name:'Research'}];other.actionsThisGeneration=['Fish'];other.tags={science:2,event:1};
+ const {container,render}=await mounted(t,gameElement(current));await click(container.querySelector('[aria-label="Inspect Player 2"]'));await click(container.querySelector('.tableau-filter-toggle'));
+ assert.ok(![...tableauControl(container,'Card action').options].some(option=>option.value==='offered'));
+ await select(tableauControl(container,'Card action'),'unused');assert.deepEqual(tableauNames(container),['Tardigrades','Space Mirrors']);
+ assert.equal(container.querySelectorAll('.public-tableau .card-select').length,0);assert.match(container.querySelector('.tableau-view-note').textContent,/Not used does not mean available/);
+ assert.ok([...container.querySelectorAll('.public-tableau .card-action-state')].every(state=>state.dataset.state==='unused'));
+ await select(tableauControl(container,'Card action'),'used');assert.deepEqual(tableauNames(container),['Fish']);assert.match(container.querySelector('.public-tableau').textContent,/2 stored Animal/);
+ await select(tableauControl(container,'Card action'),'');await select(tableauControl(container,'Card type'),'event');await select(tableauControl(container,'Printed tag'),'space');assert.deepEqual(tableauNames(container),['Asteroid']);
+ assert.match(container.querySelector('.tableau-view-note').textContent,/printed tags, including tags on events/);
+ assert.equal(container.querySelector('.public-player-detail [aria-label="Explain science tag; 2 shown"]').textContent,'science ×2');
+ await click(button(container,'Reset played-card view'));await select(tableauControl(container,'Card type'),'corporation');assert.deepEqual(tableauNames(container),['PhoboLog']);
+ await select(tableauControl(container,'Card type'),'prelude');assert.deepEqual(tableauNames(container),['Business Empire']);
+ await click(button(container,'Reset played-card view'));await select(tableauControl(container,'Card action'),'unused');
+ current=structuredClone(current);delete current.table.players[1].actionsThisGeneration;await render(gameElement(current));
+ assert.deepEqual(tableauNames(container),[]);assert.match(container.querySelector('.tableau-view-note').textContent,/history is unavailable.*no used or unused state is assumed/);
+ await select(tableauControl(container,'Card action'),'used');assert.deepEqual(tableauNames(container),[]);
+ await select(tableauControl(container,'Card action'),'action');assert.deepEqual(tableauNames(container),['Fish','Tardigrades','Space Mirrors']);assert.equal(container.querySelectorAll('.public-tableau .card-action-state').length,0);
+ assert.equal(container.querySelectorAll('.public-tableau .card-select').length,0);
+});
+
+test('tableau view follows actual offers through archive and waiting while updates recover only removed-card focus',async t=>{
+ let current=actionRoom();const {container,render}=await mounted(t,gameElement(current));
+ await click(container.querySelector('[aria-label="Inspect Player 1, you"]'));await click(container.querySelector('.tableau-filter-toggle'));await select(tableauControl(container,'Card action'),'offered');
+ current={...current,status:'archived'};await render(gameElement(current));assert.deepEqual(tableauNames(container),['Tardigrades']);assert.equal(container.querySelector('.public-tableau .card-select').disabled,true);
+ assert.match(container.querySelector('.tableau-view-note').textContent,/Game archived; selection is disabled/);
+ current={...current,status:'playing'};await render(gameElement(current));container.querySelector('.public-tableau .card-explain').focus();
+ current=structuredClone(current);current.revision++;current.table.players[0].actionsThisGeneration.push('Tardigrades');current.table.decision.options[2].cards=[];await render(gameElement(current));
+ assert.deepEqual(tableauNames(container),[]);assert.equal(document.activeElement,container.querySelector('.public-tableau input[type=search]'));
+ await select(tableauControl(container,'Card action'),'used');assert.deepEqual(tableauNames(container),['Tardigrades','Ironworks']);
+ current=structuredClone(current);current.table.game.generation++;current.table.players[0].actionsThisGeneration=[];
+ const decisionHeading=container.querySelector('.decision-title h2');decisionHeading.focus();await render(gameElement(current));assert.ok(document.activeElement===decisionHeading,'an update does not steal decision focus');assert.deepEqual(tableauNames(container),[]);
+ await select(tableauControl(container,'Card action'),'offered');current=structuredClone(current);current.table.decision=null;current.table.actionContext=undefined;await render(gameElement(current));
+ assert.deepEqual(tableauNames(container),[]);assert.match(container.querySelector('.tableau-view-note').textContent,/Waiting or another choice may offer no card actions/);
+ await eventOn(tableauControl(container,'Card action'),'keydown',{key:'Escape'});assert.equal(container.querySelector('.tableau-filter-toggle').getAttribute('aria-expanded'),'false');assert.equal(document.activeElement,container.querySelector('.tableau-filter-toggle'));
+});
+
+test('played-card filters reset across inspected owners, tables and seats without saving searches',async t=>{
+ let current=actionRoom();current.table.players[1].tableau=[{name:'Fish'}];current.table.players[1].actionsThisGeneration=[];
+ const {container,render}=await mounted(t,gameElement(current));await click(container.querySelector('[aria-label="Inspect Player 1, you"]'));
+ await input(container.querySelector('.public-tableau input[type=search]'),'Tardigrades');await click(container.querySelector('.tableau-filter-toggle'));await select(tableauControl(container,'Card action'),'offered');
+ await select(container.querySelector('.public-player-detail>label select'),current.table.players[1].color);assert.deepEqual(tableauNames(container),['Fish']);assert.equal(container.querySelector('.public-tableau input[type=search]').value,'');assert.equal(container.querySelector('.tableau-filter-toggle').getAttribute('aria-expanded'),'false');
+ await select(container.querySelector('.public-player-detail>label select'),current.table.color);assert.equal(tableauNames(container).length,4);assert.equal(container.querySelectorAll('.tableau-view-status').length,0);
+ await input(container.querySelector('.public-tableau input[type=search]'),'Private search');current={...current,id:'g-another-table'};await render(gameElement(current));assert.equal(container.querySelector('.public-tableau input[type=search]').value,'');
+ await input(container.querySelector('.public-tableau input[type=search]'),'Another search');current=structuredClone(current);current.table.seatId='p-1';current.table.color=current.table.players[1].color;await render(gameElement(current));assert.equal(container.querySelector('.public-tableau input[type=search]').value,'');
+ assert.equal(localStorage.length,1);assert.doesNotMatch(localStorage.getItem(LAYOUT_KEY),/search|Tardigrades|Fish|offered/);
+});
+
 test('grouped turn choices keep protocol indices and choosing a tableau action preserves an edited payment',async t=>{
  const current=actionRoom(),saved=[];
  const {container}=await mounted(t,gameElement(current,(...args)=>saved.push(args)));

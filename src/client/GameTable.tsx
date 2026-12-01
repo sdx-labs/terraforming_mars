@@ -8,13 +8,13 @@ import Activity, {RecentActivity} from './Activity';
 import TableManagement from './TableManagement';
 import {focusWorkspacePanel, useWorkspaceLayout, WorkspaceControls, WorkspaceDividers, WorkspacePanel} from './Workspace';
 import {PANEL_IDS, type PanelId} from './table-layout';
-import Card, {TagList} from './Card';
+import {TagList} from './Card';
 import Hand from './Hand';
+import PublicTableau from './PublicTableau';
 import {useReference} from './reference-context';
 import {initialResponse, LABELS, UNIT_KEYS, messageText, responseIssues, type ResponseIssue} from './prompt-logic';
-import {confirmLabel, currentChoice, reconcileDraft, selectCardAction, setSpace, spaceChoices} from './table-state';
+import {confirmLabel, currentChoice, reconcileDraft, setSpace, spaceChoices} from './table-state';
 import {focusIssue, issueContext} from './validation';
-import {playedCardActionState} from './action-state';
 import {resolutionSourceLabel} from '../shared/resolution-context';
 import type {Catalog} from './reference-data';
 
@@ -114,16 +114,11 @@ export default function GameTable({room,catalog,disabled,managementDisabled=disa
       <nav className="table-view-nav" aria-label="Table information">{[['board',table.game.phase==='end'?'Results':'Mars'],['players','Public tableaux'],['objectives','Objectives'],['history','Activity']].map(([id,label])=><button type="button" key={id} aria-pressed={view===id} className={view===id?'selected':''} onClick={()=>setView(id)}>{label}</button>)}</nav>
       {table.game.phase==='end'&&view==='board'?<Results room={room} command={command} disabled={disabled}/>:<>
         {view==='board'&&<>{placement&&resolutionLabel&&<p className="placement-context">Resolving {resolutionLabel}</p>}<Board spaces={table.game.spaces} players={table.players} allowed={disabled||paused?[]:placement?.prompt.spaces??[]} selected={placement?.value.spaceId} onSelect={placement&&!disabled&&!paused?spaceId=>update(setSpace(value,placement.path,spaceId)):undefined}/></>}
-        {view==='players'&&<section className="table-detail"><label>Public player<select value={inspectPlayer} onChange={e=>setInspectPlayer(e.target.value)}>{table.players.map((p:any)=><option key={p.color} value={p.color}>{p.name}</option>)}</select></label><ResourceStrip player={publicPlayer}/><h3>Public tags <button type="button" className="text-button" onClick={()=>help.topic('tags')}>Tag rules</button></h3><TagList explain tags={Object.entries(publicPlayer.tags).flatMap(([tag,count])=>Array(Number(count)).fill(tag))}/><h2>{publicPlayer.name} · Played cards</h2><div className="card-grid">{publicPlayer.tableau.map((card:any,i:number)=>{
-          const response=publicPlayer.color===table.color?selectCardAction(prompt,card.name):null;
-          return <Card key={`${card.name}-${i}`} card={card} catalog={catalog}
-            actionState={playedCardActionState(table,publicPlayer,card.name,catalog,actionBlocked)}
-            selected={!!response&&selecting?.prompt.selectBlueCardAction===true&&selecting?.value.cards?.includes(card.name)}
-            disabled={disabled||paused} selectLabel="Choose action"
-            select={response?()=>chooseFromCard(response):undefined}/>;
-        })}</div>{!publicPlayer.tableau.length&&<p>No cards played yet.</p>}</section>}
         {view==='objectives'&&<section className="table-detail"><Objectives table={table} soloTR={room.settings.soloTR} onInspect={showPlayer}/></section>}
       </>}
+      <section className="table-detail public-player-detail" hidden={view!=='players'}><label>Public player<select value={publicPlayer.color} onChange={e=>setInspectPlayer(e.target.value)}>{table.players.map((p:any)=><option key={p.color} value={p.color}>{p.name}</option>)}</select></label><ResourceStrip player={publicPlayer}/><h3>Public tags <button type="button" className="text-button" onClick={()=>help.topic('tags')}>Tag rules</button></h3><TagList explain tags={Object.entries(publicPlayer.tags).flatMap(([tag,count])=>Array(Number(count)).fill(tag))}/>
+        <PublicTableau key={`${room.id}:${table.seatId}:${publicPlayer.color}`} table={table} owner={publicPlayer} catalog={catalog} active={view==='players'} selected={selecting?.prompt.selectBlueCardAction===true?selecting?.value.cards?.[0]:undefined} disabled={disabled||paused} blocked={actionBlocked} choose={chooseFromCard}/>
+      </section>
       <Activity key={`${room.id}:${table.seatId}`} history={table.history} players={table.players} spaces={table.game.spaces} catalog={catalog} active={view==='history'} onInspect={showPlayer}/>
     </main>),action:(<aside className="action-region" aria-label="Your decision">
       {paused&&<p className="notice" role="status">{archived?'This game is archived. Its progress is saved; the host can restore it from Manage game.':'Table paused by the host. Saved choices are preserved.'}</p>}
