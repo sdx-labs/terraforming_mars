@@ -14,6 +14,7 @@ import {actionContext} from './action-context';
 import {prepareResolution, acceptResolution, resolutionContext} from './resolution-context';
 import {requiredDecisionColors} from './progress';
 import type {AwardScoreBasis} from '../shared/objectives';
+import {projectHistory} from './history';
 
 markAsLiveServer();
 globalInitialize();
@@ -130,8 +131,7 @@ export function projectGame(game: Game, seatId: string, revision: number) {
     offers: {corporations: model.dealtCorporationCards, preludes: model.dealtPreludeCards, projects: model.dealtProjectCards},
     draftedCards: model.draftedCards,
     pendingPreludes: model.preludeCardsInHand,
-    history: game.gameLog.filter(log => log.playerId === undefined || log.playerId === player.id)
-      .map(log => ({message: log.message, data: log.data, type: log.type})),
+    history: projectHistory(game.gameLog,player.id),
     decision: model.waitingFor && !draftPickSaved ? {...model.waitingFor, optional: player.getWaitingFor()?.optional ?? false} : null,
     actionContext: actionContext(player),
     resolutionContext: resolutionContext(player),

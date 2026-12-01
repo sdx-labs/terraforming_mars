@@ -31,6 +31,13 @@ function assertSixPrivateViews(game, revision) {
   const publicNames = new Set(game.players.flatMap(player => names(player.tableau.asArray())));
   for (const viewer of game.players) {
     const view = projectGame(game, viewer.id, revision);
+    const visibleLogs=game.gameLog.filter(log=>log.playerId===undefined||log.playerId===viewer.id);
+    assert.equal(view.history.length,visibleLogs.length);
+    view.history.forEach((entry,index)=>{
+      assert.equal(entry.sequence,index+1);
+      assert.equal(entry.visibility,visibleLogs[index].playerId===undefined?'public':'private');
+      assert.equal(Object.hasOwn(entry,'timestamp'),false);assert.equal(Object.hasOwn(entry,'playerId'),false);
+    });
     const own = new Set(privateNames(viewer));
     assert.equal(view.players.length, 6);
     assert.deepEqual(names(view.hand), names(viewer.cardsInHand));

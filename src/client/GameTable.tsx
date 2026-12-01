@@ -4,13 +4,13 @@ import Prompt from './Prompt';
 import WaitingDecision from './WaitingDecision';
 import ResolutionContext from './ResolutionContext';
 import Objectives from './Objectives';
+import Activity, {RecentActivity} from './Activity';
 import TableManagement from './TableManagement';
 import {focusWorkspacePanel, useWorkspaceLayout, WorkspaceControls, WorkspaceDividers, WorkspacePanel} from './Workspace';
 import {PANEL_IDS, type PanelId} from './table-layout';
 import Card, {TagList} from './Card';
 import {useReference} from './reference-context';
 import {initialResponse, LABELS, UNIT_KEYS, messageText, responseIssues, type ResponseIssue} from './prompt-logic';
-import {messageText as historyText} from './state';
 import {confirmLabel, currentChoice, reconcileDraft, selectCardAction, selectProject, setSpace, spaceChoices} from './table-state';
 import {focusIssue, issueContext} from './validation';
 import {playedCardActionState} from './action-state';
@@ -37,7 +37,7 @@ function Tracks({table,soloTR}: {table:any;soloTR:boolean}) {
   </div>;
 }
 
-function PlayerRail({table,onInspect,onCompare}: {table:any;onInspect:(color:string)=>void;onCompare:()=>void}) {
+function PlayerRail({table,onInspect,onCompare,onActivity}: {table:any;onInspect:(color:string)=>void;onCompare:()=>void;onActivity:()=>void}) {
   const help=useReference();
   const simultaneous=['research','drafting'].includes(table.game.phase);
   return <aside className="player-rail" aria-label="All players"><h2>Players <span>{table.players.length}</span></h2>
@@ -49,6 +49,7 @@ function PlayerRail({table,onInspect,onCompare}: {table:any;onInspect:(color:str
       <h3>Awards <button type="button" className="text-button" onClick={()=>help.topic('awards')}>Rules</button></h3><span>{table.game.awards.filter((x:any)=>x.playerName||x.color).length} / 3 funded</span>
       </>}
     </div>
+    <RecentActivity history={table.history} players={table.players} spaces={table.game.spaces} onOpen={onActivity}/>
   </aside>;
 }
 
@@ -109,7 +110,7 @@ export default function GameTable({room,catalog,disabled,managementDisabled=disa
   const publicPlayer=table.players.find((p:any)=>p.color===inspectPlayer)??own;
   const showBoard=(path:number[])=>{setSpacePath(path);jumpToPanel('board');};
   const showPlayer=(color:string)=>{setInspectPlayer(color);jumpToPanel('board','players');};
-  const panels={players:(<PlayerRail table={table} onInspect={showPlayer} onCompare={()=>jumpToPanel('board','objectives')}/>),board:(<main className="board-workspace" id="mars-workspace">
+  const panels={players:(<PlayerRail table={table} onInspect={showPlayer} onCompare={()=>jumpToPanel('board','objectives')} onActivity={()=>jumpToPanel('board','history')}/>),board:(<main className="board-workspace" id="mars-workspace">
       <nav className="table-view-nav" aria-label="Table information">{[['board',table.game.phase==='end'?'Results':'Mars'],['players','Public tableaux'],['objectives','Objectives'],['history','Activity']].map(([id,label])=><button type="button" key={id} aria-pressed={view===id} className={view===id?'selected':''} onClick={()=>setView(id)}>{label}</button>)}</nav>
       {table.game.phase==='end'&&view==='board'?<Results room={room} command={command} disabled={disabled}/>:<>
         {view==='board'&&<>{placement&&resolutionLabel&&<p className="placement-context">Resolving {resolutionLabel}</p>}<Board spaces={table.game.spaces} players={table.players} allowed={disabled||paused?[]:placement?.prompt.spaces??[]} selected={placement?.value.spaceId} onSelect={placement&&!disabled&&!paused?spaceId=>update(setSpace(value,placement.path,spaceId)):undefined}/></>}
@@ -122,8 +123,8 @@ export default function GameTable({room,catalog,disabled,managementDisabled=disa
             select={response?()=>chooseFromCard(response):undefined}/>;
         })}</div>{!publicPlayer.tableau.length&&<p>No cards played yet.</p>}</section>}
         {view==='objectives'&&<section className="table-detail"><Objectives table={table} soloTR={room.settings.soloTR} onInspect={showPlayer}/></section>}
-        {view==='history'&&<section className="table-detail"><h2>Table activity</h2>{table.history.length?<ol className="history">{[...table.history].reverse().map((e:any,i:number)=><li key={i}>{historyText(e,table.players)}</li>)}</ol>:<p>Activity will appear after the first choices.</p>}</section>}
       </>}
+      <Activity key={`${room.id}:${table.seatId}`} history={table.history} players={table.players} spaces={table.game.spaces} catalog={catalog} active={view==='history'} onInspect={showPlayer}/>
     </main>),action:(<aside className="action-region" aria-label="Your decision">
       {paused&&<p className="notice" role="status">{archived?'This game is archived. Its progress is saved; the host can restore it from Manage game.':'Table paused by the host. Saved choices are preserved.'}</p>}
       {!prompt?<WaitingDecision table={table}/>:<>

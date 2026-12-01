@@ -583,9 +583,75 @@ test('solo objective comparison replaces multiplayer slots and retains the chose
  assert.equal(container.querySelector('.objective-card'),null);
 });
 
+test('activity visibility, typed mentions, generation search and reference links preserve the pending payment',async t=>{
+ const current=room({type:'projectCard',title:'Play a project',cards:[{name:'Mining Area',calculatedCost:17}]}),saved=[];
+ current.table.history=[
+   {sequence:1,visibility:'public',generation:1,type:1,message:'Generation ${0}',data:[{type:1,value:'1'}]},
+   {sequence:2,visibility:'public',generation:1,message:'${0} played ${1}',data:[{type:2,value:'red'},{type:3,value:'Mining Area'}]},
+   {sequence:3,visibility:'private',generation:1,message:'${0} drew ${1}',data:[{type:2,value:'red'},{type:14,value:['Fish','Tardigrades']}]},
+   {sequence:4,visibility:'public',generation:1,message:'${0} removed 1:r:plants: from ${1}',data:[{type:2,value:'green'},{type:2,value:'red'}]},
+   {sequence:5,visibility:'public',generation:1,message:'Raw ${0} ${1}',data:[{type:1,value:'red'},{type:1,value:'<img src=x onerror=alert(1)>'}]},
+   {sequence:6,message:'Legacy event',data:[]},
+ ];
+ const {container}=await mounted(t,gameElement(current,(...args)=>saved.push(args)));
+ const field=name=>[...container.querySelectorAll('.prompt-counter')].find(l=>l.textContent.startsWith(name))?.querySelector('input');
+ await input(field('Steel'),2);assert.doesNotMatch(container.querySelector('.recent-activity').textContent,/Fish|Tardigrades/);
+ assert.match(container.querySelector('.recent-activity').textContent,/Raw red/);assert.equal(container.querySelector('img'),null);
+ await click(button(container,'View activity'));assert.equal(document.activeElement,container.querySelector('.activity-heading'));
+ const activity=container.querySelector('.activity-panel'),filter=label=>[...activity.querySelectorAll('label')].find(l=>l.textContent.startsWith(label)).querySelector('input,select');
+ assert.equal(activity.querySelectorAll('li').length,5);assert.ok(activity.querySelector('[aria-label="Generation 1 events"]'));
+ await select(filter('Visibility'),'private');assert.equal(activity.querySelectorAll('li').length,1);assert.match(activity.querySelector('li').textContent,/Only you.*Fish, Tardigrades/);
+ const card=activity.querySelector('[aria-label="Explain Fish from activity"]');card.focus();await click(card);assert.ok(container.querySelector('.reference-panel'));
+ await click(button(container,'Close'));assert.equal(document.activeElement,card);
+ await select(filter('Visibility'),'all');await select(filter('Player mentioned'),'red');assert.equal(activity.querySelectorAll('li').length,3,'mentions include the target, not an inferred actor or a raw color word');
+ await input(filter('Search activity'),'FISH');assert.equal(activity.querySelectorAll('li').length,1);
+ await click(activity.querySelector('[aria-label="Inspect Player 1 from activity"]'));
+ assert.equal(activity.hidden,true);assert.equal(document.activeElement,container.querySelector('.table-detail select'));
+ await click(button(container,'Activity'));assert.equal(filter('Search activity').value,'FISH');assert.equal(activity.querySelectorAll('li').length,1);
+ await click(button(activity,'Clear filters'));await select(filter('Generation'),'unmarked');assert.match(activity.querySelector('li').textContent,/RecordedLegacy event/);
+ assert.equal(activity.querySelector('time'),null);assert.equal(saved.length,0);assert.equal(field('Steel').value,'2');assert.equal(field('M€').value,'13');
+ await click(container.querySelector('.confirm'));assert.equal(saved[0][1].response.payment.steel,2);assert.equal(saved[0][1].response.payment.megacredits,13);
+});
+
+test('new activity waits for review, retains focused entries and pages older events without invented times',async t=>{
+ let current=room(null);const entry=sequence=>({sequence,visibility:'public',generation:2,message:'${0} played ${1}, event ${2}',data:[{type:2,value:'green'},{type:3,value:'Fish'},{type:1,value:String(sequence)}]});
+ current.table.history=Array.from({length:105},(_,i)=>entry(i+1));
+ const {container,render}=await mounted(t,gameElement(current));await click(button(container,'Activity'));
+ const activity=container.querySelector('.activity-panel');assert.equal(activity.querySelectorAll('li').length,50);
+ assert.equal(activity.querySelector('li').dataset.eventSequence,'105');
+ const focused=activity.querySelector('[data-event-sequence="80"] [aria-label="Explain Fish from activity"]');focused.focus();
+ current=structuredClone(current);current.revision++;current.table.history.push(entry(106),entry(107),entry(108));await render(gameElement(current));
+ assert.equal(document.activeElement,focused);assert.equal(activity.querySelector('[data-event-sequence="108"]'),null);
+ assert.match(activity.querySelector('[role=status]').textContent,/3 new recorded events available/);
+ assert.equal(activity.querySelector('.history').hasAttribute('aria-live'),false);
+ await click(button(activity,'Show new events'));assert.equal(document.activeElement,activity.querySelector('h2'));
+ assert.equal(activity.querySelector('li').dataset.eventSequence,'108');assert.equal(activity.querySelectorAll('li').length,50);
+ await click(button(activity,'Show older events'));assert.equal(activity.querySelectorAll('li').length,100);
+ await click(button(activity,'Show older events'));assert.equal(activity.querySelectorAll('li').length,108);assert.equal(button(activity,'All matching events shown').disabled,true);
+ await render(gameElement({...current,revision:current.revision+1}));assert.equal(activity.querySelectorAll('li').length,108);assert.equal(activity.querySelector('[role=status]'),null);
+ assert.equal(activity.querySelector('time'),null);
+});
+
+test('activity preferences survive panel moves but clear when the table or seat changes',async t=>{
+ let current=room(null);current.table.history=[{sequence:1,visibility:'private',generation:1,message:'Private old-seat note',data:[]}];
+ const {container,render}=await mounted(t,gameElement(current));await click(button(container,'Activity'));
+ let activity=container.querySelector('.activity-panel'),query=activity.querySelector('input');await input(query,'old-seat');
+ await select(container.querySelector('[data-panel="board"] .panel-position'),'players');
+ assert.equal(container.querySelector('.activity-panel'),activity);assert.equal(query.value,'old-seat');
+ assert.ok(!localStorage.getItem(LAYOUT_KEY).includes('old-seat'));assert.equal(sessionStorage.length,0);
+ current=structuredClone(current);current.table.seatId='p-1';current.table.color='green';current.table.history=[{sequence:1,visibility:'private',generation:1,message:'Private new-seat note',data:[]}];
+ await render(gameElement(current));activity=container.querySelector('.activity-panel');assert.equal(activity.querySelector('input').value,'');
+ assert.match(activity.textContent,/new-seat/);assert.doesNotMatch(activity.textContent,/old-seat/);
+ await input(activity.querySelector('input'),'new-seat');
+ current=structuredClone(current);current.id='g-another-table-12345678';current.table.history=[];
+ await render(gameElement(current));activity=container.querySelector('.activity-panel');assert.equal(activity.querySelector('input').value,'');assert.doesNotMatch(activity.textContent,/new-seat/);
+ assert.match(activity.textContent,/Activity will appear after the first recorded events/);
+});
+
 for(const deniedStatus of [403,404])test(`catalog retry restores the actual App and HTTP ${deniedStatus} clears contextual private details`,async t=>{
  const old=globalThis.fetch;t.after(()=>{globalThis.fetch=old;history.replaceState(null,'','/');sessionStorage.clear();});
  const current=room({type:'card',title:'Choose a project',min:1,max:1,cards:[{name:'Mining Area'}]});
+ current.table.history=[{sequence:1,visibility:'private',generation:1,message:'Private activity token ${0}',data:[{type:3,value:'Fish'}]}];
  history.replaceState(null,'',`/#/table/${current.id}`);
  let catalogs=0,denied=false;
  globalThis.fetch=async url=>{
@@ -600,9 +666,10 @@ for(const deniedStatus of [403,404])test(`catalog retry restores the actual App 
  assert.ok(button(container,'Retry card reference'));
  await click(button(container,'Retry card reference'));
  const radio=container.querySelector('.prompt-card input');await click(radio);
- await click(container.querySelector('.prompt-card .card-explain'));assert.ok(container.querySelector('[role="dialog"]'));
+ await click(button(container,'Activity'));await click(container.querySelector('[aria-label="Explain Fish from activity"]'));assert.ok(container.querySelector('[role="dialog"]'));
  denied=true;await act(async()=>{window.dispatchEvent(new Event('focus'));await new Promise(resolve=>setTimeout(resolve,20));});
  assert.equal(container.querySelector('[role="dialog"]'),null);assert.equal(container.querySelector('.prompt-card'),null);
+ assert.equal(container.querySelector('.activity-panel'),null);assert.doesNotMatch(container.textContent,/Private activity token/);
  assert.ok(button(container,'All tables'));
 });
 

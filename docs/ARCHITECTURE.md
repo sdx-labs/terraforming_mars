@@ -108,6 +108,8 @@ Apply same-origin/CSRF protections to cookie-authenticated writes, validate requ
 
 Award comparison adds `game.awards[].scoreBasis` as presentation metadata on the authorized view. It labels the existing upstream award counts as current, after-production estimates, or final. It is not stored in the room or journal, invokes no action callback, and does not expose private VP totals. Milestone condition flags remain distinct from affordability and the actual offered command; clients compare public counts without calculating an authoritative result.
 
+History projection retains only public and viewer-reserved records before assigning viewer-relative sequence numbers. Additive visibility and generation metadata never includes reserved identities, global log offsets or replay-generated timestamps. Generation follows explicit public markers. Activity filters/paging are client presentation only; the table response still contains complete authorized history, and no seen-event cursor or private search text is stored in browser preferences or the durable room.
+
 ## Synchronization and recovery
 
 Poll a lightweight version or view endpoint while the table is visible. Begin around two seconds, back off when idle, stop while hidden, and refresh immediately on focus. Request only newer visible events where appropriate. Keep board changes revision-ordered and avoid applying an older response after a newer one.

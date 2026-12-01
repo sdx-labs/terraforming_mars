@@ -12,6 +12,8 @@ Version 9 publishes locally verified direct panel shortcuts, destination focus o
 
 Version 10 publishes locally verified six-seat milestone/award comparison, production-estimate labels, tied standings, funding limits, public-player links and solo/completed-game paths. All 187 application checks pass; visual/human acceptance remains open.
 
+The activity increment is locally verified with 193 passing checks. Public/own entries, explicit generation groups, typed links and filters, latest-public context and stable review/paging are implemented. Publication is pending; visual/device/assistive-technology acceptance remains open.
+
 - [x] Audit current layout, cards/reference, turn flow, recovery, and accessibility from source; distinguish visual verification limits.
 - [x] Define desktop/tablet/phone layouts, card and object-help coverage, implementation dependencies, and measurable acceptance.
 - [ ] A: Validate representative fixtures, wireframes, and design tokens.
