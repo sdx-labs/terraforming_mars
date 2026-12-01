@@ -1,4 +1,4 @@
-import React, {useEffect, useId, useRef, useState} from 'react';
+import React, {useCallback, useEffect, useId, useRef, useState} from 'react';
 import {ReferenceContext} from './reference-context';
 import {RULE_TOPICS, cardSearchText, referenceMatches, topicSearchText, type Catalog, type RuleTopic} from './reference-data';
 import {CardContent} from './Card';
@@ -7,18 +7,31 @@ export default function ReferenceProvider({catalog, notes=[], children}: {catalo
   const [open,setOpen]=useState(false),[query,setQuery]=useState(''),[selection,setSelection]=useState<{card?:any;topic?:string}>({});
   const priorFocus=useRef<HTMLElement|null>(null),closeButton=useRef<HTMLButtonElement>(null),search=useRef<HTMLInputElement>(null),detail=useRef<HTMLElement>(null);
   const focusRequest=useRef<'close'|'search'|'detail'|null>(null);
+  const focusFallback=useRef<(()=>void)|null>(null);
+  const registerFocusFallback=useCallback((callback:()=>void)=>{
+    focusFallback.current=callback;
+    return ()=>{if(focusFallback.current===callback)focusFallback.current=null;};
+  },[]);
   const heading=useId();
   const topics:RuleTopic[]=[...RULE_TOPICS,...notes.map((text,i)=>({id:`note-${i+1}`,title:`Rules note ${i+1}`,category:'Clarifications',text}))];
   const navigate=(next:{card?:any;topic?:string})=>{focusRequest.current=next.card||next.topic?'detail':'search';setSelection(next);setQuery('');};
   const show=(next:{card?:any;topic?:string})=>{if(!open){priorFocus.current=document.activeElement as HTMLElement;focusRequest.current='close';setSelection(next);setQuery('');setOpen(true);}else navigate(next);};
-  const close=()=>{setOpen(false);priorFocus.current?.focus();};
+  const close=()=>{
+    setOpen(false);
+    const origin=priorFocus.current;priorFocus.current=null;
+    if(origin?.isConnected&&origin!==document.body&&!origin.closest('[hidden],[inert]')&&!origin.matches(':disabled')){
+      origin.focus();
+      if(document.activeElement===origin)return;
+    }
+    focusFallback.current?.();
+  };
   useEffect(()=>{if(open&&focusRequest.current){({close:closeButton,search,detail}[focusRequest.current]).current?.focus();focusRequest.current=null;}},[open,selection]);
   const topic=topics.find(t=>t.id===selection.topic);
   const related=(topic?.related??[]).flatMap(id=>{const found=topics.find(t=>t.id===id);return found?[found]:[];});
   const browsing=open&&!selection.card&&!topic;
   const matchingTopics=browsing?topics.filter(t=>referenceMatches(query,topicSearchText(t))):[];
   const matchingCards=browsing?Object.values(catalog).filter(c=>referenceMatches(query,cardSearchText(c))).sort((a,b)=>a.name.localeCompare(b.name)):[];
-  return <ReferenceContext.Provider value={{topic:id=>show({topic:id}),card:card=>show({card}),browse:()=>show({})}}>
+  return <ReferenceContext.Provider value={{topic:id=>show({topic:id}),card:card=>show({card}),browse:()=>show({}),isOpen:open,registerFocusFallback}}>
     {children}
     {open&&<aside className="reference-panel" role="dialog" aria-modal="false" aria-labelledby={heading} onKeyDown={e=>{if(e.key==='Escape'){e.stopPropagation();close();}}}>
       <header><div><span className="eyebrow">Base · Corporate Era · Prelude</span><h2 id={heading}>Rules & reference</h2></div><button ref={closeButton} type="button" onClick={close} aria-label="Close rules reference">Close</button></header>

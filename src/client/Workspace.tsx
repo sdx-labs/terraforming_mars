@@ -54,7 +54,7 @@ type Workspace=ReturnType<typeof useWorkspaceLayout>;
 
 export function focusWorkspacePanel(root:HTMLElement|null,id:PanelId) {
   const panel=root?.querySelector<HTMLElement>(`[data-panel="${id}"]`);
-  const entry={players:'.player-summary',board:'[data-space-id][tabindex="0"], .table-detail:not([hidden]) select, .objectives-heading, .activity-panel:not([hidden]) .activity-heading',action:'.decision-title h2',hand:'.hand-dock input'}[id];
+  const entry={players:'.player-summary',board:'[data-space-id][tabindex="0"], .table-detail:not([hidden]) select, .objectives-heading, .activity-panel:not([hidden]) .activity-heading, .results h2',action:'.decision-title h2',hand:'.hand-dock input'}[id];
   (panel?.querySelector<HTMLElement>(entry)??panel)?.focus();
 }
 

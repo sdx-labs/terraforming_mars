@@ -64,7 +64,7 @@ function Results({room,command,disabled}:any) {
   const table=room.table,solo=soloObjective(table,room.settings.soloTR);
   const players=[...table.players].sort((a:any,b:any)=>b.score.total-a.score.total||b.resources.megacredits-a.resources.megacredits);
   const leaders=players.filter((p:any)=>p.score.total===players[0].score.total&&p.resources.megacredits===players[0].resources.megacredits);
-  return <section className="results"><h2>{solo?solo.result:`${leaders.map((p:any)=>p.name).join(' & ')} ${leaders.length>1?'share the win':'wins'}`}</h2>
+  return <section className="results"><h2 tabIndex={-1}>{solo?solo.result:`${leaders.map((p:any)=>p.name).join(' & ')} ${leaders.length>1?'share the win':'wins'}`}</h2>
     {solo&&<SoloObjective progress={solo}/>}
     <div className="table-scroll"><table><thead><tr>{['Player','Total','TR','Cards','Greenery','Cities','Milestones','Awards','M€'].map(h=><th key={h}>{h}</th>)}</tr></thead><tbody>{players.map((p:any)=><tr key={p.color}><th>{p.name}</th>{[p.score.total,p.score.terraformRating,p.score.victoryPoints,p.score.greenery,p.score.city,p.score.milestones,p.score.awards,p.resources.megacredits].map((n,i)=><td key={i}>{n}</td>)}</tr>)}</tbody></table></div>
     {!solo&&<p>Equal VP totals are separated by remaining M€. A tie after that is shared.</p>}
@@ -86,19 +86,31 @@ export default function GameTable({room,catalog,disabled,managementDisabled=disa
   const isNew=epoch!==draft.epoch;
   const changed=signature!==draft.signature;
   const value=isNew?(prompt?initialResponse(prompt,table,catalog):null):changed?(prompt?reconcileDraft(draft.prompt,prompt,draft.value,table,catalog):null):draft.value;
-  const notice=isNew?'Your next decision is ready.':changed&&draft.edited?'The table changed. Review your selections; unavailable choices have been cleared.':draft.notice;
-  const heading=useRef<HTMLHeadingElement>(null),previousEpoch=useRef(epoch);
+  const notice=!prompt?'':isNew||!draft.prompt?'Your next decision is ready.':changed&&draft.edited?'The table changed. Review your selections; unavailable choices have been cleared.':draft.notice;
+  const heading=useRef<HTMLHeadingElement>(null);
   const form=useRef<HTMLFormElement>(null),errorsId=useId(),reviewId=useId();
   useEffect(()=>{
-    setDraft({epoch,signature,prompt,value,edited:!isNew&&draft.edited,notice});
-    if(previousEpoch.current!==epoch&&prompt)heading.current?.focus();
-    previousEpoch.current=epoch;
+    setDraft({epoch,signature,prompt,value,edited:!!prompt&&!isNew&&!!draft.prompt&&draft.edited,notice});
   },[epoch,signature]);
   const update=(next:any)=>setDraft({epoch,signature,prompt,value:next,edited:true,notice:''});
   const [view,setView]=useState('board'),[inspectPlayer,setInspectPlayer]=useState(table.color),[mobileView,setMobileView]=useState('action');
   const [panelFocus,setPanelFocus]=useState<{id:PanelId}|null>(null);
   const jumpToPanel=(id:PanelId,boardView='board')=>{setMobileView(id);if(id==='board')setView(boardView);setPanelFocus({id});};
   useEffect(()=>{if(panelFocus)focusWorkspacePanel(workspace.ref.current,panelFocus.id);},[panelFocus]);
+  const focusIdentity=`${room.id}:${table.seatId}`,ready=!!prompt;
+  const previousDecision=useRef({identity:focusIdentity,epoch,ready});
+  useEffect(()=>{
+    const previous=previousDecision.current;
+    previousDecision.current={identity:focusIdentity,epoch,ready};
+    if(previous.identity!==focusIdentity||!ready||(previous.ready&&previous.epoch===epoch))return;
+    const active=document.activeElement,action=workspace.ref.current?.querySelector('[data-panel="action"]');
+    // Arriving choices must not interrupt another panel, rules, management or recovery.
+    // Reveal the destination first; the panel-focus effect then runs after that render.
+    if(!help.isOpen&&!disabled&&!blocked&&!workspace.dragging&&room.status==='playing'&&!workspace.ref.current?.querySelector('[role="dialog"]')&&
+      (active===document.body||active===action||(!!active&&action?.querySelector('.action-region')?.contains(active))))jumpToPanel('action');
+  },[focusIdentity,epoch,ready,help.isOpen,disabled,blocked,room.status,workspace.dragging]);
+  const returnPanel=table.game.phase==='end'?'board':'action';
+  useEffect(()=>help.registerFocusFallback(()=>jumpToPanel(returnPanel)),[help.registerFocusFallback,focusIdentity,returnPanel]);
   useEffect(()=>{if(table.game.phase==='end'){setView('board');setMobileView('board');}},[table.game.phase]);
   const [choiceFocus,setChoiceFocus]=useState(0);
   const chooseFromCard=(response:any)=>{update(response);setMobileView('action');setChoiceFocus(n=>n+1);};
@@ -136,7 +148,7 @@ export default function GameTable({room,catalog,disabled,managementDisabled=disa
       {!prompt?<WaitingDecision table={table}/>:<>
         <div className="decision-title"><span className="private-label">Your private choice</span><h2 ref={heading} tabIndex={-1}>{prompt.type==='initialCards'?'Choose your starting cards':messageText(prompt.title,table)||'Choose an action'}</h2></div>
         <form ref={form} noValidate className="decision-form" onSubmit={event=>{event.preventDefault();if(disabled||paused)return;if(issues.length)reviewIssue(issues[0]);else command('decision',{response:value,promptId:table.promptId});}}>
-          <div className="decision-scroll">{solo?.stage==='final-greenery'&&<p className="notice final-greenery-note">{FINAL_SOLO_GREENERY} <button type="button" className="text-button" onClick={()=>help.topic('solo')}>Solo rules</button></p>}<ResolutionContext context={resolution} spaces={table.game.spaces}/>{notice&&<p className="notice" role="status">{notice}</p>}
+          <div className="decision-scroll">{solo?.stage==='final-greenery'&&<p className="notice final-greenery-note">{FINAL_SOLO_GREENERY} <button type="button" className="text-button" onClick={()=>help.topic('solo')}>Solo rules</button></p>}<ResolutionContext context={resolution} spaces={table.game.spaces}/>{notice&&<p className="notice">{notice}</p>}
             <fieldset disabled={disabled||paused} className="decision-fields"><Prompt key={epoch} prompt={prompt} value={value} onChange={update} table={table} catalog={catalog} onBoardRequest={showBoard} issues={issues}/></fieldset>
           </div>
           <div className={`decision-footer ${reviews.length?'has-choice-review':''}`}>
@@ -161,6 +173,7 @@ export default function GameTable({room,catalog,disabled,managementDisabled=disa
     {(canArrange?workspace.layout.order:PANEL_IDS).map(id=><WorkspacePanel key={id} id={id} workspace={workspace} editable={canArrange}>{panels[id]}</WorkspacePanel>)}
     {canArrange&&<WorkspaceDividers workspace={workspace}/>}
     <span className="visually-hidden" role="status">{workspace.notice}</span>
+    <span className="visually-hidden decision-announcement" role="status" aria-atomic="true">{notice}</span>
 
     <div className="mobile-choice-bar"><span>{archived?'Game archived':paused?'Table paused':resolutionLabel?`${resolutionLabel} · ${placement?.value.spaceId?'space selected':'follow-up choice'}`:prompt?placement?.value.spaceId?`Space selected · review to confirm`:messageText(prompt.title,table)||'Your decision is ready':'Waiting for the table'}</span><button type="button" onClick={()=>jumpToPanel('action')}>Review choice</button></div>
   </div>;

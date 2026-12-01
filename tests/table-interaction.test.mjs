@@ -1078,6 +1078,126 @@ test('a waiting decision remains a reachable named panel without stealing focus 
  await render(gameElement({...current,revision:2}));assert.equal(document.activeElement,panel);
 });
 
+test('decision arrival keeps another panel focused and exposes the new choice only when reviewed',async t=>{
+ let current=room({type:'amount',title:'Choose an amount',min:0,max:4});const saved=[];
+ const element=()=>gameElement(current,(...args)=>saved.push(args));const {container,render}=await mounted(t,element());
+ await select(container.querySelector('[data-panel="action"] .panel-position'),'hand');
+ await click(button(container.querySelector('.mobile-table-nav'),'Hand (1)'));
+ const search=container.querySelector('.hand-dock input');await input(search,'Mining');
+ assert.ok(document.activeElement===search);
+ current=structuredClone(current);current.revision++;current.table.decisionSequence++;current.table.decision={type:'amount',title:'Choose a new amount',min:0,max:8};
+ await render(element());assert.ok(document.activeElement===search,'a new choice must not interrupt hand browsing');
+ assert.ok(container.querySelector('.table-surface').classList.contains('mobile-hand'));assert.equal(search.value,'Mining');
+ const announcement=container.querySelector('.decision-announcement');assert.match(announcement.textContent,/Your next decision is ready/);
+ assert.equal(announcement.closest('[data-panel]'),null,'arrival is announced outside panels hidden by the mobile view');
+ current={...current,revision:current.revision+1};await render(element());
+ assert.ok(document.activeElement===search);assert.ok(container.querySelector('.decision-announcement')===announcement);
+ await click(button(container,'Review choice'));assert.ok(container.querySelector('.table-surface').classList.contains('mobile-action'));
+ assert.ok(document.activeElement===container.querySelector('.decision-title h2'));assert.equal(saved.length,0);
+ const position=container.querySelector('[data-panel="action"] .panel-position');await select(position,'board');assert.ok(document.activeElement===position);
+ current=structuredClone(current);current.table.decisionSequence++;await render(element());
+ assert.ok(document.activeElement===position,'position controls are layout work, even inside the decision panel');
+});
+
+test('decision arrival from waiting focuses its visible heading even without a new own-decision sequence',async t=>{
+ let current=room(null);const {container,render}=await mounted(t,gameElement(current));
+ await click(button(container.querySelector('.panel-shortcuts'),'Decision'));
+ assert.ok(document.activeElement===container.querySelector('[data-panel="action"]'));
+ current=structuredClone(current);current.revision++;current.table.decision={type:'amount',title:'Your new choice',min:0,max:3};
+ await render(gameElement(current));
+ assert.ok(document.activeElement===container.querySelector('.decision-title h2'),'waiting-to-ready focuses the heading without relying on an accepted own command');
+ assert.ok(container.querySelector('.table-surface').classList.contains('mobile-action'));
+ const control=container.querySelector('.prompt-counter input');control.focus();await input(control,2);
+ current={...current,revision:current.revision+1};await render(gameElement(current));
+ assert.ok(document.activeElement===control);assert.equal(control.value,'2','a poll preserves the edited choice and focus');
+});
+
+test('decision arrival preserves rules focus and closing a removed origin returns to the visible decision',async t=>{
+ let current=room({type:'card',title:'Choose a card',min:1,max:1,cards:[{name:'Fish'}]});const saved=[];
+ const element=()=>gameElement(current,(...args)=>saved.push(args));const {container,render}=await mounted(t,element());
+ const origin=container.querySelector('.prompt-card .card-explain');origin.focus();await click(origin);
+ const panel=container.querySelector('.reference-panel'),search=panel.querySelector('input');search.focus();await input(search,'production');
+ current=structuredClone(current);current.table.decisionSequence++;current.table.decision={type:'amount',title:'Next amount',min:0,max:5};
+ await render(element());assert.ok(document.activeElement===search,'an incoming decision must not take focus out of reference');
+ assert.equal(search.value,'production');assert.equal(origin.isConnected,false);
+ await eventOn(search,'keydown',{key:'Escape'});
+ assert.equal(container.querySelector('.reference-panel'),null);assert.ok(document.activeElement===container.querySelector('.decision-title h2'));
+ assert.ok(container.querySelector('.table-surface').classList.contains('mobile-action'));assert.equal(saved.length,0);
+});
+
+test('decision arrival reveals its panel before focusing and accepted follow-ups keep exact explicit submission',async t=>{
+ let current=room(null);const saved=[],element=()=>gameElement(current,(...args)=>saved.push(args));
+ const {container,render}=await mounted(t,element());
+ await click(button(container.querySelector('.mobile-table-nav'),'Hand (1)'));document.activeElement.blur();
+ assert.ok(document.activeElement===document.body);
+ // Observe the class at the actual focus call, rather than only its eventual value.
+ const oldFocus=dom.window.HTMLHeadingElement.prototype.focus,views=[];
+ dom.window.HTMLHeadingElement.prototype.focus=function(...args){if(this.closest('.decision-title'))views.push(container.querySelector('.table-surface').classList.contains('mobile-action'));return oldFocus.apply(this,args);};
+ t.after(()=>{dom.window.HTMLHeadingElement.prototype.focus=oldFocus;});
+ current=structuredClone(current);current.table.decision={type:'amount',title:'Choose an amount',min:0,max:4};await render(element());
+ assert.deepEqual(views,[true]);assert.ok(document.activeElement===container.querySelector('.decision-title h2'));
+ await input(container.querySelector('.prompt-counter input'),3);container.querySelector('.confirm').focus();await click(container.querySelector('.confirm'));
+ assert.equal(saved.length,1);assert.deepEqual(saved[0][1].response,{type:'amount',amount:3});
+ current=structuredClone(current);current.table.decisionSequence++;current.table.decision={type:'space',title:'Choose an ocean',spaces};await render(element());
+ assert.deepEqual(views,[true,true]);assert.ok(document.activeElement===container.querySelector('.decision-title h2'));
+ assert.equal(container.querySelector('.prompt-space select').value,'');assert.equal(saved.length,1);
+ assert.equal(container.querySelectorAll('.decision-scroll [role="status"]').length,0,'the decision notice has one live region outside the panel');
+});
+
+test('closing rules retains a surviving origin and never applies a delayed decision-focus request',async t=>{
+ let current=room(null);const saved=[],element=()=>gameElement(current,(...args)=>saved.push(args));
+ const {container,render}=await mounted(t,element());
+ await click(button(container.querySelector('.mobile-table-nav'),'Hand (1)'));
+ const origin=container.querySelector('.hand-cards .card-explain');origin.focus();await click(origin);
+ const close=button(container.querySelector('.reference-panel'),'Close');assert.ok(document.activeElement===close);
+ current=structuredClone(current);current.table.decisionSequence++;current.table.decision={type:'projectCard',title:'Play a project',cards:[{name:'Mining Area',calculatedCost:17}]};
+ await render(element());assert.ok(document.activeElement===close);assert.ok(origin.isConnected);
+ await click(close);assert.ok(document.activeElement===origin);assert.ok(container.querySelector('.table-surface').classList.contains('mobile-hand'));
+ current={...current,revision:current.revision+1};await render(element());assert.ok(document.activeElement===origin);
+ await click(button(container,'Review choice'));const steel=[...container.querySelectorAll('.prompt-counter')].find(l=>l.textContent.startsWith('Steel')).querySelector('input');
+ await input(steel,2);steel.focus();current={...current,revision:current.revision+1};await render(element());
+ assert.ok(document.activeElement===steel);assert.equal(steel.value,'2');assert.equal(saved.length,0);
+});
+
+test('rules fallback reaches waiting or results when the old decision disappears',async t=>{
+ let current;const saved=[],element=()=>gameElement(current,(...args)=>saved.push(args));
+ const {container,render}=await mounted(t,null);
+ for(const finished of [false,true]){
+   current=room({type:'card',title:'Choose a card',min:1,max:1,cards:[{name:'Fish'}]});await render(element());
+   const origin=container.querySelector('.prompt-card .card-explain');origin.focus();await click(origin);
+   const close=button(container.querySelector('.reference-panel'),'Close');
+   current=structuredClone(current);current.table.decisionSequence++;current.table.decision=null;
+   if(finished){current.status='finished';current.table.game.phase='end';current.table.players.forEach((p,i)=>{p.score={...current.table.players[0].score,total:50+i};});}
+   await render(element());assert.equal(origin.isConnected,false);assert.ok(document.activeElement===close);
+   assert.equal(container.querySelector('.decision-announcement').textContent,'','waiting/results never announce a ready decision');
+   await click(close);
+   assert.ok(document.activeElement===container.querySelector(finished?'.results h2':'[data-panel="action"]'));
+   assert.ok(container.querySelector('.table-surface').classList.contains(finished?'mobile-board':'mobile-action'));
+   await render(null);
+ }
+ assert.equal(saved.length,0);
+});
+
+test('decision arrival leaves management and uncertain-request recovery in control of focus',async t=>{
+ let current=room(null);const saved=[],element=(extra={})=>gameElement(current,(...args)=>saved.push(args),extra);
+ const {container,render}=await mounted(t,element());
+ const menu=container.querySelector('.table-management details');menu.open=true;const origin=button(menu,'Delete game');origin.focus();await click(origin);
+ const review=container.querySelector('.table-management-review'),name=review.querySelector('input');name.focus();await input(name,'Six friends');
+ current=structuredClone(current);current.revision++;current.table.decisionSequence++;current.table.decision={type:'amount',title:'New choice',min:0,max:4};
+ await render(element());assert.ok(document.activeElement!==container.querySelector('.decision-title h2'));
+ assert.equal(name.value,'Six friends');assert.equal(button(review,'Delete permanently').disabled,true);
+ assert.match(review.textContent,/table changed while you were reviewing/);
+ await click(button(review,'Cancel'));assert.ok(document.activeElement===origin);
+ await click(button(container,'Review choice'));const heading=container.querySelector('.decision-title h2');
+ current=structuredClone(current);current.table.decisionSequence++;current.table.decision={type:'amount',title:'Recovered choice',min:0,max:6};
+ const counter=container.querySelector('.prompt-counter input');counter.focus();
+ await render(element({disabled:true,blocked:'Check your last request'}));
+ assert.ok(document.activeElement!==heading,'recovery does not move focus to the new decision');assert.equal(container.querySelector('.confirm').disabled,true);
+ await render(element());assert.ok(document.activeElement!==heading,'clearing recovery does not apply a delayed automatic focus');
+ await click(button(container,'Review choice'));assert.ok(document.activeElement===heading);
+ assert.equal(saved.length,0);
+});
+
 test('six-player objective comparison and linked player/rule inspection preserve the pending payment',async t=>{
  const current=room({type:'projectCard',title:'Play a project',cards:[{name:'Mining Area',calculatedCost:17}]}),saved=[];
  const terraformer=current.table.game.milestones.find(m=>m.name==='Terraformer');

@@ -42,6 +42,8 @@ Version 24 publishes the locally verified project-placement explanation incremen
 
 Version 25 publishes the locally verified solo-progress increment after 274 passing application checks. It adds remaining TR/track progress, deadline reminders and final-greenery guidance, while final results use the game’s reported outcome. Real base/Prelude final placements and edited payments survive rules and panel changes. Native publication confirms the exact source and unchanged owner-only access; rendered/device and human acceptance remain open. UX-19 stays in progress.
 
+The next decision/reference focus increment is locally verified after 281 passing application checks. New arrivals preserve other-panel/reference/management/recovery focus; decision focus reveals its destination first. Closing rules restores a surviving origin or a current visible fallback. Three reproduced regressions now pass within seven focused DOM journeys. Publication is pending; rendered/device and assistive-technology acceptance remain open. UX-22 stays in progress.
+
 - [x] Audit current layout, cards/reference, turn flow, recovery, and accessibility from source; distinguish visual verification limits.
 - [x] Define desktop/tablet/phone layouts, card and object-help coverage, implementation dependencies, and measurable acceptance.
 - [ ] A: Validate representative fixtures, wireframes, and design tokens.
