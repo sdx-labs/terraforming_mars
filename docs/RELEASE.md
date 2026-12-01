@@ -1,6 +1,26 @@
 # Private Site release record
 
-**Current release: version 11**, deployed successfully on December 1, 2026, at 01:39:07 UTC (November 30, 8:39:07 p.m. EST). It adds searchable grouped activity, public/own labels, typed reference links and stable review of new events. Earlier release provenance and hosted evidence are retained below.
+**Current release: version 12**, deployed successfully on December 1, 2026, at 01:54:02 UTC (November 30, 8:54:02 p.m. EST). It adds observed payment/reserved-resource and requirement explanations for the viewer’s ordinary-turn hand cards. Earlier release provenance and hosted evidence are retained below.
+
+## Version 12: observed project eligibility
+
+| Item | Verified value |
+| --- | --- |
+| Source commit | `0f036fe23260cf51bd24facbe1dcbd14bde75119` |
+| Saved version | `appgprj_6b0d9e90cdfc819189d70e26ce2587ce~appgver_0ddd12fc67748191a46831175c7874a0` |
+| Deployment | `appgdep_6b0e28b3f31481919922d3a0552a42a5` |
+| Result | `succeeded` |
+| Local archive | `/workspace/terraforming-mars-ui-release-v12.tar` |
+| Archive SHA-256 | `c5c4622ea400e36207a0f8a9c9e104d67d11458ea8d35fcc3346237b145effa3` |
+| Game rules adapter / catalog / schema | `2` / `2` / unchanged |
+
+Own ordinary-turn project cards now explain observed effective-payment/reserved-resource failures, specific compiled-requirement failures with modifiers included, or an unspecified remaining play condition. The hand and disabled project choices share the explanation; rules controls remain accessible and associated with the reason. Existing prompt choices alone enable selection. Reading rules, moving/resizing panels and changing views retain pending payments; turn/phase changes remove old explanations.
+
+The observers delegate once to the original synchronous checks during normal action-menu construction and attach ephemeral records to that exact menu through a WeakMap. Projection never reruns an eligibility check or callback and exposes only the viewer's hand failures. Combined tag checks use a group explanation when no individual requirement failed. Replay reconstructs the metadata; no stored field, command, rule, input order, vendor, adapter, catalog or schema changed.
+
+The focused privacy/action/context/DOM gate passed **65 checks**, followed by the final **7/7** eligibility gate and full **202/202** application gate. Nine new tests cover privacy/read purity, effective costs, metal and Helion payment, reserved heat, modifiers and min/max/production/combined-tag requirements, all-unplayable hands and stale-menu clearing, six-seat replay/generation comparisons over 24 accepted inputs, and payment-preserving help/panel interactions. A separately bundled engine without observers produces identical menus, callback/payment-check counts, warnings, additional costs and RNG for all **208 base/Corporate Era projects** in scarce/developed states. Full-game, Worker/D1, privacy and retry/restart gates pass. The earlier 969 selected inherited-rule result was not rerun.
+
+The separate clean deployment checkout built, pushed without force and read back the exact source above. Native publication succeeded; `get_site_version` confirms version 12, its source and nine normalized archive files. `get_site` confirms active status, one owner, no groups and zero external visitors. No browser was opened and no production game was mutated. UX-16 remains in progress for finer bespoke effect/target, standard-project, blue-action and special-follow-up reasons. Rendered/device, assistive-technology, independent source/edition and six-human acceptance remain open. The broader UI/UX goal remains active.
 
 ## Version 11: grouped activity and stable event review
 
