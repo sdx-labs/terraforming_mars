@@ -59,11 +59,12 @@ class MultiplayerBrowserTests(unittest.TestCase):
     def setUp(self):
         self.contexts=[];self.pages={};self.errors=[];self.unexpected=[];self.commands=[];self.drop_actor=None;self.lost=None
 
-    def session(self,actor,route='/'):
+    def session(self,actor,route='/',response_observer=None):
         context=self.browser.new_context(viewport={'width':1366,'height':900},extra_http_headers={'x-mars-test-seat':str(actor)})
         self.contexts.append(context);self.addCleanup(context.close)
         page=context.new_page();page.set_default_timeout(10000)
         page.on('pageerror',lambda error:self.errors.append(str(error)))
+        if response_observer is not None:page.on('response',response_observer)
         def intercept(request_route):
             request=request_route.request
             if urlparse(request.url).netloc!=urlparse(self.base).netloc:
@@ -536,6 +537,135 @@ class MultiplayerBrowserTests(unittest.TestCase):
         for actor,preset,score,finals in [(1,'terraform-base',[56,14,0,0,0,0,70],0),(4,'terraform-prelude',[58,15,-1,0,0,0,72],1)]:
             with self.subTest(preset=preset):evidence.append(self.play_recorded_winner(actor,preset,score,finals))
         self.record_winners('terraform-winning-evidence.json',evidence)
+
+    def test_y_six_player_drafting_passes_both_directions_and_resumes_saved_pick(self):
+        title='Six-seat research drafting';latest={};room_id=None;counts=[0]*6;throttles=0
+        def observer(actor):
+            def observed(response):
+                if room_id is None or response.request.method!='GET' or response.status!=200 or response.url.split('?')[0]!=self.base+'/api/rooms/'+room_id:return
+                try:view=response.json().get('room')
+                except (PlaywrightError,ValueError):return
+                if view and view['revision']>=latest.get(actor,{}).get('revision',-1):latest[actor]=view
+            return observed
+        def synchronized(actor,revision):
+            page=self.pages[actor];page.bring_to_front();deadline=time.monotonic()+90
+            while latest.get(actor,{}).get('revision',-1)<revision and time.monotonic()<deadline:page.wait_for_timeout(100)
+            self.assertEqual(latest[actor]['revision'],revision)
+            return latest[actor]
+        def names(cards):return [c if isinstance(c,str) else c['name'] for c in cards]
+        def private_packs(views,packs):
+            self.assertEqual(len(set(name for pack in packs for name in pack)),sum(map(len,packs)))
+            for actor,view in enumerate(views):
+                encoded=json.dumps(view)
+                for other,pack in enumerate(packs):
+                    if other!=actor:
+                        for name in pack:self.assertNotIn(json.dumps(name),encoded)
+
+        host=self.session(0,response_observer=observer(0))
+        host.get_by_role('button',name='Create a table',exact=True).click()
+        host.get_by_label('Table name',exact=True).fill(title)
+        host.get_by_label('Your name',exact=True).fill('Browser Player 1')
+        host.get_by_label('Beginner corporations for the crew',exact=True).check()
+        expect(host.get_by_label('Prelude',exact=True)).not_to_be_checked()
+        expect(host.get_by_label('Prelude',exact=True)).to_be_disabled()
+        host.get_by_label('Corporate Era',exact=True).uncheck()
+        host.get_by_label('Research drafting',exact=True).check()
+        for actor in range(1,6):
+            host.get_by_label(f'Player {actor+1} name',exact=True).fill(f'Browser Player {actor+1}')
+            host.get_by_label(f'Player {actor+1} email',exact=True).fill(f'browser-player{actor}@example.com')
+        room=self.post(host,host.get_by_role('button',name='Create private table',exact=True))['room']
+        room_id=room['id'];latest[0]=room;route='/#/table/'+room_id
+        self.assertEqual(room['settings'],{'prelude':False,'corporateEra':False,'drafting':True,'soloTR':False})
+        self.assertTrue(all(seat['beginner'] for seat in room['seats']))
+        for actor in range(1,6):
+            page=self.session(actor,route,response_observer=observer(actor))
+            room=self.post(page,page.get_by_role('button',name='Join your seat',exact=True),'join')['room'];latest[actor]=room
+        expect(host.get_by_role('button',name='Start game',exact=True)).to_be_enabled(timeout=65000)
+        room=self.post(host,host.get_by_role('button',name='Start game',exact=True),'start')['room'];latest[0]=room
+        colors=[s['color'] for s in room['seats']]
+        initial=[synchronized(actor,room['revision']) for actor in range(6)]
+        self.assertEqual(room['table']['game']['phase'],'action')
+        private_packs(initial,[names(view['table']['hand']) for view in initial])
+        for actor,view in enumerate(initial):
+            own=next(p for p in view['table']['players'] if p['color']==colors[actor])
+            self.assertEqual(len(view['table']['hand']),10);self.assertEqual(own['resources']['megacredits'],42)
+            self.assertEqual(set(own['production'].values()),{1})
+
+        def act(actor,choice):
+            nonlocal room,throttles
+            current=synchronized(actor,room['revision']);page=self.pages[actor]
+            expect(page.locator('.decision-fields')).to_be_enabled(timeout=65000)
+            self.fill_recorded_choice(page,current['table']['decision'],choice,current['table'])
+            saved=self.control('summary',roomId=room_id)
+            result,throttled=self.submit_saved_command(page,room_id,saved,'six-player drafting',choice)
+            room=result['room'];latest[actor]=room;throttles+=int(throttled);counts[actor]+=1
+            self.assertEqual(room['table']['decisionSequence'],counts[actor])
+            self.assertEqual(self.commands[-1]['actor'],actor)
+            return room
+
+        for generation in [2,3]:
+            while room['table']['game']['generation']<generation:
+                actor=colors.index(room['progress']['waitingFor'][0]['color'])
+                current=synchronized(actor,room['revision']);prompt=current['table']['decision']
+                index=next(i for i,p in enumerate(prompt['options']) if p['type']=='option' and p['title']=='Pass for this generation')
+                act(actor,{'type':'or','index':index,'response':{'type':'option'}})
+            self.assertEqual(room['table']['game']['phase'],'drafting')
+            self.assertEqual(room['table']['game']['firstColor'],colors[generation-1])
+            drafted=[[] for _ in range(6)];previous=None
+            for size in [4,3,2]:
+                views=[synchronized(actor,room['revision']) for actor in range(6)]
+                packs=[names(view['table']['decision']['cards']) for view in views]
+                self.assertEqual([len(pack) for pack in packs],[size]*6);private_packs(views,packs)
+                if previous is not None:
+                    for actor in range(6):
+                        source=(actor+(-1 if generation==2 else 1))%6
+                        self.assertEqual(packs[actor],previous[source][1:])
+                if generation==3 and size==4:self.pages[5].screenshot(path=str(OUTPUT/'draft-generation-three.png'),full_page=True)
+                for actor in range(6):
+                    drafted[actor].append(packs[actor][0]);act(actor,{'type':'card','cards':[packs[actor][0]]})
+                    if actor<5:
+                        self.assertTrue(room['table']['draftPickSaved']);self.assertIsNone(room['table']['decision']);self.assertIsNone(room['table']['promptId'])
+                        expect(self.pages[actor].locator('.waiting')).to_contain_text('Draft pick saved')
+                        expect(self.pages[actor].locator('.confirm')).to_have_count(0)
+                    if generation==2 and size==4 and actor==0:
+                        saved=self.control('summary',roomId=room_id)
+                        before=[synchronized(i,room['revision'])['table'] for i in range(6)]
+                        for other in range(1,6):self.assertNotIn(json.dumps(packs[0][0]),json.dumps(before[other]))
+                        for context in self.contexts:context.close()
+                        self.contexts=[];self.pages={};latest={}
+                        self.control('restart');self.assertEqual(self.control('summary',roomId=room_id),saved)
+                        for i in range(6):
+                            self.session(i,route,response_observer=observer(i))
+                            self.assertEqual(synchronized(i,room['revision'])['table'],before[i])
+                        expect(self.pages[0].locator('.waiting')).to_contain_text('Draft pick saved')
+                        self.pages[0].screenshot(path=str(OUTPUT/'draft-saved-pick-resume.png'),full_page=True)
+                previous=packs
+                if size==2:
+                    for actor in range(6):drafted[actor].append(packs[(actor+(-1 if generation==2 else 1))%6][1])
+            self.assertEqual(room['table']['game']['phase'],'research')
+            research=[synchronized(actor,room['revision']) for actor in range(6)]
+            offered=[names(view['table']['decision']['cards']) for view in research]
+            self.assertEqual(offered,drafted);private_packs(research,offered)
+            for actor in range(6):
+                current=synchronized(actor,room['revision'])
+                before=next(p for p in current['table']['players'] if p['color']==colors[actor])
+                act(actor,{'type':'card','cards':[offered[actor][0]]})
+                self.assertEqual(names(room['table']['hand']),names(current['table']['hand'])+[offered[actor][0]])
+                own=next(p for p in room['table']['players'] if p['color']==colors[actor])
+                self.assertEqual(own['resources']['megacredits'],before['resources']['megacredits']-3)
+                self.assertEqual(own['resources']['megacredits'],60 if generation==2 else 78)
+            self.assertEqual(room['table']['game']['phase'],'action')
+            print(f'Six-player generation {generation}: all private packs passed {"forward" if generation==2 else "backward"}; four offers and one purchase per seat verified.',flush=True)
+        final=[synchronized(actor,room['revision']) for actor in range(6)]
+        private_packs(final,[names(view['table']['hand']) for view in final])
+        self.assertEqual([len(view['table']['hand']) for view in final],[12]*6)
+        self.assertEqual(counts,[10]*6);self.assertEqual(self.control('summary',roomId=room_id)['decisions'],60)
+        self.assertEqual(self.errors,[]);self.assertEqual(self.unexpected,[])
+        (OUTPUT/'drafting-evidence.json').write_text(json.dumps({'browser':self.browser.version,'seats':6,
+            'acceptedDecisions':60,'decisionsBySeat':counts,'draftGenerations':[2,3],'draftDirections':['next seat','previous seat'],
+            'explicitDraftPicks':36,'automaticFinalCards':12,'researchPurchases':12,'finalPrivateHandCards':72,
+            'workerRestarts':1,'freshBrowserResumes':6,'savedPickLockedAfterRestart':True,
+            'budgetRetries':throttles,'externalRequests':len(self.unexpected)},indent=2))
 
     def test_z_complete_six_player_game_scores_restart_and_rematch(self):
         fixture=json.loads((ROOT/'tests/fixtures/multiplayer/complete-six.json').read_text())
