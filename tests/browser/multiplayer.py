@@ -404,87 +404,129 @@ class MultiplayerBrowserTests(unittest.TestCase):
         self.assertEqual(len(evidence),4);self.assertEqual(self.errors,[]);self.assertEqual(self.unexpected,[])
         (OUTPUT/'solo-evidence.json').write_text(json.dumps({'browser':self.browser.version,'presets':evidence,'externalRequests':len(self.unexpected)},indent=2))
 
+    def play_recorded_winner(self,actor,preset,expected_score,expected_final_placements):
+        fixture=json.loads((ROOT/'tests/fixtures/solo-winners'/f'{preset}.json').read_text())
+        solo_tr=fixture['manifest']['settings']['soloTR']
+        deadline=12 if fixture['manifest']['settings']['prelude'] else 14
+        expected_oxygen=3 if solo_tr else 14
+        room_id=self.control('seedSoloWinner',preset=preset,actor=actor)['roomId']
+        self.assertEqual(self.control('summary',roomId=room_id)['decisions'],0)
+        page=self.session(actor,'/#/table/'+room_id)
+        expect(page.get_by_role('heading',name='Choose your starting cards',exact=True)).to_be_visible()
+        room=self.read(actor,room_id);finals=0;throttles=0;pending_goal=False
+        self.assertEqual(room['settings']['soloTR'],solo_tr)
+        for index,choice in enumerate(fixture['inputs']):
+            table=room['table'];game=table['game']
+            self.assertEqual(table['decisionSequence'],index)
+            expect(page.locator('.decision-fields')).to_be_enabled()
+            self.fill_recorded_choice(page,table['decision'],choice,table)
+            saved=self.control('summary',roomId=room_id)
+            if not solo_tr and game['phase']=='action' and [game[k] for k in ['oxygen','temperature','oceans']]==[14,8,9]:
+                pending_goal=True
+                self.assertNotIn('soloWin',game)
+                expect(page.locator('.results')).to_have_count(0)
+                expect(page.locator('.generation-track')).to_contain_text('Goal currently met')
+                before=len(self.commands)
+                page.locator('.table-view-nav').get_by_role('button',name='Objectives',exact=True).click()
+                progress=page.locator('.solo-objective-progress')
+                expect(progress).to_contain_text('Goal currently met. Solo play continues through generation '+str(deadline))
+                expect(progress.locator('[data-goal="tr"]')).to_have_count(0)
+                for goal,value in [('oxygen','14% / 14%'),('temperature','8°C / +8°C'),('oceans','9 / 9')]:
+                    expect(progress.locator(f'[data-goal="{goal}"]')).to_contain_text(value)
+                page.locator('.table-view-nav').get_by_role('button',name='Mars',exact=True).click()
+                self.assertEqual(len(self.commands),before)
+            final=game['phase']=='production'
+            if final:
+                finals+=1
+                self.assertEqual(table['players'][0]['terraformRating'],expected_score[0])
+                self.assertEqual(game['oxygen'],expected_oxygen)
+                self.assertNotIn('soloWin',game)
+                expect(page.locator('.results')).to_have_count(0)
+                expect(page.locator('.generation-track')).to_contain_text('Final greenery')
+                expect(page.locator('.final-greenery-note')).to_contain_text('does not raise oxygen or TR')
+                # Preserve this real final choice through the user's adjustable workspace.
+                before=len(self.commands)
+                page.locator('[data-panel="action"] .panel-position').select_option('hand')
+                divider=page.locator('.divider-bottom');divider.focus();divider.press('ArrowUp')
+                page.locator('[data-panel="action"] .panel-position').select_option('action')
+                page.get_by_role('button',name='Solo rules',exact=True).click()
+                expect(page.locator('.reference-panel')).to_be_visible()
+                page.get_by_role('button',name='Close rules reference',exact=True).click()
+                expect(page.locator('[data-validation-field="spaceId"]')).to_have_value(choice['response']['spaceId'])
+                self.assertEqual(len(self.commands),before)
+                page.screenshot(path=str(OUTPUT/f'winning-{preset}-final-greenery.png'),full_page=True)
+            def matches(response):
+                request=response.request
+                return request.method=='POST' and '/api/rooms/'+room_id in request.url and request.post_data_json.get('type')=='decision'
+            with page.expect_response(matches) as pending:page.locator('.confirm').click()
+            response=pending.value;sent=response.request.post_data_json
+            self.assertEqual(sent['response'],choice)
+            if response.status==429:
+                throttles+=1
+                self.assertEqual(self.control('summary',roomId=room_id),saved)
+                delay=int(response.headers['retry-after'])
+                self.assertGreaterEqual(delay,1);self.assertLessEqual(delay,60)
+                print(f'{preset}: honoring the real {delay}s replay-budget wait before exact UI retry.',flush=True)
+                retry=page.get_by_role('button',name='Retry last request',exact=True)
+                expect(retry).to_be_enabled(timeout=65000)
+                result=self.post(page,retry,'decision')
+                self.assertEqual(self.commands[-1]['body'],sent)
+            else:
+                self.assertEqual(response.status,200,response.text());result=response.json()
+            self.assertFalse(result['duplicate']);room=result['room']
+            self.assertEqual(room['table']['decisionSequence'],index+1)
+            if final:
+                self.assertEqual(room['table']['game']['oxygen'],game['oxygen'])
+                self.assertEqual(room['table']['players'][0]['terraformRating'],table['players'][0]['terraformRating'])
+                self.assertEqual(room['table']['players'][0]['resources']['plants'],table['players'][0]['resources']['plants']-8)
+                if not solo_tr:self.assertEqual(room['table']['players'][0]['resources']['steel'],table['players'][0]['resources']['steel']+1)
+                self.assertEqual(room['table']['players'][0]['score']['greenery'],table['players'][0]['score']['greenery']+1)
+        self.assertEqual(finals,expected_final_placements);self.assertEqual(room['status'],'finished')
+        self.assertIs(room['table']['game']['soloWin'],True)
+        self.assertEqual(room['table']['game']['generation'],deadline)
+        player=room['table']['players'][0];score=player['score']
+        self.assertEqual([score[k] for k in ['terraformRating','greenery','victoryPoints','city','milestones','awards','total']],expected_score)
+        expect(page.locator('.results h2')).to_have_text('Solo objective achieved')
+        if solo_tr:
+            expect(page.locator('.results [data-goal="tr"]')).to_contain_text('63 / 63 TR')
+            expect(page.locator('.results [data-goal="oxygen"]')).to_have_count(0)
+        else:
+            self.assertTrue(pending_goal)
+            self.assertLess(player['terraformRating'],63,'This fixture must prove the distinct full-terraforming objective')
+            self.assertEqual([room['table']['game'][k] for k in ['oxygen','temperature','oceans']],[14,8,9])
+            expect(page.locator('.results [data-goal="tr"]')).to_have_count(0)
+            for goal,value in [('oxygen','14% / 14%'),('temperature','8°C / +8°C'),('oceans','9 / 9')]:
+                expect(page.locator(f'.results [data-goal="{goal}"]')).to_contain_text(value)
+        self.assertEqual(page.locator('.results tbody td').all_text_contents(),[str(n) for n in [score['total'],score['terraformRating'],score['victoryPoints'],score['greenery'],score['city'],score['milestones'],score['awards'],player['resources']['megacredits']]])
+        page.screenshot(path=str(OUTPUT/f'winning-{preset}-results.png'),full_page=True)
+        summary=self.control('summary',roomId=room_id)
+        self.assertEqual(summary['decisions'],len(fixture['inputs']));self.assertTrue(summary['finished'])
+        page.context.close();page=self.session(actor,'/#/table/'+room_id)
+        expect(page.locator('.results h2')).to_have_text('Solo objective achieved')
+        self.assertEqual(self.read(actor,room_id)['table'],room['table'])
+        self.assertEqual(self.control('summary',roomId=room_id),summary)
+        print(f'{preset}: {len(fixture["inputs"])} UI decisions, solo win and {score["total"]} VP verified.',flush=True)
+        page.context.close()
+        return {'preset':preset,'objective':'63 TR' if solo_tr else 'terraform','acceptedDecisions':len(fixture['inputs']),
+            'finalGreeneryPlacements':finals,'finalOxygen':expected_oxygen,'finalTR':score['terraformRating'],'score':score['total'],
+            'finalChoiceSurvivedPanelChanges':True if finals else None,'goalMetBeforeCompletionObserved':pending_goal if not solo_tr else None,
+            'freshBrowserResult':True,'budgetRetries':throttles}
+
+    def record_winners(self,name,evidence):
+        self.assertEqual(len(evidence),2);self.assertEqual(self.errors,[]);self.assertEqual(self.unexpected,[])
+        (OUTPUT/name).write_text(json.dumps({'browser':self.browser.version,'presets':evidence,
+            'initialDeals':'deterministic synthetic fixtures with empty journals','externalRequests':len(self.unexpected)},indent=2))
+
     def test_winning_solo_games_play_every_decision_and_final_greenery(self):
         evidence=[]
         for actor,preset in [(0,'base'),(5,'prelude')]:
-            with self.subTest(preset=preset):
-                fixture=json.loads((ROOT/'tests/fixtures/solo-winners'/f'{preset}.json').read_text())
-                room_id=self.control('seedSoloWinner',preset=preset,actor=actor)['roomId']
-                self.assertEqual(self.control('summary',roomId=room_id)['decisions'],0)
-                page=self.session(actor,'/#/table/'+room_id)
-                expect(page.get_by_role('heading',name='Choose your starting cards',exact=True)).to_be_visible()
-                room=self.read(actor,room_id);finals=0;throttles=0
-                for index,choice in enumerate(fixture['inputs']):
-                    table=room['table'];game=table['game']
-                    self.assertEqual(table['decisionSequence'],index)
-                    expect(page.locator('.decision-fields')).to_be_enabled()
-                    self.fill_recorded_choice(page,table['decision'],choice,table)
-                    saved=self.control('summary',roomId=room_id)
-                    final=game['phase']=='production'
-                    if final:
-                        finals+=1
-                        self.assertEqual(table['players'][0]['terraformRating'],63)
-                        self.assertEqual(game['oxygen'],3)
-                        self.assertNotIn('soloWin',game)
-                        expect(page.locator('.results')).to_have_count(0)
-                        expect(page.locator('.generation-track')).to_contain_text('Final greenery')
-                        expect(page.locator('.final-greenery-note')).to_contain_text('does not raise oxygen or TR')
-                        # Preserve this real final choice through the user's adjustable workspace.
-                        before=len(self.commands)
-                        page.locator('[data-panel="action"] .panel-position').select_option('hand')
-                        divider=page.locator('.divider-bottom');divider.focus();divider.press('ArrowUp')
-                        page.locator('[data-panel="action"] .panel-position').select_option('action')
-                        page.get_by_role('button',name='Solo rules',exact=True).click()
-                        expect(page.locator('.reference-panel')).to_be_visible()
-                        page.get_by_role('button',name='Close rules reference',exact=True).click()
-                        expect(page.locator('[data-validation-field="spaceId"]')).to_have_value(choice['response']['spaceId'])
-                        self.assertEqual(len(self.commands),before)
-                        page.screenshot(path=str(OUTPUT/f'winning-{preset}-final-greenery.png'),full_page=True)
-                    def matches(response):
-                        request=response.request
-                        return request.method=='POST' and '/api/rooms/'+room_id in request.url and request.post_data_json.get('type')=='decision'
-                    with page.expect_response(matches) as pending:page.locator('.confirm').click()
-                    response=pending.value;sent=response.request.post_data_json
-                    self.assertEqual(sent['response'],choice)
-                    if response.status==429:
-                        throttles+=1
-                        self.assertEqual(self.control('summary',roomId=room_id),saved)
-                        delay=int(response.headers['retry-after'])
-                        self.assertGreaterEqual(delay,1);self.assertLessEqual(delay,60)
-                        print(f'{preset}: honoring the real {delay}s replay-budget wait before exact UI retry.',flush=True)
-                        retry=page.get_by_role('button',name='Retry last request',exact=True)
-                        expect(retry).to_be_enabled(timeout=65000)
-                        result=self.post(page,retry,'decision')
-                        self.assertEqual(self.commands[-1]['body'],sent)
-                    else:
-                        self.assertEqual(response.status,200,response.text());result=response.json()
-                    self.assertFalse(result['duplicate']);room=result['room']
-                    self.assertEqual(room['table']['decisionSequence'],index+1)
-                    if final:
-                        self.assertEqual(room['table']['game']['oxygen'],game['oxygen'])
-                        self.assertEqual(room['table']['players'][0]['terraformRating'],63)
-                        self.assertEqual(room['table']['players'][0]['score']['greenery'],table['players'][0]['score']['greenery']+1)
-                self.assertEqual(finals,1);self.assertEqual(room['status'],'finished')
-                self.assertIs(room['table']['game']['soloWin'],True)
-                self.assertEqual(room['table']['game']['generation'],12 if preset=='prelude' else 14)
-                score=room['table']['players'][0]['score']
-                self.assertEqual([score[k] for k in ['terraformRating','greenery','victoryPoints','city','milestones','awards','total']],[63,4,-2,0,0,0,65])
-                expect(page.locator('.results h2')).to_have_text('Solo objective achieved')
-                expect(page.locator('.results [data-goal="tr"]')).to_contain_text('63 / 63 TR')
-                page.screenshot(path=str(OUTPUT/f'winning-{preset}-results.png'),full_page=True)
-                summary=self.control('summary',roomId=room_id)
-                self.assertEqual(summary['decisions'],len(fixture['inputs']));self.assertTrue(summary['finished'])
-                page.context.close();page=self.session(actor,'/#/table/'+room_id)
-                expect(page.locator('.results h2')).to_have_text('Solo objective achieved')
-                self.assertEqual(self.read(actor,room_id)['table'],room['table'])
-                self.assertEqual(self.control('summary',roomId=room_id),summary)
-                evidence.append({'preset':preset,'objective':'63 TR','acceptedDecisions':len(fixture['inputs']),
-                    'finalGreeneryPlacements':finals,'finalOxygen':3,'finalTR':63,'score':65,
-                    'finalChoiceSurvivedPanelChanges':True,'freshBrowserResult':True,'budgetRetries':throttles})
-                print(f'{preset}: {len(fixture["inputs"])} UI decisions, final greenery, 63 TR win and 65 VP verified.',flush=True)
-                page.context.close()
-        self.assertEqual(len(evidence),2);self.assertEqual(self.errors,[]);self.assertEqual(self.unexpected,[])
-        (OUTPUT/'winning-solo-evidence.json').write_text(json.dumps({'browser':self.browser.version,'presets':evidence,
-            'initialDeals':'deterministic synthetic fixtures with empty journals','externalRequests':len(self.unexpected)},indent=2))
+            with self.subTest(preset=preset):evidence.append(self.play_recorded_winner(actor,preset,[63,4,-2,0,0,0,65],1))
+        self.record_winners('winning-solo-evidence.json',evidence)
+
+    def test_winning_terraform_solo_completes_all_tracks_below_63_tr(self):
+        evidence=[]
+        for actor,preset,score,finals in [(1,'terraform-base',[56,14,0,0,0,0,70],0),(4,'terraform-prelude',[58,15,-1,0,0,0,72],1)]:
+            with self.subTest(preset=preset):evidence.append(self.play_recorded_winner(actor,preset,score,finals))
+        self.record_winners('terraform-winning-evidence.json',evidence)
 
 if __name__=='__main__':unittest.main(verbosity=2)

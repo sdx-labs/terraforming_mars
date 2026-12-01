@@ -2,7 +2,7 @@
 
 **Current release: version 32**, deployed successfully on December 1, 2026, at 06:28:46 UTC (1:28:46 a.m. EST). It starts fresh unrestricted map views on Mars and adds real six-session local browser recovery validation. Earlier release provenance and hosted evidence are retained below.
 
-Additional local validation after publication passes **288/288** application checks and **3/3** real client/Worker/D1 browser tests: six-session recovery, all four complete solo losses, and full base/Prelude 63 TR wins including final greenery. Real throttle waits/exact retries, adjustable-panel draft retention, fresh results and independent rematches preserve saved history. Only tests and documentation changed; version 32 remains the current publication. See [the winning-game evidence and limits](UI_UX_IMPLEMENTATION_EVIDENCE.md#additional-validation-complete-63-tr-wins-and-final-greenery). No production game or audience was changed.
+Additional local validation after publication passes **290/290** application checks and **4/4** real client/Worker/D1 browser tests: six-session recovery and complete local wins/losses in all four solo presets. The two distinct solo objectives, pending/final outcomes, score displays, final greenery, real throttle retries, panel-choice retention and fresh saved results pass. Only tests and documentation changed; version 32 remains the current publication. See [the full-terraforming evidence and limits](UI_UX_IMPLEMENTATION_EVIDENCE.md#additional-validation-complete-full-terraforming-solo-wins). No production game or audience was changed.
 
 ## Version 32: initial map view and six-session browser recovery
 

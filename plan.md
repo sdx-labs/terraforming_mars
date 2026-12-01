@@ -113,7 +113,8 @@ Version 29 publishes the map-readability increment after 286 application checks 
 - [x] Complete legitimate losing solo games through the actual local browser/Worker/D1 in all four base/Prelude × terraform/TR presets, checking every generation, final score display, fresh result recovery and independent rematch startup.
 - [x] Verify local browser pause/resume retains the selected action, pending prompt, private hand and saved-game fingerprint; rematch preserves the completed record unchanged.
 - [x] Play full base and Prelude 63 TR wins through the actual local browser/Worker/D1 from deterministic initial deals with empty journals; verify final greenery, independent score categories, adjustable-panel draft retention, real throttle retry and fresh final-result recovery.
-- [ ] Complete winning games for the full terraforming solo objective through the browser; finish hosted/device acceptance for both objectives.
+- [x] Play full base and Prelude terraforming wins through the local browser/Worker/D1 from empty-journal deterministic deals, verifying the distinct goal below 63 TR, pending versus final outcome, score categories, final-greenery bonuses and fresh result recovery.
+- [ ] Finish hosted/device acceptance for both solo objectives; local browser win/loss journeys now cover all four presets.
 - [ ] Complete phone/tablet turns and accessibility checks.
 - [ ] Complete hosted/device acceptance of pause, archive and rematch. Local real-browser pause, unfinished archive/restore/delete and rematch-history preservation now pass.
 - [ ] Verify supported presets and all multiplayer seat counts through six.

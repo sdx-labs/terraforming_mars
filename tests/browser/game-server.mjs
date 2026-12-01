@@ -55,9 +55,9 @@ controls.on('line',async line=>{
       await migrate(drizzle(database),{migrationsFolder:path.resolve('dist/.openai/drizzle')});
       data={restarts:++restarts};
     }else if(message.action==='seedSoloWinner'){
-      // Reproducible initial deal only: all 84/87 decisions must still come from the browser.
+      // Reproducible initial deal only: every decision must still come from the browser.
       // This stdin-only fixture cannot be invoked through the production Worker or HTTP.
-      if(!['base','prelude'].includes(message.preset)||![0,5].includes(message.actor))throw Error('Invalid solo fixture');
+      if(!['base','prelude','terraform-base','terraform-prelude'].includes(message.preset)||![0,1,4,5].includes(message.actor))throw Error('Invalid solo fixture');
       const {manifest}=JSON.parse(await readFile(new URL(`../fixtures/solo-winners/${message.preset}.json`,import.meta.url),'utf8'));
       const actor=`browser-actor-${message.actor}`,email=`browser-player${message.actor}@example.com`;
       const record={version:1,title:`Winning solo ${message.preset}`,hostId:actor,createdAt:manifest.createdAt,
