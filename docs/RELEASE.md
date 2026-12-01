@@ -1,6 +1,26 @@
 # Private Site release record
 
-**Current release: version 13**, deployed successfully on December 1, 2026, at 02:04:24 UTC (November 30, 9:04:24 p.m. EST). It adds observed standard-project payment/placement explanations and displays existing project warnings before selection. Earlier release provenance and hosted evidence are retained below.
+**Current release: version 14**, deployed successfully on December 1, 2026, at 02:22:08 UTC (November 30, 9:22:08 p.m. EST). It adds own reusable-action payment/draw, resource-shortfall and corporation-prerequisite explanations. Earlier release provenance and hosted evidence are retained below.
+
+## Version 14: reusable-action explanations
+
+| Item | Verified value |
+| --- | --- |
+| Source commit | `5163ded7b9a5bc6acde4b04fb1bd643e526a4b29` |
+| Saved version | `appgprj_6b0d9e90cdfc819189d70e26ce2587ce~appgver_0fdc3ca5da848191a96c576a48067a36` |
+| Deployment | `appgdep_6b0e2f4b0fa08191b6c3503aca93c73f` |
+| Result | `succeeded` |
+| Local archive | `/workspace/terraforming-mars-ui-release-v14.tar` |
+| Archive SHA-256 | `e7648b6195404b4293942d52dce1db515f217fbec6bc78d3ce8d2ec03264b1df` |
+| Game rules adapter / catalog / schema | `2` / `2` / unchanged |
+
+Own unused tableau actions show observed payment/draw failures, literal mandatory resource shortfalls and UNMI's prerequisite to have raised TR this generation. Metals/heat use actual payment permissions; project discounts do not reduce reusable-action costs. Mandatory stock diagnostics follow an observed failed root behavior and use own stock, with heat from the original query. Alternative branches and unsupported conditions remain general; a shortfall is not claimed to be the only blocker. Status text describes both rules and selection controls. Actual offers and public used-state remain authoritative, and another player's unused action receives no inferred eligibility.
+
+The additive `actionContext.unavailableCardActions` belongs to the viewer's exact normal-turn menu and unused, unoffered cards. It is ephemeral and replay-derived, without new save fields. Observers preserve the original synchronous calls. The upstream display model already reruns `getPlayableActionCards` for an available-action count omitted by this adapter; that existing pass remains unchanged and outside capture. Diagnostic projection adds no eligibility/payment/draw/heat/RNG calls. No rule, saved-input meaning, prompt order, vendor, adapter, catalog or schema changed.
+
+The final full application gate passed **218/218**. Six new engine checks cover actual action payment permissions and discounts; energy/steel/titanium/heat requirements and alternatives; exhausted draw/discard piles without drawing or RNG changes; corporation prerequisites, used-state and six-seat privacy; all **38 supported reusable actions** against an unobserved bundle under scarce, funded and empty-deck conditions, including identical original gate counts, menus and warnings; and error propagation, trace cleanup and the existing model pass on reads. Two DOM journeys cover associated help/status controls, preserved payment through rules/panel navigation, opponent isolation, availability/used/phase transitions and explicit selection without submission. Existing 208-project and six-seat replay comparisons, full-game, Worker/D1, privacy and retry/restart gates pass. The earlier 969 selected inherited-rule result was not rerun.
+
+The separate clean deployment checkout built, pushed without force and read back the exact source above. Native publication succeeded; `get_site_version` confirms version 14, its source and nine normalized archive files. `get_site` confirms active status, one owner, no groups and zero external visitors. No browser was opened and no production game was mutated. UX-16 remains in progress for finer bespoke effect/target and alternative-action reasons and special follow-up choices. Rendered/device, assistive-technology, independent source/edition and six-human acceptance remain open. The broader UI/UX goal remains active.
 
 ## Version 13: standard-project reasons and choice warnings
 
@@ -36,7 +56,7 @@ The separate clean deployment checkout built, pushed without force and read back
 
 Own ordinary-turn project cards now explain observed effective-payment/reserved-resource failures, specific compiled-requirement failures with modifiers included, or an unspecified remaining play condition. The hand and disabled project choices share the explanation; rules controls remain accessible and associated with the reason. Existing prompt choices alone enable selection. Reading rules, moving/resizing panels and changing views retain pending payments; turn/phase changes remove old explanations.
 
-The observers delegate once to the original synchronous checks during normal action-menu construction and attach ephemeral records to that exact menu through a WeakMap. Projection never reruns an eligibility check or callback and exposes only the viewer's hand failures. Combined tag checks use a group explanation when no individual requirement failed. Replay reconstructs the metadata; no stored field, command, rule, input order, vendor, adapter, catalog or schema changed.
+The observers delegate once to the original synchronous checks during normal action-menu construction and attach ephemeral records to that exact menu through a WeakMap. The new metadata projection never reruns an eligibility check or callback and exposes only the viewer's hand failures. Combined tag checks use a group explanation when no individual requirement failed. Replay reconstructs the metadata; no stored field, command, rule, input order, vendor, adapter, catalog or schema changed.
 
 The focused privacy/action/context/DOM gate passed **65 checks**, followed by the final **7/7** eligibility gate and full **202/202** application gate. Nine new tests cover privacy/read purity, effective costs, metal and Helion payment, reserved heat, modifiers and min/max/production/combined-tag requirements, all-unplayable hands and stale-menu clearing, six-seat replay/generation comparisons over 24 accepted inputs, and payment-preserving help/panel interactions. A separately bundled engine without observers produces identical menus, callback/payment-check counts, warnings, additional costs and RNG for all **208 base/Corporate Era projects** in scarce/developed states. Full-game, Worker/D1, privacy and retry/restart gates pass. The earlier 969 selected inherited-rule result was not rerun.
 
