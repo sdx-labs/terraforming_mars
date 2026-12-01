@@ -1,6 +1,6 @@
 import type {CardTextSection} from '../catalog/sections';
 
-export type RuleTopic = {id: string; title: string; category: string; text: string; related?: string[]};
+export type RuleTopic = {id: string; title: string; category: string; text: string; aliases?: string[]; related?: string[]};
 export type CardFact = {
   name: string; id?: string; module?: string; type?: string; cost?: number; tags?: string[];
   description?: string; sections?: CardTextSection[]; startingMoney?: number; startingMegaCredits?: number; cardCost?: number;
@@ -8,7 +8,29 @@ export type CardFact = {
 };
 export type Catalog = Record<string, CardFact>;
 
-export const RULE_TOPICS: RuleTopic[] = [
+// Static explanations only: these links never infer cards held or left in a deck.
+export const TAG_TOPICS: Readonly<Record<string,string>> = {
+  building:'tag-building',space:'tag-space',science:'tag-science',power:'tag-power',earth:'tag-earth',jovian:'tag-jovian',
+  plant:'tag-plant',microbe:'tag-microbe',animal:'tag-animal',city:'tag-city',event:'tag-event',wild:'wild',
+};
+export const CARD_TYPE_TOPICS: Readonly<Record<string,string>> = {
+  automated:'card-types',active:'card-types',event:'tag-event',corporation:'setup',prelude:'prelude',standard_project:'standard-projects',
+};
+
+const RELATED_TOPICS: Record<string,string[]> = {
+  turns:['generation','card-types','saved-games'],generation:['drafting','production','scoring'],setup:['prelude','payment','six-players'],
+  prelude:['setup','wild','solo'],drafting:['generation','payment','saved-games'],megacredits:['payment','production','tr'],
+  steel:['tag-building','payment','standard-projects'],titanium:['tag-space','payment','standard-projects'],plants:['greenery','production','removal'],
+  energy:['heat','production','tag-power'],heat:['global-tracks','energy','payment'],production:['generation','megacredits','removal'],
+  tr:['global-tracks','production','scoring'], 'card-types':['tag-event','requirements','card-resources'],requirements:['tags','wild','payment'],
+  tags:Object.values(TAG_TOPICS),wild:['tags','requirements','scoring'],'card-resources':['tag-animal','tag-microbe','removal'],
+  removal:['production','card-resources','requirements'],board:['greenery','cities','oceans','special-tiles'],oceans:['board','global-tracks','scoring'],
+  cities:['greenery','tag-city','scoring'],'global-tracks':['oceans','tr','scoring'],'standard-projects':['payment','plants','heat','solo'],
+  milestones:['tags','tr','scoring'],awards:['production','scoring'],scoring:['cities','milestones','awards','solo'],
+  solo:['prelude','global-tracks','scoring'],'six-players':['turns','milestones','awards','saved-games'],'saved-games':['turns','drafting'],
+};
+
+const TOPIC_DEFINITIONS: RuleTopic[] = [
   {id:'turns',title:'Your turn and passing',category:'Playing',text:'During the action phase, take one or two actions before ending your turn. You may act again when your turn returns. Passing ends your actions for the entire generation. When all other players have passed, the remaining player can continue taking actions until they also pass. The choices offered by the game determine what is legal.'},
   {id:'generation',title:'Research and production',category:'Playing',text:'A generation has research, actions, and production. In ordinary research, choose which offered projects to buy for 3 M€ each unless your corporation changes that price. After everyone passes, old energy becomes heat, then production adds new resources. M€ income is your M€ production plus your TR. The first-player marker rotates for the next generation.'},
   {id:'setup',title:'Corporations and starting cards',category:'Playing',text:'Choose your corporation, two of four Preludes when enabled, and the projects you want to buy. Pay for starting projects before resolving Preludes. Your corporation determines starting funds and special abilities. Beginner Corporation starts with 42 M€ and ten free projects; this table supports beginner corporations with Prelude off.'},
@@ -39,7 +61,35 @@ export const RULE_TOPICS: RuleTopic[] = [
   {id:'solo',title:'Solo objectives',category:'Playing',text:'The usual solo goal is to finish oxygen, temperature and all nine oceans by the deadline: generation 14 without Prelude, or 12 with Prelude. The alternative TR objective is 63 TR by the applicable deadline. Final greenery can add score after a win but cannot rescue a missed oxygen or TR objective. The active table shows its selected objective.'},
   {id:'six-players',title:'Six-player table',category:'Playing',text:'Six seats are an extended-table variant beyond the printed base game’s one-to-five-player range. This Site retains the usual rules, shared milestone/award limits and scoring. Each person uses a separate account and private hand.'},
   {id:'saved-games',title:'Saved choices and returning',category:'Table',text:'Each accepted decision is saved, including steps inside a longer action. You can clear an unsubmitted selection, but cannot undo a choice already accepted by the game. If a response is lost, retry the same request to check its result safely. A table link reserves no extra access: invited seats and Site sharing are separate.'},
+  {id:'payment',title:'Buying, playing and paying',category:'Cards',aliases:['cost','discount','rebate','refund','overpay'],related:['megacredits','steel','titanium','requirements','standard-projects'],text:'Buying a project during setup or research adds it to your hand; playing it later requires its separate play cost. Drawn cards are free to take into your hand. Steel and titanium can pay for eligible tagged projects at their displayed values, including both metals when both tags allow it. Other payments need an explicit ability. Discounts reduce an eligible cost before payment; rebates arrive afterward and cannot fund it. The offered payment controls use the current cost and allowed resources. A card’s tags alone do not allow metal payment for its reusable action.'},
+  {id:'greenery',title:'Greenery placement',category:'Mars',aliases:['forest','forest tile'],related:['plants','board','oceans','cities','scoring'],text:'Normally place greenery on an available land space next to a tile you own, if such a space is available. If none is available, choose another legal land space. A specific card may change this rule; use the highlighted spaces for the current placement. Take the printed placement bonuses and ocean adjacency income. Greenery increases oxygen and TR only while oxygen can rise. At scoring, each owned greenery gives its owner 1 VP and gives each adjacent city’s owner 1 VP.'},
+  {id:'special-tiles',title:'Special tiles and reserved spaces',category:'Mars',aliases:['volcano','volcanic','Noctis','named space','ownership'],related:['board','oceans','cities','greenery'],text:'A special tile uses the placement restrictions and effects of the card that places it. It is not automatically a city or greenery and has no universal VP value. Owned special tiles can provide adjacency for your later greenery. Reserved ocean spaces and the Noctis City space cannot be used as ordinary land; specific cards can authorize their use. Off-Mars city spaces are separate from the hex map and have no Mars adjacency. Inspect the tile’s card and the current legal spaces before confirming.'},
+  {id:'tag-building',title:'Building tag',category:'Tags',aliases:['building tags','construction'],related:['steel','payment','milestones','tags'],text:'When playing a building-tagged project, steel normally pays 2 M€ per unit toward its cost. Use the displayed steel value if an ability changes it. The tag also counts for requirements and effects, including the Builder milestone. It does not itself place a tile, increase production, or allow steel payment for a reusable card action.'},
+  {id:'tag-space',title:'Space tag',category:'Tags',aliases:['space tags'],related:['titanium','payment','tag-event','tags'],text:'When playing a space-tagged project, titanium normally pays 3 M€ per unit toward its cost, including a space event. Use the displayed titanium value if modified. A space tag can also meet requirements or trigger card effects. It does not itself allow titanium payment for a reusable action or standard project; those need a specific ability.'},
+  {id:'tag-science',title:'Science tag',category:'Tags',aliases:['science tags','research tag'],related:['requirements','card-resources','wild','tags'],text:'Science tags count toward science requirements and card effects. Repeated tags count separately: Research has two science tags. A card cannot use its own science tags to satisfy its play requirement. A science tag is different from a science resource stored on a card; it does not by itself draw a card or award points.'},
+  {id:'tag-power',title:'Power tag',category:'Tags',aliases:['power tags','energy tag'],related:['energy','production','tags'],text:'Power tags are used by requirements, discounts and effects that name them. A power tag is separate from energy stock and energy production: the card’s effect determines whether either changes. Reducing energy production is a recurring loss, while spending energy uses the stock you have now.'},
+  {id:'tag-earth',title:'Earth tag',category:'Tags',aliases:['earth tags'],related:['requirements','payment','tags'],text:'Earth tags interact with cards that require, discount or reward them. The tag itself gives no automatic money, production, tile or points. Follow the particular effect, including whether it counts your tags or names another scope. Tags on face-up corporations and played Preludes count where applicable.'},
+  {id:'tag-jovian',title:'Jovian tag',category:'Tags',aliases:['jovian tags','jupiter'],related:['scoring','wild','tags'],text:'Jovian tags count for requirements and effects. Some cards award points for your Jovian tags at the end of the game; the scoring text on each card determines that reward. The tag alone has no universal VP value. Wild tags do not count during final scoring.'},
+  {id:'tag-plant',title:'Plant tag',category:'Tags',aliases:['plant tags'],related:['plants','greenery','requirements','tags'],text:'Plant tags count for requirements and effects that name plant tags. They are separate from plant resources and plant production, and do not automatically place greenery. For example, a plant-tag requirement counts eligible played tags, not the plants in your resource stock.'},
+  {id:'tag-microbe',title:'Microbe tag',category:'Tags',aliases:['microbe tags','bacteria'],related:['card-resources','requirements','tags'],text:'A microbe tag is a card attribute used by requirements and effects. Microbe resources are counters stored on specific cards. Having the tag does not by itself let a card receive microbes, use another card’s microbes or score them. The adding or spending effect identifies eligible cards and what their counters do.'},
+  {id:'tag-animal',title:'Animal tag',category:'Tags',aliases:['animal tags'],related:['card-resources','removal','scoring','tags'],text:'An animal tag counts for requirements and effects; it is not an animal resource. Animal resources belong to the card holding them. The card’s scoring text determines their VP value, with only complete groups scoring when a group is required. Resource removal and protection depend on the particular effect and target card.'},
+  {id:'tag-city',title:'City tag',category:'Tags',aliases:['city tags'],related:['cities','board','milestones','tags'],text:'A city tag is different from a city tile. The tag counts only when a rule asks for tags; a city tile counts for tile conditions and adjacency. A city-tagged card places a city only if its effect says to. Mayor checks your city tiles, not your city tags. Off-Mars city tiles use their card rules and have no adjacent Mars greenery.'},
+  {id:'tag-event',title:'Events and their tags',category:'Tags',aliases:['event tag','event tags','red card','red cards','event pile'],related:['card-types','tag-space','requirements','tags'],text:'An event resolves once when played, then goes into its owner’s event pile. Its printed tags apply during play, including eligible metal payments and triggered effects, but stop contributing to ongoing tag counts afterward. A rule that explicitly counts or scores played events can still count those event cards. The public event total counts played events; it does not keep their other tags active.'},
 ];
+export const RULE_TOPICS: RuleTopic[] = TOPIC_DEFINITIONS.map(topic=>({...topic,related:topic.related??RELATED_TOPICS[topic.id]}));
+
+function normalizeSearch(text:string) {
+  return text.normalize('NFKD').replace(/[\u0300-\u036f]/g,'').toLowerCase()
+    .replace(/m€|\b(?:mega ?credits?|money|credits?|mc)\b/g,' megacredits ')
+    .replace(/\bvp\b/g,' victory points ').replace(/[’']/g,'').replace(/[^\p{L}\p{N}]+/gu,' ').trim();
+}
+
+export function referenceMatches(query:string,text:string) {
+  const normalized=normalizeSearch(text);
+  return normalizeSearch(query).split(/\s+/).filter(Boolean).every(word=>normalized.includes(word));
+}
+export const topicSearchText=(topic:RuleTopic)=>`${topic.title} ${topic.category} ${topic.text} ${topic.aliases?.join(' ')??''}`;
+export const cardSearchText=(card:CardFact)=>`${card.name} ${card.type??''} ${card.tags?.join(' ')??''} ${card.description??''} ${card.sections?.map(section=>section.text).join(' ')??''}`;
 
 export function requirementText(requirements: CardFact['requirements'] = []) {
   return requirements.map(r=>{

@@ -177,6 +177,8 @@ Retain repeated tags explicitly, for example “Science ×2,” rather than coll
 | Scoring/endgame | TR, cards, greenery, city adjacency, milestones, awards, tiebreaks, solo objective outcome. Label live scores as provisional where appropriate. |
 | Six-player variant | Explain the additional seat and retained rules in settings/help, with no implication of an official printed six-player mode. |
 
+The concept and entry-point inventory is now maintained in [REFERENCE_COVERAGE.md](REFERENCE_COVERAGE.md). It records 44 connected authored topics, all supported tag/type destinations, inspected-space help and search behavior, with source review separated from rendered and independent-edition acceptance.
+
 ### How help works
 
 Provide three levels: a one-sentence explanation adjacent to an unfamiliar concept; an inspectable side panel with examples and related rules; and a searchable, versioned rules reference. All open by click/tap or keyboard, with hover as an optional shortcut. Preserve the current decision, return focus on close, and keep confirmation reachable. Search should recognize terms such as “money,” “M€,” “income,” “production,” “pass,” and card names. Use authored explanations and static reference content; runtime AI-generated rule answers are unnecessary.

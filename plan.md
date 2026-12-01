@@ -20,6 +20,8 @@ Version 13 publishes the locally verified standard-project explanation increment
 
 Version 14 publishes the locally verified reusable-action explanation increment after 218 passing application checks. It covers payment/draw, literal resource shortfalls and UNMI’s prerequisite, preserves the existing display-model pass, and adds no diagnostic rules checks. Finer effect/target, alternative-action and special-follow-up explanations remain in progress.
 
+The next reference increment is locally verified after 224 passing application checks and awaits publication. It adds 44 connected topics, tag/type and inspected-space help, robust static search and draft-preserving focus/navigation. [Reference coverage](docs/REFERENCE_COVERAGE.md) records content, entry points and review limits; UX-14 remains in progress.
+
 - [x] Audit current layout, cards/reference, turn flow, recovery, and accessibility from source; distinguish visual verification limits.
 - [x] Define desktop/tablet/phone layouts, card and object-help coverage, implementation dependencies, and measurable acceptance.
 - [ ] A: Validate representative fixtures, wireframes, and design tokens.

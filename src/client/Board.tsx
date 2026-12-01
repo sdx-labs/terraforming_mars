@@ -1,5 +1,6 @@
 import React, {useEffect, useId, useRef, useState} from 'react';
 import {MAP_ROWS as rows, MAP_ROW_LENGTHS as lengths, mapLocation as location, nextMapSpace} from './board-navigation';
+import {useReference} from './reference-context';
 import './board.css';
 
 export type BoardSpace = {
@@ -51,6 +52,7 @@ function Glyph({type}: {type: number}) {
 
 /** Board coordinates are public geometry. Legal targets come exclusively from the current server prompt. */
 export default function Board({spaces, allowed = [], selected, onSelect, players=[]}: Props) {
+  const help=useReference();
   const id = useId().replaceAll(':', '');
   const legal = new Set(allowed);
   const [inspected,setInspected]=useState('');
@@ -68,11 +70,13 @@ export default function Board({spaces, allowed = [], selected, onSelect, players
     }
   },[navigationKey]);
   const selection = spaces.find(space => space.id === inspected)??spaces.find(space=>space.id===selected);
+  const selectionTopic=selection?.tileType===0?'greenery':selection?.tileType===1?'oceans':selection?.tileType===2||selection?.tileType===3?'cities':selection?.tileType!==undefined||selection?.highlight||selection?.spaceType==='colony'?'special-tiles':selection?.spaceType==='ocean'?'oceans':'board';
   const describe=(space:BoardSpace)=>[space.a9??(space.id==='c01'?'Ganymede colony':'Phobos Space Haven'),space.tileType===undefined?`${space.spaceType} space`:tileNames[space.tileType]??'Special tile',space.color?`owned by ${players.find(p=>p.color===space.color)?.name??space.color}`:'',space.tileType===undefined?bonuses(space).map(b=>`${b.count} ${b.name}`).join(', '):'',space.highlight==='noctis'?'reserved for Noctis City':space.highlight==='volcanic'?'volcanic area':'',allowed.includes(space.id)?'legal placement':''].filter(Boolean).join(' · ');
   return <section className="mars-board" aria-label="Tharsis board">
     <div className="board-header"><div><span className="board-eyebrow">THARSIS PLANITIA</span><h3>The surface of Mars</h3></div><span className="board-map-label">61 surface spaces</span></div>
     {allowed.length > 0 && <p className="board-instruction" aria-live="polite">{selected ? `Selected ${spaces.find(s=>s.id===selected)?.a9 ?? selected}. Confirm your decision to place the tile.` : `Choose one of ${allowed.length} highlighted spaces. Selection is confirmed in your decision panel.`}</p>}
     <div className="board-navigation">
+      <button type="button" onClick={()=>help.topic('board')}>Placement rules</button>
       {placement&&<label>Navigate map<select value={navigation} onChange={event=>setNavigation(event.target.value)}><option value="legal">Legal placements</option><option value="all">All spaces</option></select></label>}
       <details><summary>Keyboard help</summary><p id={`${id}-keys`}>Arrow keys move across the map. Home / End reach the first / last space. {placement?'Enter or Space selects a highlighted target.':''}</p></details>
     </div>
@@ -119,7 +123,7 @@ export default function Board({spaces, allowed = [], selected, onSelect, players
         })}
       </svg>
     </div>
-    <p className="space-inspector">{selection?describe(selection):'Select or focus a space to inspect its tile, owner and bonuses.'}</p>
+    <div className="space-inspector"><p>{selection?describe(selection):'Select or focus a space to inspect its tile, owner and bonuses.'}</p>{selection&&<button type="button" onClick={()=>help.topic(selectionTopic)}>Explain this space</button>}</div>
     <div className="board-legend" aria-label="Board legend"><span><b>Ti</b> Titanium</span><span><b>St</b> Steel</span><span><b>Pl</b> Plant</span><span><b>C</b> Card</span><span className="ocean-key">Ocean reserve</span><span>R / G / Y / Bu / Bk / P = owner</span></div>
     <p className="board-small-screen">On smaller screens, swipe across the map to inspect and select a space.</p>
   </section>;

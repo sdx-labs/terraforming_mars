@@ -559,6 +559,86 @@ test('rules search preserves the supplied common notes and repeated tags remain 
  assert.ok([...container.querySelectorAll('.reference-results button')].some(b=>/Rules note/.test(b.textContent)));
 });
 
+test('tag and related-rule navigation preserve card choices and restore the original rules control',async t=>{
+ const saved=[];
+ const {container}=await mounted(t,gameElement(room({type:'card',title:'Choose',min:1,max:1,cards:[{name:'Research'},{name:'Mining Area'}]}),(...args)=>saved.push(args)));
+ const choice=container.querySelector('.prompt-card input');await click(choice);
+ assert.equal(container.querySelectorAll('.card-choice-label button').length,0,'help controls are outside selectable card labels');
+ const origin=container.querySelector('.prompt-card .card-explain');origin.focus();await click(origin);
+ const panel=()=>container.querySelector('.reference-panel');
+ const science=panel().querySelector('[aria-label="Explain science tag; 2 shown"]');
+ assert.equal(science.textContent,'science ×2');await click(science);
+ assert.equal(panel().querySelector('article h3').textContent,'Science tag');
+ assert.equal(document.activeElement,panel().querySelector('article'),'the new detail receives focus when its navigation control disappears');
+ await click(button(panel(),'Requirements and timing'));
+ assert.equal(document.activeElement,panel().querySelector('article'));
+ await click(button(panel(),'Tags'));await click(button(panel(),'Wild tags'));
+ assert.match(panel().querySelector('article').textContent,/does not count during final scoring/);
+ await click(button(panel(),'All reference topics'));
+ assert.equal(document.activeElement,panel().querySelector('input[type=search]'));
+ assert.equal(panel().querySelector('input').value,'');
+ await input(panel().querySelector('input'),'nothing-matches-this-search');assert.match(panel().textContent,/No matching cards or rules/);
+ await input(panel().querySelector('input'),'money income');
+ await click([...panel().querySelectorAll('.reference-results button')].find(b=>b.querySelector('strong').textContent==='M€ · Money'));
+ assert.equal(document.activeElement,panel().querySelector('article'));
+ await click(button(panel(),'Close'));
+ assert.equal(document.activeElement,origin);assert.equal(choice.checked,true);assert.equal(saved.length,0);
+});
+
+test('card type, payment and board reference links preserve an edited payment through panel moves',async t=>{
+ const saved=[];const {container}=await mounted(t,gameElement(room({type:'projectCard',title:'Play a card',cards:[{name:'Mining Area',calculatedCost:17}]}),(...args)=>saved.push(args)));
+ const money=()=>[...container.querySelectorAll('.prompt-counter')].find(l=>l.textContent.startsWith('M€')).querySelector('input');
+ await input(money(),19);
+ const origin=container.querySelector('.project-option .card-explain');origin.focus();await click(origin);
+ const panel=()=>container.querySelector('.reference-panel');
+ await click(panel().querySelector('[aria-label="Explain automated cards"]'));
+ assert.equal(panel().querySelector('article h3').textContent,'Card types and actions');
+ await click(button(panel(),'Close'));assert.equal(document.activeElement,origin);
+ await click(origin);await click(button(panel(),'How payment works'));
+ await click(button(panel(),'Standard projects'));await click(button(panel(),'Plants and greenery'));await click(button(panel(),'Greenery placement'));
+ assert.match(panel().querySelector('article').textContent,/next to a tile you own/);
+ await select(container.querySelector('[data-panel="action"] .panel-position'),'board');
+ await eventOn(container.querySelector('.divider-right'),'keydown',{key:'ArrowLeft'});
+ await eventOn(panel(),'keydown',{key:'Escape'});
+ assert.equal(document.activeElement,origin);assert.equal(money().value,'19');assert.equal(saved.length,0);
+ assert.equal(localStorage.length,1);assert.ok(!localStorage.getItem(LAYOUT_KEY).includes('Mining Area'));
+ await click(container.querySelector('.confirm'));assert.equal(saved[0][1].response.payment.megacredits,19,'help never silently changes the payment');
+});
+
+test('public tag counts explain events and repeated tags without changing the inspected player or draft',async t=>{
+ const current=room({type:'card',title:'Choose',min:1,max:1,cards:[{name:'Fish'}]});
+ current.table.players[1].tags={science:2,event:3,wild:1};
+ const saved=[];const {container}=await mounted(t,gameElement(current,(...args)=>saved.push(args)));
+ await click(container.querySelector('.prompt-card input'));
+ await click(container.querySelector(`[aria-label="Inspect ${current.table.players[1].name}"]`));
+ const control=container.querySelector('.table-detail [aria-label="Explain event tag; 3 shown"]');control.focus();await click(control);
+ assert.match(container.querySelector('.reference-body article').textContent,/public event total counts played events/);
+ await click(button(container.querySelector('.reference-panel'),'Close'));
+ assert.equal(document.activeElement,control);
+ assert.equal(container.querySelector('.table-detail select').value,current.table.players[1].color);
+ assert.equal(container.querySelector('.prompt-card input').checked,true);
+ assert.equal(container.querySelector('.table-detail [aria-label="Explain science tag; 2 shown"]').textContent,'science ×2');
+ assert.equal(saved.length,0);
+});
+
+test('board help follows the inspected public space while preserving the actual pending placement',async t=>{
+ const current=room({type:'space',title:'Place an ocean',spaces});
+ const land=current.table.game.spaces.find(s=>s.spaceType==='land'&&!s.highlight);land.tileType=0;land.color=current.table.color;
+ const saved=[];const {container}=await mounted(t,gameElement(current,(...args)=>saved.push(args)));
+ await click(container.querySelector(`[data-space-id="${spaces[0]}"]`));
+ await select(container.querySelector('.board-navigation select'),'all');
+ await click(container.querySelector(`[data-space-id="${land.id}"]`));
+ const inspected=container.querySelector('.space-inspector button');inspected.focus();await click(inspected);
+ assert.equal(container.querySelector('.reference-body article h3').textContent,'Greenery placement');
+ await click(button(container.querySelector('.reference-panel'),'Close'));assert.equal(document.activeElement,inspected);
+ assert.equal(container.querySelector('[data-validation-field=spaceId]').value,spaces[0],'inspecting an occupied greenery is not selecting an ocean target');
+ const general=button(container,'Placement rules');general.focus();await click(general);
+ assert.equal(container.querySelector('.reference-body article h3').textContent,'Tharsis and placement');
+ await click(button(container.querySelector('.reference-panel'),'Oceans and adjacency income'));
+ await click(button(container.querySelector('.reference-panel'),'Close'));assert.equal(document.activeElement,general);
+ assert.equal(saved.length,0);await click(container.querySelector('.confirm'));assert.equal(saved[0][1].response.spaceId,spaces[0]);
+});
+
 test('keyboard map navigation moves the single tab stop among legal targets',async t=>{
  const {container}=await mounted(t,gameElement(room({type:'space',title:'Place an ocean',spaces})));
  const target=container.querySelector('[data-legal="true"][tabindex="0"]');

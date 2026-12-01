@@ -126,6 +126,14 @@ button,.button-link,input,select,.panel,.notice,.error-banner{border-radius:5px}
 .panel-shortcuts{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-bottom:14px}
 .workspace-panel:focus-visible{outline:2px solid var(--table-accent);outline-offset:-2px}
 
+.tag-help,.card-type-help{font:inherit;font-size:.875rem;min-height:44px;padding:6px 10px;text-decoration:underline;text-underline-offset:3px;white-space:normal}
+.card-type-help{background:transparent;color:var(--table-muted);text-transform:capitalize}
+.related-topics{border-top:1px solid var(--table-line);margin-top:20px;padding-top:12px;display:flex;flex-direction:column;align-items:flex-start;gap:4px}
+.related-topics h4{margin:0 0 6px;font-size:1rem}
+.related-topics .text-button,.reference-card>.text-button{display:block;min-height:44px;padding:8px 4px;text-align:left}
+.reference-body>article:focus-visible{outline:2px solid var(--table-accent);outline-offset:2px}
+.space-inspector{display:flex;align-items:center;flex-wrap:wrap;gap:6px 10px}.space-inspector p{flex:1 1 180px;margin:0}.space-inspector button,.board-navigation>button{font-size:.875rem;min-height:44px}
+
 .objective-comparison>section+section{margin-top:24px}
 .objective-comparison header{display:flex;align-items:center;justify-content:space-between;flex-wrap:wrap;gap:8px}
 .objective-comparison h2{font-size:1.125rem;margin:0}

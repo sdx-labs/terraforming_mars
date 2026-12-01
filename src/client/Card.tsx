@@ -1,26 +1,32 @@
 import React, {useId} from 'react';
 import {useReference} from './reference-context';
-import {requirementText, type Catalog} from './reference-data';
+import {CARD_TYPE_TOPICS, TAG_TOPICS, requirementText, type Catalog} from './reference-data';
 import {LABELS} from './prompt-logic';
 import {CARD_SECTION_LABELS} from '../catalog/sections';
 import type {CardActionState} from './action-state';
 
-export function TagList({tags = []}: {tags?: string[]}) {
+export function TagList({tags = [], explain=false}: {tags?: string[];explain?:boolean}) {
+  const help=useReference();
   const counts = new Map<string, number>();
   for(const tag of tags) counts.set(tag,(counts.get(tag)??0)+1);
-  return <span className="tags">{[...counts].map(([tag,count])=><span className="tag" key={tag}>{tag}{count>1?` ×${count}`:''}</span>)}</span>;
+  return <span className="tags">{[...counts].map(([tag,count])=>{
+    const label=`${tag}${count>1?` ×${count}`:''}`;
+    return explain&&TAG_TOPICS[tag]?<button type="button" className="tag tag-help" key={tag} aria-label={`Explain ${tag} tag${count>1?`; ${count} shown`:''}`} onClick={()=>help.topic(TAG_TOPICS[tag])}>{label}</button>:<span className="tag" key={tag}>{label}</span>;
+  })}</span>;
 }
 
-export function CardContent({card, catalog, compact = false, owner}: {card: any; catalog: Catalog; compact?: boolean; owner?: string}) {
+export function CardContent({card, catalog, compact = false, owner, explain=false}: {card: any; catalog: Catalog; compact?: boolean; owner?: string;explain?:boolean}) {
+  const help=useReference();
   const facts=catalog[card.name]??{name:card.name};
+  const typeLabel=facts.type?.replaceAll('_',' ')??'Project';
   const cost=card.calculatedCost??facts.cost;
   const requirements=requirementText(facts.requirements);
   const sections=facts.sections??[];
   const hasSection=(kind:string)=>sections.some(section=>section.kind===kind);
   return <>
-    <div className="card-heading"><span className={`card-type type-${facts.type}`}>{facts.type??'Project'}</span>{typeof cost==='number'&&!['corporation','prelude'].includes(facts.type??'')&&<span className="cost">{cost} M€</span>}</div>
+    <div className="card-heading">{explain&&CARD_TYPE_TOPICS[facts.type??'']?<button type="button" className={`card-type card-type-help type-${facts.type}`} aria-label={`Explain ${typeLabel} cards`} onClick={()=>help.topic(CARD_TYPE_TOPICS[facts.type!])}>{typeLabel}</button>:<span className={`card-type type-${facts.type}`}>{typeLabel}</span>}{typeof cost==='number'&&!['corporation','prelude'].includes(facts.type??'')&&<span className="cost">{cost} M€</span>}</div>
     <h3 className="card-name">{card.name.replace(/:SP$/,'')}</h3>
-    <TagList tags={facts.tags}/>
+    <TagList tags={facts.tags} explain={explain}/>
     {requirements&&(compact||!hasSection('requirement'))&&<p className="card-requirement"><strong>Requires</strong> {requirements}</p>}
     {!compact&&<>
       {sections.length?<dl className="card-description card-sections">{sections.map(section=><div key={section.kind} className={`card-section section-${section.kind}`}>
