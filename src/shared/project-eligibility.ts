@@ -1,0 +1,14 @@
+/** Observed failures from the viewer's existing ordinary-turn eligibility check. */
+export type RequirementFailure = {
+  type: string;
+  count: number;
+  max: boolean;
+  all: boolean;
+  tag?: string;
+  resource?: string;
+};
+export type ProjectFailure =
+  | {code: 'payment'; cost: number; reserve: Partial<Record<'megacredits'|'steel'|'titanium'|'plants'|'energy'|'heat', number>>}
+  | {code: 'requirements'; requirement?: RequirementFailure}
+  | {code: 'condition'};
+export type UnavailableProject = {name: string; reason: ProjectFailure};

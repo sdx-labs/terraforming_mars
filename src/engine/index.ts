@@ -15,10 +15,12 @@ import {prepareResolution, acceptResolution, resolutionContext} from './resoluti
 import {requiredDecisionColors} from './progress';
 import type {AwardScoreBasis} from '../shared/objectives';
 import {projectHistory} from './history';
+import {installEligibilityObservers} from './project-eligibility';
 
 markAsLiveServer();
 globalInitialize();
 installRulePatches();
+installEligibilityObservers();
 
 export const ENGINE_VERSION = 'ba63d01e40ce2b328d182d1fb20b1f44d52b1d9e';
 export const ADAPTER_VERSION = 2;

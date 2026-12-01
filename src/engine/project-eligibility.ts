@@ -1,0 +1,119 @@
+import {Player} from '../../vendor/terraforming-mars/src/server/Player';
+import type {IPlayer, CanAffordOptions} from '../../vendor/terraforming-mars/src/server/IPlayer';
+import type {IProjectCard} from '../../vendor/terraforming-mars/src/server/cards/IProjectCard';
+import type {OrOptions} from '../../vendor/terraforming-mars/src/server/inputs/OrOptions';
+import {CardRequirements} from '../../vendor/terraforming-mars/src/server/cards/requirements/CardRequirements';
+import {CardRequirement} from '../../vendor/terraforming-mars/src/server/cards/requirements/CardRequirement';
+import {InequalityRequirement} from '../../vendor/terraforming-mars/src/server/cards/requirements/InequalityRequirement';
+import {GlobalParameterRequirement} from '../../vendor/terraforming-mars/src/server/cards/requirements/GlobalParameterRequirement';
+import type {ProjectFailure, RequirementFailure, UnavailableProject} from '../shared/project-eligibility';
+
+type Candidate = {player: IPlayer; card: IProjectCard; paymentObserved: boolean; reason?: ProjectFailure};
+type RequirementTrace = {player: IPlayer; card: IProjectCard; results: Map<CardRequirement, boolean>};
+type TurnTrace = {player: IPlayer; failures: Map<string, ProjectFailure>};
+const menuFailures = new WeakMap<OrOptions, UnavailableProject[]>();
+let turn: TurnTrace | undefined;
+let candidate: Candidate | undefined;
+let requirements: RequirementTrace | undefined;
+let installed = false;
+
+function requirementFailure(requirement: CardRequirement): RequirementFailure {
+  const detail = requirement as CardRequirement & {tag?: string; resource?: string};
+  return {type: detail.type, count: detail.count, max: detail.max, all: detail.all,
+    ...(detail.tag === undefined ? {} : {tag: detail.tag}),
+    ...(detail.resource === undefined ? {} : {resource: detail.resource})};
+}
+
+/** Observe the pinned engine's ORIGINAL synchronous checks. Every delegate is called
+ * exactly once, with the same receiver/arguments/result/error. No check is run by a
+ * projection, no callbacks/options are replaced, and nothing is added to a save.
+ * Traces are bound to the returned menu object, so they cannot outlive that decision.
+ * These presentation observers do not change rules or adapter/input compatibility. */
+export function installEligibilityObservers() {
+  if (installed) return;
+  installed = true;
+  const getActions = Player.prototype.getActions;
+  Player.prototype.getActions = function() {
+    const previous = turn;
+    const trace: TurnTrace = {player: this, failures: new Map()};
+    turn = trace;
+    try {
+      const menu = getActions.call(this);
+      menuFailures.set(menu, [...trace.failures].map(([name, reason]) => ({name, reason})));
+      return menu;
+    } finally { turn = previous; }
+  };
+
+  const canPlay = Player.prototype.canPlay;
+  Player.prototype.canPlay = function(card) {
+    if (turn?.player !== this) return canPlay.call(this, card);
+    const previous = candidate;
+    const trace: Candidate = {player: this, card, paymentObserved: false};
+    candidate = trace;
+    try {
+      const result = canPlay.call(this, card);
+      if (result) turn.failures.delete(card.name);
+      else turn.failures.set(card.name, trace.reason ?? {code: 'condition'});
+      return result;
+    } finally { candidate = previous; }
+  };
+
+  // The first canAffordInternal call is Player.canPlay's existing payment gate.
+  // Later calls inside bespoke effects must not be reported as this payment gate.
+  const playerPrototype = Player.prototype as unknown as {
+    canAffordInternal(this: IPlayer, options: CanAffordOptions): {canAfford: boolean; redsCost: number};
+  };
+  const canAfford = playerPrototype.canAffordInternal;
+  playerPrototype.canAffordInternal = function(options) {
+    const result = canAfford.call(this, options);
+    if (candidate?.player === this && !candidate.paymentObserved) {
+      candidate.paymentObserved = true;
+      if (!result.canAfford) {
+        const reserve: Extract<ProjectFailure, {code: 'payment'}>['reserve'] = {};
+        for (const unit of ['megacredits','steel','titanium','plants','energy','heat'] as const) {
+          const count = options.reserveUnits?.[unit] ?? 0;
+          if (count > 0) reserve[unit] = count;
+        }
+        candidate.reason = {code: 'payment', cost: options.cost, reserve};
+      }
+    }
+    return result;
+  };
+
+  const satisfies = CardRequirements.prototype.satisfies;
+  CardRequirements.prototype.satisfies = function(player, card) {
+    if (candidate?.player !== player || candidate.card !== card) return satisfies.call(this, player, card);
+    const previous = requirements;
+    const trace: RequirementTrace = {player, card, results: new Map()};
+    requirements = trace;
+    try {
+      const result = satisfies.call(this, player, card);
+      if (!result) {
+        const failed = this.requirements.find(requirement => trace.results.get(requirement) === false);
+        // The combined wild-tag check can fail before individual requirements run.
+        candidate.reason = {code: 'requirements', ...(failed ? {requirement: requirementFailure(failed)} : {})};
+      }
+      return result;
+    } finally { requirements = previous; }
+  };
+
+  // Record the final outcome of global-parameter modifiers, not just their inner
+  // comparison. Unknown requirement classes retain the honest general explanation.
+  for (const prototype of [InequalityRequirement.prototype, GlobalParameterRequirement.prototype]) {
+    const check = prototype.satisfies;
+    prototype.satisfies = function(player, card) {
+      const result = check.call(this, player, card);
+      if (requirements?.player === player && requirements.card === card) requirements.results.set(this, result);
+      return result;
+    };
+  }
+}
+
+export function unavailableProjects(player: IPlayer, menu: OrOptions): UnavailableProject[] | undefined {
+  const failures = menuFailures.get(menu);
+  if (!failures) return undefined;
+  // Only the viewer's own hand. Self-Replicating Robots targets and other choices
+  // retain their existing prompt state until explicitly supported here.
+  const hand = new Set(player.cardsInHand.map(card => card.name));
+  return failures.filter(failure => hand.has(failure.name as IProjectCard['name']));
+}

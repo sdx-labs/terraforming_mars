@@ -38,6 +38,8 @@
 .card-action-state{padding:6px 8px;margin:8px 0;border-left:3px solid #65717a;background:#172029}
 .card-action-state[data-state=offered]{border-color:#a5cdac;color:#c5e1cb}
 .card-action-state[data-state=used]{color:var(--table-muted)}
+.project-options .project-option{flex-wrap:wrap}
+.project-options .project-unavailable{flex-basis:100%;margin:0;padding:6px 8px;border-top:1px solid var(--table-line);font-size:.9375rem;line-height:1.4}
 .card-sections{display:flex;flex-direction:column;gap:10px;margin:10px 0;font-size:1rem;line-height:1.5}
 .card-section dt{font-size:.875rem;font-weight:700;color:var(--table-muted);margin:0 0 2px}
 .card-section dd{margin:0;overflow-wrap:anywhere}

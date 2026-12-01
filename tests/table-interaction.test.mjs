@@ -399,6 +399,51 @@ test('tableau action controls track pause, used-state updates and ownership with
  assert.ok(!container.querySelector('.table-detail').textContent.includes('Action unavailable now'));
 });
 
+test('real unavailable-card reasons remain readable beside choices and preserve payment through rules and panel moves',async t=>{
+ const table=projectGame(await replayGame(fixture({prelude:false,beginner:true}),[]),'p-0',0);
+ table.decisionSequence=0;
+ const current=room(table.decision,{table}),saved=[];
+ const {container}=await mounted(t,gameElement(current,(...args)=>saved.push(args)));
+ const handCard=name=>[...container.querySelectorAll('.hand-cards .game-card')].find(c=>c.querySelector('.card-name').textContent===name);
+ assert.match(handCard('Insects').textContent,/Requirement not met: oxygen at least 6%/);
+ assert.equal(handCard('Insects').querySelector('.card-select'),null);
+ await click(button(container,'Play project card'));
+ const row=[...container.querySelectorAll('.project-option')].find(r=>r.querySelector('strong').textContent==='Insects');
+ assert.equal(row.querySelector('button').disabled,true);
+ const explanation=row.querySelector('.project-unavailable'),rules=row.querySelector('.card-explain');
+ assert.equal(rules.getAttribute('aria-describedby'),explanation.id);
+ assert.equal(explanation.textContent,handCard('Insects').querySelector('.card-action-state').textContent);
+ await click(handCard('Tardigrades').querySelector('.card-select'));
+ const money=()=>[...container.querySelectorAll('.prompt-counter')].find(l=>l.textContent.startsWith('M€')).querySelector('input');
+ await input(money(),3);
+ rules.focus();await click(rules);assert.ok(container.querySelector('.reference-card').textContent.includes('Insects'));
+ await click(button(container,'Close'));assert.equal(document.activeElement,rules);
+ await select(container.querySelector('[data-panel="hand"] .panel-position'),'players');
+ await eventOn(container.querySelector('.divider-right'),'keydown',{key:'ArrowLeft'});
+ assert.equal(money().value,'3');assert.equal(saved.length,0);
+ assert.match(handCard('Insects').textContent,/Requirement not met/);
+ assert.ok(!localStorage.getItem(LAYOUT_KEY).includes('Insects'),'private explanations are not layout preferences');
+});
+
+test('hand availability follows the actual decision and clears explanations after a turn or phase change',async t=>{
+ let current=room({type:'or',title:'Take your first action',options:[{type:'option',title:'Pass for this generation'}]});
+ current.table.hand=[{name:'Insects',calculatedCost:9}];
+ current.table.actionContext={kind:'turnActions',groups:[{id:'finish',indices:[0]}],unavailableProjects:[{name:'Insects',reason:{code:'payment',cost:9,reserve:{}}}]};
+ const {container,render}=await mounted(t,gameElement(current));
+ assert.match(container.querySelector('.hand-cards').textContent,/Cannot pay 9 M€/);
+ assert.equal(container.querySelector('.hand-cards .card-select'),null);
+ current=structuredClone(current);current.table.actionContext=undefined;current.table.decision=null;
+ await render(gameElement(current));
+ assert.equal(container.querySelector('.hand-cards .card-action-state'),null);
+ current=structuredClone(current);current.table.decision={type:'projectCard',title:'Play project card',cards:[{name:'Insects',calculatedCost:9}]};
+ current.table.decisionSequence++;
+ await render(gameElement(current));
+ assert.equal(container.querySelector('.hand-cards .card-action-state').textContent,'Available to play');
+ current={...current,status:'archived'};await render(gameElement(current));
+ assert.equal(container.querySelector('.hand-cards .card-action-state').textContent,'Game archived');
+ assert.equal(container.querySelector('.hand-cards .card-select').disabled,true);
+});
+
 test('paused waiting state and unavailable reference are distinct from saving',async t=>{
  const current=room(null,{status:'paused'});const {container,render}=await mounted(t,gameElement(current));
  assert.match(container.textContent,/Table paused by the host/);assert.doesNotMatch(container.textContent,/Your turn is saved/);

@@ -1,3 +1,5 @@
+import type {UnavailableProject} from './project-eligibility';
+
 export const ACTION_GROUP_LABELS = {
   cards: 'Cards',
   terraforming: 'Standard projects & resources',
@@ -6,4 +8,4 @@ export const ACTION_GROUP_LABELS = {
   finish: 'End turn or pass',
 } as const;
 export type ActionGroup = {id: keyof typeof ACTION_GROUP_LABELS; indices: number[]};
-export type ActionContext = {kind: 'turnActions'; groups: ActionGroup[]};
+export type ActionContext = {kind: 'turnActions'; groups: ActionGroup[]; unavailableProjects?: UnavailableProject[]};

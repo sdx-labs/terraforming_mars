@@ -2,7 +2,7 @@ import React, {useEffect, useId, useRef, useState} from 'react';
 import {CardContent, CardInspect} from './Card';
 import {reconcileDraft} from './table-state';
 import Board from './Board';
-import {actionGroups} from './action-state';
+import {actionGroups, projectUnavailableReason} from './action-state';
 import {ACTION_GROUP_LABELS} from '../shared/action-context';
 import {promptPath} from './validation';
 import {initialResponse, LABELS, messageText, ownPlayer, paymentFields, paymentTotal, responseIssues, UNIT_KEYS, type Catalog, type PromptModel, type ResponseModel, type ResponseIssue} from './prompt-logic';
@@ -127,7 +127,11 @@ export default function Prompt(props: PromptProps): React.ReactElement {
         </>;
       }
       case 'projectCard': return <>
-        <div className="project-options" role="group" aria-label="Choose project" {...attributes('card')}>{prompt.cards.map((card:any)=><div className="project-option" key={card.name}><button type="button" disabled={card.isDisabled} aria-pressed={value.card===card.name} onClick={()=>{if(value.card!==card.name)onChange(initialResponse({...prompt,cards:[card]},table,catalog));}}><strong>{card.name.replace(/:SP$/,'')}</strong><span>{card.calculatedCost??0} M€{card.isDisabled?' · Unavailable':''}</span></button><CardInspect card={card}/></div>)}</div>
+        <div className="project-options" role="group" aria-label="Choose project" {...attributes('card')}>{prompt.cards.map((card:any,index:number)=>{
+          const reason=card.isDisabled?projectUnavailableReason(table,card.name):undefined;
+          const reasonId=reason?`${id}-project-${index}-reason`:undefined;
+          return <div className="project-option" key={card.name}><button type="button" disabled={card.isDisabled} aria-describedby={reasonId} aria-pressed={value.card===card.name} onClick={()=>{if(value.card!==card.name)onChange(initialResponse({...prompt,cards:[card]},table,catalog));}}><strong>{card.name.replace(/:SP$/,'')}</strong><span>{card.calculatedCost??0} M€{card.isDisabled?' · Unavailable':''}</span></button><CardInspect card={card} describedBy={reasonId}/>{reason&&<p className="project-unavailable" id={reasonId}>{reason}</p>}</div>;
+        })}</div>
         {prompt.cards.find((c:any)=>c.name===value.card)&&<CardFacts card={prompt.cards.find((c:any)=>c.name===value.card)} catalog={catalog}/>}
         <PaymentEditor key={value.card} {...props} fieldAttributes={attributes}/>
       </>;

@@ -14,6 +14,8 @@ Version 10 publishes locally verified six-seat milestone/award comparison, produ
 
 Version 11 publishes locally verified public/own activity, explicit generation groups, typed links and filters, latest-public context and stable review/paging. All 193 application checks pass; visual/device/assistive-technology acceptance remains open.
 
+The next project-eligibility increment is locally verified after 202 passing application checks and awaits publication. It observes existing own-hand payment and requirement failures without rerunning rules or changing prompt order. Detailed standard-project/blue-action and bespoke target reasons remain in progress.
+
 - [x] Audit current layout, cards/reference, turn flow, recovery, and accessibility from source; distinguish visual verification limits.
 - [x] Define desktop/tablet/phone layouts, card and object-help coverage, implementation dependencies, and measurable acceptance.
 - [ ] A: Validate representative fixtures, wireframes, and design tokens.

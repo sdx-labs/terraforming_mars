@@ -37,9 +37,9 @@ export function CardContent({card, catalog, compact = false, owner}: {card: any;
   </>;
 }
 
-export function CardInspect({card}: {card:any}) {
+export function CardInspect({card, describedBy}: {card:any;describedBy?:string}) {
   const reference=useReference();
-  return <button type="button" className="card-explain" onClick={()=>reference.card(card)} aria-label={`Read ${card.name.replace(/:SP$/,'')} rules`}>Details & rules</button>;
+  return <button type="button" className="card-explain" onClick={()=>reference.card(card)} aria-describedby={describedBy} aria-label={`Read ${card.name.replace(/:SP$/,'')} rules`}>Details & rules</button>;
 }
 
 export default function Card({card, catalog, compact=false, select, selected=false, disabled=false, selectLabel='Choose to play', actionState}: {card:any;catalog:Catalog;compact?:boolean;select?:()=>void;selected?:boolean;disabled?:boolean;selectLabel?:string;actionState?:CardActionState}) {
