@@ -1,6 +1,26 @@
 # Private Site release record
 
-**Current release: version 36**, deployed successfully on December 1, 2026, at 10:25:07 UTC (5:25:07 a.m. EST). It explains five special project-placement failures and accurately reports when edited selections survive a table update. Earlier release provenance and hosted evidence are retained below.
+**Current release: version 37**, deployed successfully on December 1, 2026, at 10:43:02 UTC (5:43:02 a.m. EST). It explains city energy-production failures and occupied off-Mars reservations while preserving original legality and edited choices. Earlier release provenance and hosted evidence are retained below.
+
+## Version 37: city energy and reserved spaces
+
+| Item | Verified value |
+| --- | --- |
+| Source commit | `d28c01946b310f4a49848cfc5f8f3926ab28ae18` |
+| Saved version | `appgprj_6b0d9e90cdfc819189d70e26ce2587ce~appgver_16ecc220fe80819185f5374bbd829f3f` |
+| Deployment | `appgdep_6b0ea4b1ace88191b631c3d4933c2a6f` |
+| Result | `succeeded` |
+| Site | https://mars-private-table.deep-boar-8280.chatgpt.site |
+| Local archive | `/workspace/terraforming-mars-ui-release-v37.tar` |
+| Local archive SHA-256 | `a5df1199dfc29ab8c671593fc5e851967a8458e0649aa3a0ed80d7040a26c419` |
+| Normalized archive SHA-256 | `eeec147d42047d089d33422fdb881ac91952c471ceefdf4e82812f82e8b0d547` |
+| Rules adapter / catalog / schema | `2` / `2` / unchanged |
+
+Noctis City reports its original energy-production shortfall. Urbanized Area distinguishes unavailable adjacency from failure to cover its energy decrease, retaining legal placement bonuses. Phobos Space Haven and Ganymede Colony name their occupied reservations. Original checks and lookups run once; the additive diagnostics belong only to the active viewer's own unavailable cards. Payment/production precedence, nested alternatives, command responses and saved state are preserved.
+
+The release passes **377/377 application checks** in 104.044 seconds, **969 selected inherited rules**, **21/21 interface journeys** in 183.607 seconds and **6/6 real client/Worker/D1 tests** in 460.015 seconds. Ten city and four fixed-space scenarios match the engine without observers in original checks, menus, warnings and RNG. The new desktop/phone journey preserves edited payment through rules, panel resize/relocation or tabs and compatible availability updates before one explicit confirmation. The 58-state semantic audit reports zero violations with 50 incomplete zoom-symbol samples; the separate 20-state text audit retains 878 incomplete samples. Native keyboard, map/focus, audio and panel checks pass. Full local solo win/loss, drafting, unfinished lifecycle controls and six-player scoring/restart/rematch regression passes; every integration evidence group reports zero external requests. [Detailed evidence and boundaries](UI_UX_IMPLEMENTATION_EVIDENCE.md#city-energy-and-reserved-space-explanations) distinguish deliberately edited card-condition fixtures from accepted gameplay and human/device acceptance.
+
+The clean exact-source checkout produced a nine-file, 1,884,160-byte archive. Its Worker SHA-256 is `5dce4c6bfe934b9359697b0791049d37895d4419c947b542a876dec0fb07eeb4`; normalizing only the deployment checkout's dependency-path prefix produces the tested Worker (`5fcca2ca640cf82b03d8e9b3b896946c3f360e559881ece2bf0aa64262561de9`) byte for byte. Source was pushed and read back before the combined private save/deploy operation. Native metadata confirms the exact source, archive hash, size and file count. The Site remains active with one owner, no groups and no external visitors. No production game was changed. Remaining bespoke effects, unsupported alternatives, special follow-ups, edition review, hosted capacity/recovery, physical devices, other browsers, assistive technology and six-human acceptance stay open; the broader goal remains active.
 
 ## Version 36: special placement explanations
 
