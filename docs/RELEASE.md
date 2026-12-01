@@ -1,6 +1,26 @@
 # Private Site release record
 
-**Current release: version 12**, deployed successfully on December 1, 2026, at 01:54:02 UTC (November 30, 8:54:02 p.m. EST). It adds observed payment/reserved-resource and requirement explanations for the viewer’s ordinary-turn hand cards. Earlier release provenance and hosted evidence are retained below.
+**Current release: version 13**, deployed successfully on December 1, 2026, at 02:04:24 UTC (November 30, 9:04:24 p.m. EST). It adds observed standard-project payment/placement explanations and displays existing project warnings before selection. Earlier release provenance and hosted evidence are retained below.
+
+## Version 13: standard-project reasons and choice warnings
+
+| Item | Verified value |
+| --- | --- |
+| Source commit | `941ab6ac4e2726b5296fcdb022f546aa31bb5e3e` |
+| Saved version | `appgprj_6b0d9e90cdfc819189d70e26ce2587ce~appgver_dd0921a1abac8191922c4087c76ef3a9` |
+| Deployment | `appgdep_6b0e2b21a7d48191913d9595f238e1e4` |
+| Result | `succeeded` |
+| Local archive | `/workspace/terraforming-mars-ui-release-v13.tar` |
+| Archive SHA-256 | `f89a9cd14991981134796bf85a687b91507324d34c9c93cbddb94ec456e9e9ed` |
+| Game rules adapter / catalog / schema | `2` / `2` / unchanged |
+
+Disabled standard projects explain the observed effective-payment or City/Greenery placement failure. The additive `actionContext.unavailableStandardProjects` applies only to disabled entries in the viewer's actual normal-turn menu. An empty available-space result is described with current resources and placement rules, without guessing a specific blocking space. Existing prompt flags remain authoritative. Asteroid/Aquifer can stay legal after their terraforming tracks complete; warnings are not converted into bans. All project-row warnings now appear before selection and describe both choose/rules controls, without repetition in selected details.
+
+Observers delegate once to the original checks, including supported City/Greenery placement checks. Per-space payment failures stay inside the placement result. No extra rule, board scan, callback or RNG operation runs; records belong to the exact menu and are reconstructed by replay without persistence. Special follow-up prompts, Sell Patents, blue actions and other players gain no inferred eligibility detail. There is no rule, saved-input, prompt-order, vendor, adapter, catalog or schema change.
+
+The focused engine/privacy/context/DOM gate passed **74/74**, and the full application gate passed **210/210**. Six new engine checks cover actual metal/Helion payments, ThorGate discounts versus post-payment refunds, placement constraints and read purity, completed-track warnings, Buffer Gas in both solo objectives with/without Prelude, an unobserved-engine comparison at scarce/occupied/complete states, and original error propagation/trace cleanup. The comparison preserves gate/payment/placement-call counts, prompts and RNG. Two DOM journeys verify accessible reasons/warnings, availability updates and preserved payments through rules/panel changes, without automatic submission. Existing 208-project and six-seat replay comparisons, full-game, Worker/D1, privacy and retry/restart checks pass. The earlier 969 selected inherited-rule result was not rerun.
+
+The separate clean deployment checkout built, pushed without force and read back the exact source above. Native publication succeeded; `get_site_version` confirms version 13, its source and nine normalized archive files. `get_site` confirms active status, one owner, no groups and zero external visitors. No browser was opened and no production game was mutated. UX-16 remains in progress for blue-action, finer bespoke effect/target and special-follow-up explanations. Rendered/device, assistive-technology, independent source/edition and six-human acceptance remain open. The broader UI/UX goal remains active.
 
 ## Version 12: observed project eligibility
 
