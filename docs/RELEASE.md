@@ -1,6 +1,24 @@
 # Private Site release record
 
-**Current release: version 24**, deployed successfully on December 1, 2026, at 04:18:23 UTC (November 30, 11:18:23 p.m. EST). It adds explanations for observed mandatory project-placement failures with links to placement rules. Earlier release provenance and hosted evidence are retained below.
+**Current release: version 25**, deployed successfully on December 1, 2026, at 04:28:59 UTC (November 30, 11:28:59 p.m. EST). It adds solo goal progress, deadline reminders and final-greenery guidance. Earlier release provenance and hosted evidence are retained below.
+
+## Version 25: solo progress and final greenery
+
+| Item | Verified value |
+| --- | --- |
+| Source commit | `4546c8a381288ee11f375542e681bba23ca23f2b` |
+| Saved version | `appgprj_6b0d9e90cdfc819189d70e26ce2587ce~appgver_c2b7bd3b769481918c4d941ddf8fcc60` |
+| Deployment | `appgdep_6b0e4d06f2e08191ad1bea10672d98ce` |
+| Result | `succeeded` |
+| Local archive | `/workspace/terraforming-mars-ui-release-v25.tar` |
+| Archive SHA-256 | `3c589e69d205382556db603b326d1f3e3d1bdb779b0124f357bcad6316f46b4e` |
+| Game rules adapter / catalog / schema | `2` / `2` / unchanged |
+
+The generation header summarizes remaining TR or terraforming tracks, final-generation timing and final greenery. Objectives and Results share public current/target values and shortfalls with the actual base/Prelude deadline. A target reached during play is “Goal currently met”; only the game's reported completed outcome declares success, and an absent result is pending. VP does not replace the solo goal. Final-greenery guidance explains that oxygen/TR no longer increase and cannot rescue a missed objective; normal placement bonuses still apply. Supported solo presets use their public production phase and deadline to identify this stage without parsing prompt titles. No progress or choice state is stored in device preferences, and no new polling live-region announcement is added.
+
+All **274/274** application checks pass, including the build, six-seat/full-game replay, Worker/D1, privacy/access-loss and retry/restart gates. The focused solo gate passes 14 checks: three new logic checks, four new DOM journeys, the existing solo-objective DOM journey and six strengthened engine boundary checks. These cover all four base/Prelude × terraform/TR loss boundaries, target counts and deadlines, authoritative outcomes versus current thresholds/VP, edited two-steel/13-M€ payment through rules/panels/polls/archive, and both real base/Prelude TR final-greenery placements from UI selection through accepted engine response and Results. Panel moves/resizing and rules focus retain the selected space; explicit confirmation remains the only submission. The earlier selected inherited-rule suite was not rerun.
+
+No API, engine, vendor, rules, command, accepted-input order, save, adapter, catalog or schema change. A clean deployment checkout built and pushed the exact source without force and read it back. Native publication succeeded at **04:28:59.796687 UTC**. `get_site_version` confirms version 25, its source and nine normalized archive files (1,873,920 bytes; normalized hash `69ac3805fe1f094b76d3bf484aed9d10815e86181badae186fc60e8763b09395`). `get_site` confirms active status, one owner, no groups and zero external visitors. No browser was opened or production game mutated. UX-19 remains in progress for rendered/device and human acceptance; independent content review, finer eligibility, real browser audio, assistive-technology and six-human checks remain open. The broader UI/UX goal remains active.
 
 ## Version 24: mandatory project placement
 

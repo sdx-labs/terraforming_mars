@@ -1,8 +1,8 @@
 # UI/UX implementation evidence
 
-November 30, 2026 (America/New_York). This record follows the [UI/UX plan](UI_UX_IMPROVEMENT_PLAN.md). Versions 2–23 established the table/reference, management, adjustable-panel, action/recovery, eligibility, card-browsing, confirmation-review and display increments recorded below. **Version 24** adds observed mandatory project-placement explanations from source `8226a33877ec0e5349842cf4df1fc4be7a7549c4`. Native deployment and exact source provenance are confirmed in [RELEASE.md](RELEASE.md), with owner-only access preserved. The complete program remains in progress.
+November 30, 2026 (America/New_York). This record follows the [UI/UX plan](UI_UX_IMPROVEMENT_PLAN.md). Versions 2–24 established the table/reference, management, adjustable-panel, action/recovery, eligibility, card-browsing, confirmation-review and display increments recorded below. **Version 25** adds solo goal progress and final-greenery guidance from source `4546c8a381288ee11f375542e681bba23ca23f2b`. Native deployment and exact source provenance are confirmed in [RELEASE.md](RELEASE.md), with owner-only access preserved. The complete program remains in progress.
 
-## Pending increment: solo progress and final greenery
+## Version 25: solo progress and final greenery
 
 The generation header now summarizes the chosen solo objective using only existing public counts: remaining TR or unfinished terraforming tracks, the final generation and final greenery. The shared Objectives/Results progress view shows current/target values, remaining oxygen/temperature steps or oceans, and the base/Prelude deadline. One oxygen step is 1%; one temperature step is 2°C. A reached threshold during play is labeled “Goal currently met”; only the reported completed-game `soloWin` declares the result, with an honest pending label if that field is absent. VP never substitutes for the objective. The supported solo presets’ public production phase at the deadline identifies final greenery without parsing prompt titles.
 
@@ -10,7 +10,7 @@ Final-greenery guidance beside the pending decision and in the completed progres
 
 The focused solo run passes **14/14**: three new logic checks, four new DOM journeys, the existing solo-objective DOM journey and six strengthened real-engine deadline checks. Coverage includes all four base/Prelude × terraform/TR loss boundaries, pre-final versus completed outcomes, high VP/above-target values never overriding the reported result, edited two-steel/13-M€ payment through help/panel moves/resizing/polls/archive, and both real base/Prelude TR final-greenery placements from public UI selection to accepted engine response and Results. Those journeys preserve selected spaces until explicit confirmation and add no duplicate decision/rematch. The full application gate passes **274/274**, including the build, six-seat/full-game replay, Worker/D1, privacy/access-loss and retry/restart gates. The earlier selected inherited-rule suite was not rerun.
 
-No API, engine, vendor, rules, command, accepted-input order, save, adapter 2, catalog 2 or schema change. Native publication is pending. UX-19 remains in progress for rendered/device and human acceptance; broader content review, finer eligibility, real browser audio, assistive-technology and six-human checks remain open.
+No API, engine, vendor, rules, command, accepted-input order, save, adapter 2, catalog 2 or schema change. Native publication succeeded at 04:28:59 UTC on December 1 (11:28:59 p.m. EST on November 30); exact source and unchanged owner-only access are confirmed. No browser was opened or production game mutated. UX-19 remains in progress for rendered/device and human acceptance; broader content review, finer eligibility, real browser audio, assistive-technology and six-human checks remain open.
 
 ## Version 24: mandatory project placement
 
