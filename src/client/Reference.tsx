@@ -33,8 +33,8 @@ export default function ReferenceProvider({catalog, notes=[], children}: {catalo
   const matchingCards=browsing?Object.values(catalog).filter(c=>referenceMatches(query,cardSearchText(c))).sort((a,b)=>a.name.localeCompare(b.name)):[];
   return <ReferenceContext.Provider value={{topic:id=>show({topic:id}),card:card=>show({card}),browse:()=>show({}),isOpen:open,registerFocusFallback}}>
     {children}
-    {open&&<aside className="reference-panel" role="dialog" aria-modal="false" aria-labelledby={heading} onKeyDown={e=>{if(e.key==='Escape'){e.stopPropagation();close();}}}>
-      <header><div><span className="eyebrow">Base · Corporate Era · Prelude</span><h2 id={heading}>Rules & reference</h2></div><button ref={closeButton} type="button" onClick={close} aria-label="Close rules reference">Close</button></header>
+    {open&&<section className="reference-panel" role="dialog" aria-modal="false" aria-labelledby={heading} onKeyDown={e=>{if(e.key==='Escape'){e.stopPropagation();close();}}}>
+      <header role="none"><div><span className="eyebrow">Base · Corporate Era · Prelude</span><h2 id={heading}>Rules & reference</h2></div><button ref={closeButton} type="button" onClick={close} aria-label="Close rules reference">Close</button></header>
       <label className="reference-search">Find a card or rule<input ref={search} type="search" placeholder="Card, resource, tag or rule" value={query} onChange={e=>{setQuery(e.target.value);setSelection({});}}/></label>
       <div className="reference-body">
         {(selection.card||topic)&&<button type="button" className="text-button" onClick={()=>navigate({})}>All reference topics</button>}
@@ -44,7 +44,7 @@ export default function ReferenceProvider({catalog, notes=[], children}: {catalo
           <section><h3>Card catalog · {Object.keys(catalog).length}</h3><div className="reference-results">{matchingCards.map(c=><button type="button" key={c.name} onClick={()=>navigate({card:{name:c.name}})}><strong>{c.name.replace(/:SP$/,'')}</strong><span>{c.type?.replaceAll('_',' ')}</span></button>)}</div></section>
           {query.trim()&&!matchingTopics.length&&!matchingCards.length&&<p>No matching cards or rules. Try a resource, card name, or “production”.</p>}</>}
       </div>
-      <footer>Original explanations · <a href="https://fryxgames.se/wp-content/uploads/2023/04/TMRULESFINAL.pdf" target="_blank" rel="noreferrer">Base rules</a> · <a href="https://fryxgames.se/wp-content/uploads/2023/07/TM_PRELUDE_ENG_RULESi.pdf" target="_blank" rel="noreferrer">Prelude rules</a></footer>
-    </aside>}
+      <footer role="none">Original explanations · <a href="https://fryxgames.se/wp-content/uploads/2023/04/TMRULESFINAL.pdf" target="_blank" rel="noreferrer">Base rules</a> · <a href="https://fryxgames.se/wp-content/uploads/2023/07/TM_PRELUDE_ENG_RULESi.pdf" target="_blank" rel="noreferrer">Prelude rules</a></footer>
+    </section>}
   </ReferenceContext.Provider>;
 }

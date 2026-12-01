@@ -95,9 +95,9 @@ export default function Board({spaces, allowed = [], selected, onSelect, players
     {allowed.length > 0 && <p className="board-instruction" aria-live="polite">{selected ? `Selected ${spaceName(spaces.find(s=>s.id===selected)??{id:selected})}. Confirm your decision to place the tile.` : `Choose one of ${allowed.length} highlighted spaces. Selection is confirmed in your decision panel.`}</p>}
     <div className="board-navigation">
       <div className="board-zoom" role="group" aria-label="Map size">
-        <button type="button" aria-label="Zoom out map" disabled={smaller===undefined} onClick={()=>smaller!==undefined&&setZoom(smaller)}>−</button>
+        <button type="button" aria-label="Zoom out map" disabled={smaller===undefined} onClick={()=>smaller!==undefined&&setZoom(smaller)}><span aria-hidden="true">−</span></button>
         <span className="board-zoom-value">{zoom==='fit'?'Fit':`${Math.round(zoom*100)}%`}</span>
-        <button type="button" aria-label="Zoom in map" disabled={larger===undefined} onClick={()=>larger!==undefined&&setZoom(larger)}>+</button>
+        <button type="button" aria-label="Zoom in map" disabled={larger===undefined} onClick={()=>larger!==undefined&&setZoom(larger)}><span aria-hidden="true">+</span></button>
         <button type="button" aria-pressed={zoom==='fit'} onClick={()=>setZoom('fit')}>Fit map</button>
       </div>
       {selectedOnMap&&<button type="button" onClick={()=>{const node=mapNode(selected);node?.focus();reveal(node);}}>Show selected space</button>}
@@ -107,7 +107,7 @@ export default function Board({spaces, allowed = [], selected, onSelect, players
         <p id={`${id}-keys`}>Scroll to move around the map. Arrow keys move between spaces; Home / End reach the first / last space. {placement?'Enter or Space selects a highlighted target.':''} Fit map shows the whole board; zoom in for larger tiles.</p>
       </div></details>
     </div>
-    <div ref={pan} className="board-pan" tabIndex={0} aria-label="Scrollable Mars map. Use arrow keys to pan.">
+    <div ref={pan} className="board-pan" role="group" tabIndex={0} aria-label="Scrollable Mars map. Use arrow keys to pan.">
       <svg ref={svg} style={{width:mapWidth,height:mapWidth*625/600}} className="board-svg" viewBox="0 0 600 625" role="group" aria-labelledby={`${id}-title`} aria-describedby={`${id}-description ${id}-keys`}>
         <title id={`${id}-title`}>Tharsis, original Mars map</title>
         <desc id={`${id}-description`}>Ocean reserves are blue. Placement bonuses are printed on unoccupied spaces. Player initials identify tile ownership. {placement ? `Navigating ${navigation==='legal'?'legal placements':'all spaces'}. Only highlighted spaces can be selected.` : 'Tile placement is available only when requested by the game.'}</desc>
@@ -127,7 +127,7 @@ export default function Board({spaces, allowed = [], selected, onSelect, players
           const tile = space.tileType === undefined ? null : tileNames[space.tileType] ?? 'Special tile';
           const bonus = bonuses(space);
           const description = describe(space);
-          return <g key={space.id} data-space-id={space.id} data-legal={available?'true':undefined} transform={`translate(${point.x},${point.y})`} className={`board-space ${tileClass(space)} ${available ? 'is-legal' : ''} ${isSelected ? 'is-selected' : ''}`} role="button" aria-label={description} aria-pressed={available ? isSelected : undefined} tabIndex={space.id===active?0:-1} onFocus={()=>setInspected(space.id)} onClick={()=>{setInspected(space.id);if(available)onSelect?.(space.id);}} onKeyDown={event=>{
+          return <g key={space.id} data-space-id={space.id} data-legal={available?'true':undefined} transform={`translate(${point.x},${point.y})`} className={`board-space ${tileClass(space)} ${available ? 'is-legal' : ''} ${isSelected ? 'is-selected' : ''}`} role="button" aria-pressed={available ? isSelected : undefined} tabIndex={space.id===active?0:-1} onFocus={()=>setInspected(space.id)} onClick={()=>{setInspected(space.id);if(available)onSelect?.(space.id);}} onKeyDown={event=>{
             if(event.altKey||event.ctrlKey||event.metaKey)return;
             if(event.key==='Enter'||event.key===' '){event.preventDefault();setInspected(space.id);if(available)onSelect?.(space.id);}
             if(['ArrowRight','ArrowDown','ArrowLeft','ArrowUp','Home','End'].includes(event.key)){
@@ -136,6 +136,7 @@ export default function Board({spaces, allowed = [], selected, onSelect, players
             }
           }}>
 
+            {/* Native SVG titles expand the printed symbols into resource, feature and owner names. */}
             <title>{description}</title>
             <polygon className="board-hex" points="0,-32 27.7,-16 27.7,16 0,32 -27.7,16 -27.7,-16" />
             {space.a9 ? <text className="board-coordinate" y="-18">{space.a9}</text> : <text className="board-colony-label" y="-42">{space.id === 'c01' ? 'GANYMEDE' : 'PHOBOS'}</text>}
@@ -151,7 +152,7 @@ export default function Board({spaces, allowed = [], selected, onSelect, players
       </svg>
     </div>
     <div className="space-inspector"><p>{selection?describe(selection):'Select or focus a space to inspect its tile, owner and bonuses.'}</p>{selection&&<button type="button" onClick={()=>help.topic(selectionTopic)}>Explain this space</button>}</div>
-    <div className="board-legend" aria-label="Board legend"><span><b>Ti</b> Titanium</span><span><b>St</b> Steel</span><span><b>Pl</b> Plant</span><span><b>C</b> Card</span><span className="ocean-key">Ocean reserve</span><span>R / G / Y / Bu / Bk / P = owner</span></div>
+    <div className="board-legend" role="group" aria-label="Board legend"><span><b>Ti</b> Titanium</span><span><b>St</b> Steel</span><span><b>Pl</b> Plant</span><span><b>C</b> Card</span><span className="ocean-key">Ocean reserve</span><span>R / G / Y / Bu / Bk / P = owner</span></div>
     <p className="board-small-screen">On smaller screens, swipe across the map to inspect and select a space.</p>
   </section>;
 }

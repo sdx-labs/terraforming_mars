@@ -10,6 +10,8 @@ Additional verification after publication passes **18/18 interface journeys**, i
 
 ## UI/UX improvement program
 
+- [x] Repair table landmarks and visible/accessible control-name mismatches; verify all 13 prompt types plus representative views in a 54-state semantic audit and native Chromium accessibility tree. All 371 application checks, 19 interface journeys and six real-service browser tests pass; private publication is next. Assistive-technology and whole-app accessibility acceptance remain open.
+
 - [x] Verify native Chromium audio output, explicit activation, retained edits and notification/cleanup boundaries. All 18 rendered interface journeys pass; physical-device audibility and background-policy acceptance remain separate.
 
 - [x] Privately publish the persistent setup review, compact phone budget/count strip and focus-only confirmation shortcut as version 34. Local gates pass 371 application checks, 16 interface journeys and six real-service browser tests; selections and original purchase responses are preserved.

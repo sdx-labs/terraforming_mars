@@ -29,7 +29,7 @@ const MARKS:Record<string,string>={red:'R',green:'G',yellow:'Y',blue:'Bu',black:
 
 export function ResourceStrip({player}: {player:any}) {
   const help=useReference();
-  return <div className="resources" aria-label={`${player.name}'s resources`}>{UNIT_KEYS.map(resource=><button type="button" className={`resource resource-${resource}`} key={resource} onClick={()=>help.topic(resource)} aria-label={`${LABELS[resource]}: ${player.resources[resource]} available, production ${player.production[resource]}. Explain ${LABELS[resource]}`}>
+  return <div className="resources" role="group" aria-label={`${player.name}'s resources`}>{UNIT_KEYS.map(resource=><button type="button" className={`resource resource-${resource}`} key={resource} onClick={()=>help.topic(resource)} aria-description={`Explain ${LABELS[resource]}`}>
     <span>{LABELS[resource]}</span><strong>{player.resources[resource]}</strong><small>Production {player.production[resource]>=0?'+':''}{player.production[resource]}</small>
   </button>)}</div>;
 }
@@ -49,8 +49,8 @@ function PlayerRail({table,onInspect,onCompare,onActivity}: {table:any;onInspect
   const help=useReference();
   const simultaneous=['research','drafting'].includes(table.game.phase);
   return <aside className="player-rail" aria-label="All players"><h2>Players <span>{table.players.length}</span></h2>
-    <div className="players-strip">{table.players.map((p:any)=><button type="button" onClick={()=>onInspect(p.color)} key={p.color} className={`player-summary ${p.color} ${p.hasRequiredDecision?'active':''}`} aria-label={`Inspect ${p.name}${p.color===table.color?', you':''}`}>
-      <span className={`seat-badge ${p.color}`}>{MARKS[p.color]}</span><span className="player-identity"><strong>{p.name}{p.color===table.color?' · You':''}</strong><span>{p.hasRequiredDecision?'Choosing':table.game.phase==='end'?'Finished':table.game.passedPlayers.includes(p.color)?'Passed':simultaneous?'Ready':'Waiting'}{table.game.firstColor===p.color?' · First':''}</span></span>
+    <div className="players-strip">{table.players.map((p:any)=><button type="button" onClick={()=>onInspect(p.color)} key={p.color} className={`player-summary ${p.color} ${p.hasRequiredDecision?'active':''}`} aria-description="Inspect public cards and resources">
+      <span className={`seat-badge ${p.color}`} aria-hidden="true">{MARKS[p.color]}</span><span className="player-identity"><strong>{p.name}{p.color===table.color?' · You':''}</strong><span>{p.hasRequiredDecision?'Choosing':table.game.phase==='end'?'Finished':table.game.passedPlayers.includes(p.color)?'Passed':simultaneous?'Ready':'Waiting'}{table.game.firstColor===p.color?' · First':''}</span></span>
       <span className="player-metrics"><b>{p.terraformRating}</b> TR · {p.resources.megacredits} M€ · {p.cardsInHand} cards</span>
     </button>)}</div>
     <div className="rail-objectives">{table.players.length===1?<button type="button" className="text-button" onClick={onCompare}>Solo objective</button>:<><button type="button" className="text-button" onClick={onCompare}>Compare objectives</button><h3>Milestones <button type="button" className="text-button" onClick={()=>help.topic('milestones')}>Rules</button></h3><span>{table.game.milestones.filter((x:any)=>x.playerName||x.color).length} / 3 claimed</span>
@@ -135,7 +135,7 @@ export default function GameTable({room,catalog,disabled,managementDisabled=disa
   const publicPlayer=table.players.find((p:any)=>p.color===inspectPlayer)??own;
   const showBoard=(path:number[])=>{setSpacePath(path);jumpToPanel('board');};
   const showPlayer=(color:string)=>{setInspectPlayer(color);jumpToPanel('board','players');};
-  const panels={players:(<PlayerRail table={table} onInspect={showPlayer} onCompare={()=>jumpToPanel('board','objectives')} onActivity={()=>jumpToPanel('board','history')}/>),board:(<main className="board-workspace" id="mars-workspace">
+  const panels={players:(<PlayerRail table={table} onInspect={showPlayer} onCompare={()=>jumpToPanel('board','objectives')} onActivity={()=>jumpToPanel('board','history')}/>),board:(<section className="board-workspace" id="mars-workspace" aria-label="Table views">
       <nav className="table-view-nav" aria-label="Table information">{[['board',table.game.phase==='end'?'Results':'Mars'],['players','Public tableaux'],['objectives','Objectives'],['history','Activity']].map(([id,label])=><button type="button" key={id} aria-pressed={view===id} className={view===id?'selected':''} onClick={()=>setView(id)}>{label}</button>)}</nav>
       {table.game.phase==='end'&&view==='board'?<Results room={room} command={command} disabled={disabled}/>:<>
         {view==='board'&&<>{placement&&resolutionLabel&&<p className="placement-context">Resolving {resolutionLabel}</p>}<Board spaces={table.game.spaces} players={table.players} allowed={disabled||paused?[]:placement?.prompt.spaces??[]} selected={placement?.value.spaceId} onSelect={placement&&!disabled&&!paused?spaceId=>update(setSpace(value,placement.path,spaceId)):undefined}/></>}
@@ -145,7 +145,7 @@ export default function GameTable({room,catalog,disabled,managementDisabled=disa
         <PublicTableau key={`${room.id}:${table.seatId}:${publicPlayer.color}`} table={table} owner={publicPlayer} catalog={catalog} active={view==='players'} selected={selecting?.prompt.selectBlueCardAction===true?selecting?.value.cards?.[0]:undefined} disabled={disabled||paused} blocked={actionBlocked} choose={chooseFromCard}/>
       </section>
       <Activity key={`${room.id}:${table.seatId}`} history={table.history} players={table.players} spaces={table.game.spaces} catalog={catalog} active={view==='history'} onInspect={showPlayer}/>
-    </main>),action:(<aside className="action-region" aria-label="Your decision">
+    </section>),action:(<aside className="action-region" aria-label="Your decision">
       {paused&&<p className="notice" role="status">{archived?'This game is archived. Its progress is saved; the host can restore it from Manage game.':'Table paused by the host. Saved choices are preserved.'}</p>}
       {!prompt?<WaitingDecision table={table}/>:<>
         <div className="decision-title"><span className="private-label">Your private choice</span><h2 ref={heading} tabIndex={-1}>{prompt.type==='initialCards'?'Choose your starting cards':messageText(prompt.title,table)||'Choose an action'}</h2></div>

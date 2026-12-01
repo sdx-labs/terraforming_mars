@@ -8,6 +8,7 @@ import json
 import os
 from pathlib import Path
 import queue
+import re
 import shutil
 import subprocess
 import threading
@@ -397,6 +398,81 @@ class WorkspaceBrowserTests(unittest.TestCase):
         finally:
             (OUTPUT/'text-contrast.json').write_text(json.dumps(reports, indent=2))
 
+    def test_semantic_accessibility_across_decisions_and_table_views(self):
+        reports=[]
+        def audit(state):
+            if not self.page.evaluate("typeof axe !== 'undefined'"):
+                self.page.add_script_tag(url=self.base+'/__axe.js')
+            result=self.page.evaluate('''async()=>{
+                const r=await axe.run(document,{runOnly:{type:'tag',values:['wcag2a','wcag2aa','wcag21a','wcag21aa','wcag22aa','best-practice']},rules:{'color-contrast':{enabled:false}}});
+                return {version:r.testEngine.version,violations:r.violations,incomplete:r.incomplete,passes:r.passes.map(p=>({id:p.id,count:p.nodes.length}))};
+            }''')
+            reports.append({'state':state,**result})
+            with self.subTest(state=state):
+                self.assertEqual([{'id':v['id'],'impact':v['impact'],'count':len(v['nodes']),'targets':[n['target'] for n in v['nodes'][:3]]} for v in result['violations']],[])
+                self.assertGreater(len(result['passes']),20)
+                expect(self.page.get_by_role('main')).to_have_count(1)
+                expect(self.page.get_by_role('main')).to_have_attribute('id','main-content')
+                expect(self.page.get_by_role('banner')).to_have_count(1)
+        try:
+            names=[name for name in self.fixtures['rooms'] if name.startswith('keyboard-')]+['waiting','late','solo','drafting']
+            for width,height in [(1366,768),(390,844)]:
+                for name in names:
+                    page=self.open_fixture(name,width=width,height=height)
+                    audit(f'{name}-{width}')
+                    if name=='keyboard-initialCards' and width==390:
+                        page.locator('.setup-review-toggle').click();audit('phone-expanded-setup-review')
+                    self.assertEqual(self.commands,[]);self.assert_clean();self.context.close()
+            page=self.open_fixture()
+            self.edit_payment();audit('edited-placement')
+            expect(page.locator('.own-ledger .resource-steel')).to_have_accessible_name('Steel 10 Production +0')
+            expect(page.locator('.own-ledger .resource-steel')).to_have_accessible_description('Explain Steel')
+            expect(page.locator('[data-space-id="09"]')).to_have_accessible_name('B2 · land space · 1 Steel · volcanic area')
+            expect(page.locator('[data-space-id="33"]')).to_have_accessible_name('E5 · land space · owned by Player 1 · 2 Plant · legal placement')
+            expect(page.locator('[data-space-id="c01"]')).to_have_accessible_name(re.compile('^Ganymede colony'))
+            cdp=self.context.new_cdp_session(page)
+            nodes=cdp.send('Accessibility.getFullAXTree')['nodes'];cdp.detach()
+            accessible=[{'role':n.get('role',{}).get('value'),'name':n.get('name',{}).get('value')} for n in nodes if not n.get('ignored')]
+            self.assertEqual(sum(n['role']=='main' for n in accessible),1)
+            self.assertEqual(sum(n['role']=='banner' for n in accessible),1)
+            for name in ['Steel 10 Production +0','B2 · land space · 1 Steel · volcanic area','E5 · land space · owned by Player 1 · 2 Plant · legal placement']:
+                self.assertIn({'role':'button','name':name},accessible)
+            (OUTPUT/'semantic-accessibility-tree.json').write_text(json.dumps(accessible,indent=2))
+            page.locator('.own-ledger .resource-steel').click();audit('resource-rules')
+            expect(page.get_by_role('dialog',name='Rules & reference')).to_be_visible()
+            page.keyboard.press('Escape');expect(page.locator('.own-ledger .resource-steel')).to_be_focused()
+            expect(page.locator('[data-validation-field="payment.steel"]')).to_have_value('2')
+            expect(page.locator('[data-validation-field="payment.megacredits"]')).to_have_value('13')
+            page.locator('[data-validation-field="payment.megacredits"]').fill('14');audit('overpayment')
+            page.get_by_role('button',name='Rules & cards',exact=True).click();audit('rules-reference')
+            page.get_by_role('button',name='Close rules reference',exact=True).click()
+            for label in ['Public tableaux','Objectives','Activity']:
+                page.locator('.table-view-nav').get_by_role('button',name=label,exact=True).click();audit(label)
+            for menu in ['display-controls','workspace-controls','table-management','account-menu']:
+                page.locator('.'+menu+' summary').click();audit(menu)
+                page.locator('.'+menu+' summary').click()
+            self.assertEqual(self.commands,[]);self.assert_clean();self.context.close()
+            page=self.open_fixture('action')
+            page.locator('.hand-cards .card-select').click()
+            expect(page.locator('.hand-cards .card-select')).to_have_text('Selected')
+            audit('selected-hand-card')
+            self.assertEqual(self.commands,[]);self.assert_clean();self.context.close()
+            followup=copy.deepcopy(self.fixtures['rooms']['placement'])
+            followup['table']['resolutionContext']={'sources':[{'kind':'cardAction','name':'Space Mirrors'},{'kind':'corporationAction','name':'Inventrix'}],'confirmedChoices':1}
+            followup['table']['players'][0]['tags']={'science':2}
+            followup['table']['players'][0]['tableau']=[{'name':'Research'}]
+            self.fixtures['rooms']['semantic-followup']=followup
+            page=self.open_fixture('semantic-followup');audit('action-source-labels')
+            page.locator('.table-view-nav').get_by_role('button',name='Public tableaux',exact=True).click();audit('repeated-public-tags')
+            page.get_by_role('button',name='Details & rules: Research',exact=True).click();audit('repeated-card-tags')
+            self.assertEqual(self.commands,[]);self.assert_clean();self.context.close()
+            page=self.open_fixture(width=390,height=844)
+            for label in ['Decision','Mars','Hand (1)','Players']:
+                page.locator('.mobile-table-nav').get_by_role('button',name=label,exact=True).click();audit('phone-'+label)
+            self.assertEqual(self.commands,[]);self.assert_clean()
+        finally:
+            (OUTPUT/'semantic-accessibility.json').write_text(json.dumps(reports,indent=2))
+
     def test_all_decision_types_with_only_the_keyboard(self):
         units = {key: 0 for key in ['megacredits', 'steel', 'titanium', 'plants', 'energy', 'heat']}
         payment = {key: 0 for key in ['auroraiData', 'floaters', 'heat', 'lunaArchivesScience', 'spireScience', 'megacredits', 'microbes', 'seeds', 'steel', 'titanium', 'graphene', 'kuiperAsteroids', 'plants']}
@@ -578,7 +654,7 @@ class WorkspaceBrowserTests(unittest.TestCase):
                 page.keyboard.press('ArrowLeft');expect(corporation('Inventrix')).to_be_checked()
                 expect(budget).to_contain_text('15 M€ left')
                 expect(page.locator('.confirm')).to_be_enabled()
-                rules=groups[0].get_by_role('button',name='Read Inventrix rules',exact=True)
+                rules=groups[0].get_by_role('button',name='Details & rules: Inventrix',exact=True)
                 rules.click();expect(page.locator('.reference-panel')).to_be_visible();page.keyboard.press('Escape')
                 expect(rules).to_be_focused();self.keyboard_to(rules)
                 if compact.is_visible():compact.click()
@@ -643,7 +719,7 @@ class WorkspaceBrowserTests(unittest.TestCase):
                     expect(choice).to_be_checked();self.assert_reachable(page.locator('.confirm'))
                     page.locator('[data-panel="action"] .panel-grip').drag_to(page.locator('[data-panel="board"] .panel-layout-header'))
                     expect(choice).to_be_checked();self.assert_reachable(choice)
-                    rules=card.get_by_role('button',name='Read Nitrogen-Rich Asteroid rules',exact=True)
+                    rules=card.get_by_role('button',name='Details & rules: Nitrogen-Rich Asteroid',exact=True)
                     rules.click();expect(page.locator('.reference-panel')).to_be_visible();page.keyboard.press('Escape')
                     expect(rules).to_be_focused();expect(choice).to_be_checked()
                     page.set_viewport_size({'width':390,'height':844})

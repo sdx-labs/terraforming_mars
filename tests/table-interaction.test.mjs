@@ -216,7 +216,7 @@ test('starting-card review stays above choices and updates funds and focus witho
  assert.ok(document.activeElement===group('2').querySelector('.choice-empty button'),'review focuses the empty choice grid reset control');assert.match(group('2').querySelector('.choice-hidden-selected').textContent,/8 selected cards are hidden/);
  await click([...review.querySelectorAll('button')].find(button=>button.textContent.startsWith('Corporation')));assert.ok(document.activeElement===cardInput(group('0'),'PhoboLog'));
  await click(cardInput(group('0'),'ThorGate'));assert.match(review.querySelector('.setup-budget').textContent,/Selected: 24 M€.*24 M€ left/);assert.equal(container.querySelector('.confirm').disabled,false);
- const rules=group('0').querySelector('[aria-label="Read ThorGate rules"]');rules.focus();await click(rules);await click(button(container,'Close'));assert.ok(document.activeElement===rules);
+ const rules=[...group('0').querySelectorAll('.card-explain')].find(control=>control.getAttribute('aria-label')==='Details & rules: ThorGate');rules.focus();await click(rules);await click(button(container,'Close'));assert.ok(document.activeElement===rules);
  assert.equal(choiceControl(group('2'),'Search').value,'No matching cards');assert.equal(saved.length,0);
  await click(button(container,'Review confirmation'));assert.ok(document.activeElement===container.querySelector('.setup-confirmation-heading'));assert.equal(saved.length,0);
  await click(container.querySelector('.confirm'));assert.deepEqual(saved[0][1].response.responses.map(response=>response.cards),[['ThorGate'],['Business Empire','Donation'],names]);
@@ -538,7 +538,7 @@ function tableauCard(container,name) {return [...container.querySelectorAll('.pu
 test('played-card browsing keeps stable cards, hidden action choices, payment drafts and original submission through panel moves',async t=>{
  const current=actionRoom(),saved=[];const {container}=await mounted(t,gameElement(current,(...args)=>saved.push(args)));
  const money=()=>[...container.querySelectorAll('.prompt-counter')].find(l=>l.textContent.startsWith('M€')).querySelector('input');
- await input(money(),20);await click(container.querySelector('[aria-label="Inspect Player 1, you"]'));
+ await input(money(),20);await click(container.querySelector('.players-strip .player-summary:first-child'));
  const tardigrades=tableauCard(container,'Tardigrades');assert.match(tardigrades.textContent,/0 stored Microbe/);
  await click(container.querySelector('.tableau-filter-toggle'));await select(tableauControl(container,'Sort played cards'),'name');
  assert.deepEqual(tableauNames(container),['Ironworks','Media Group','Space Mirrors','Tardigrades']);assert.ok(tableauCard(container,'Tardigrades')===tardigrades,'sorting preserves the card DOM');
@@ -563,7 +563,7 @@ test('played-card browsing keeps stable cards, hidden action choices, payment dr
 test('opponent tableau filters distinguish public used history from legality and printed event tags from tag totals',async t=>{
  let current=actionRoom();const other=current.table.players[1];
  other.tableau=[{name:'Fish',resources:2},{name:'Tardigrades',resources:0},{name:'Space Mirrors'},{name:'Media Group'},{name:'Asteroid'},{name:'PhoboLog'},{name:'Business Empire'},{name:'Research'}];other.actionsThisGeneration=['Fish'];other.tags={science:2,event:1};
- const {container,render}=await mounted(t,gameElement(current));await click(container.querySelector('[aria-label="Inspect Player 2"]'));await click(container.querySelector('.tableau-filter-toggle'));
+ const {container,render}=await mounted(t,gameElement(current));await click(container.querySelector('.players-strip .player-summary:nth-child(2)'));await click(container.querySelector('.tableau-filter-toggle'));
  assert.ok(![...tableauControl(container,'Card action').options].some(option=>option.value==='offered'));
  await select(tableauControl(container,'Card action'),'unused');assert.deepEqual(tableauNames(container),['Tardigrades','Space Mirrors']);
  assert.equal(container.querySelectorAll('.public-tableau .card-select').length,0);assert.match(container.querySelector('.tableau-view-note').textContent,/Not used does not mean available/);
@@ -571,7 +571,7 @@ test('opponent tableau filters distinguish public used history from legality and
  await select(tableauControl(container,'Card action'),'used');assert.deepEqual(tableauNames(container),['Fish']);assert.match(container.querySelector('.public-tableau').textContent,/2 stored Animal/);
  await select(tableauControl(container,'Card action'),'');await select(tableauControl(container,'Card type'),'event');await select(tableauControl(container,'Printed tag'),'space');assert.deepEqual(tableauNames(container),['Asteroid']);
  assert.match(container.querySelector('.tableau-view-note').textContent,/printed tags, including tags on events/);
- assert.equal(container.querySelector('.public-player-detail [aria-label="Explain science tag; 2 shown"]').textContent,'science ×2');
+ assert.equal(container.querySelector('.public-player-detail [aria-label="Explain science ×2 tag"]').textContent,'science ×2');
  await click(button(container,'Reset played-card view'));await select(tableauControl(container,'Card type'),'corporation');assert.deepEqual(tableauNames(container),['PhoboLog']);
  await select(tableauControl(container,'Card type'),'prelude');assert.deepEqual(tableauNames(container),['Business Empire']);
  await click(button(container,'Reset played-card view'));await select(tableauControl(container,'Card action'),'unused');
@@ -584,7 +584,7 @@ test('opponent tableau filters distinguish public used history from legality and
 
 test('tableau view follows actual offers through archive and waiting while updates recover only removed-card focus',async t=>{
  let current=actionRoom();const {container,render}=await mounted(t,gameElement(current));
- await click(container.querySelector('[aria-label="Inspect Player 1, you"]'));await click(container.querySelector('.tableau-filter-toggle'));await select(tableauControl(container,'Card action'),'offered');
+ await click(container.querySelector('.players-strip .player-summary:first-child'));await click(container.querySelector('.tableau-filter-toggle'));await select(tableauControl(container,'Card action'),'offered');
  current={...current,status:'archived'};await render(gameElement(current));assert.deepEqual(tableauNames(container),['Tardigrades']);assert.equal(container.querySelector('.public-tableau .card-select').disabled,true);
  assert.match(container.querySelector('.tableau-view-note').textContent,/Game archived; selection is disabled/);
  current={...current,status:'playing'};await render(gameElement(current));container.querySelector('.public-tableau .card-explain').focus();
@@ -600,7 +600,7 @@ test('tableau view follows actual offers through archive and waiting while updat
 
 test('played-card filters reset across inspected owners, tables and seats without saving searches',async t=>{
  let current=actionRoom();current.table.players[1].tableau=[{name:'Fish'}];current.table.players[1].actionsThisGeneration=[];
- const {container,render}=await mounted(t,gameElement(current));await click(container.querySelector('[aria-label="Inspect Player 1, you"]'));
+ const {container,render}=await mounted(t,gameElement(current));await click(container.querySelector('.players-strip .player-summary:first-child'));
  await input(container.querySelector('.public-tableau input[type=search]'),'Tardigrades');await click(container.querySelector('.tableau-filter-toggle'));await select(tableauControl(container,'Card action'),'offered');
  await select(container.querySelector('.public-player-detail>label select'),current.table.players[1].color);assert.deepEqual(tableauNames(container),['Fish']);assert.equal(container.querySelector('.public-tableau input[type=search]').value,'');assert.equal(container.querySelector('.tableau-filter-toggle').getAttribute('aria-expanded'),'false');
  await select(container.querySelector('.public-player-detail>label select'),current.table.color);assert.equal(tableauNames(container).length,4);assert.equal(container.querySelectorAll('.tableau-view-status').length,0);
@@ -616,7 +616,7 @@ test('grouped turn choices keep protocol indices and choosing a tableau action p
  assert.deepEqual([...container.querySelectorAll('.turn-action-group button')].map(e=>e.textContent),['Perform an action from a played card','Play project card','Convert plants','End Turn','Pass for this generation']);
  const money=()=>[...container.querySelectorAll('.prompt-counter')].find(l=>l.textContent.startsWith('M€')).querySelector('input');
  await input(money(),20);
- await click(container.querySelector('[aria-label="Inspect Player 1, you"]'));
+ await click(container.querySelector('.players-strip .player-summary:first-child'));
  const card=name=>[...container.querySelectorAll('.table-detail .game-card')].find(c=>c.querySelector('h3').textContent===name);
  assert.equal(card('Tardigrades').querySelector('.card-action-state').textContent,'Action available');
  assert.equal(card('Ironworks').querySelector('.card-action-state').textContent,'Used this generation');
@@ -639,7 +639,7 @@ test('tableau action controls track pause, used-state updates and ownership with
  let current=actionRoom();
  const other=current.table.players[1];other.tableau=[{name:'Fish',resources:0}];other.actionsThisGeneration=[];
  const {container,render}=await mounted(t,gameElement(current));
- await click(container.querySelector('[aria-label="Inspect Player 1, you"]'));
+ await click(container.querySelector('.players-strip .player-summary:first-child'));
  const card=()=>[...container.querySelectorAll('.table-detail .game-card')].find(c=>c.querySelector('h3').textContent==='Tardigrades');
  current={...current,status:'paused'};await render(gameElement(current));
  assert.equal(card().querySelector('.card-action-state').textContent,'Table paused');
@@ -655,7 +655,7 @@ test('tableau action controls track pause, used-state updates and ownership with
  current.table.decision.options[2].cards=[{name:'Tardigrades'}];
  await render(gameElement(current));
  assert.equal(card().querySelector('.card-action-state').textContent,'Action available');
- await click(container.querySelector('[aria-label="Inspect Player 2"]'));
+ await click(container.querySelector('.players-strip .player-summary:nth-child(2)'));
  assert.equal(container.querySelector('.table-detail .card-action-state').textContent,'Not used this generation');
  assert.equal(container.querySelector('.table-detail .card-select'),null);
  assert.ok(!container.querySelector('.table-detail').textContent.includes('Action unavailable now'));
@@ -833,7 +833,7 @@ test('own card-action shortfalls describe rules controls and survive panel moves
  current.table.players[1].tableau=[{name:'Space Mirrors'}];current.table.players[1].actionsThisGeneration=[];
  const {container}=await mounted(t,gameElement(current,(...args)=>saved.push(args)));
  const money=()=>[...container.querySelectorAll('.prompt-counter')].find(l=>l.textContent.startsWith('M€')).querySelector('input');
- await input(money(),20);await click(container.querySelector('[aria-label="Inspect Player 1, you"]'));
+ await input(money(),20);await click(container.querySelector('.players-strip .player-summary:first-child'));
  const card=name=>[...container.querySelectorAll('.table-detail .game-card')].find(c=>c.querySelector('.card-name').textContent===name);
  assert.match(card('Space Mirrors').textContent,/Cannot pay 7 M€.*card action/);
  assert.match(card('Physics Complex').textContent,/Action needs 6 energy; you have 2 available/);
@@ -844,7 +844,7 @@ test('own card-action shortfalls describe rules controls and survive panel moves
  await select(container.querySelector('[data-panel="board"] .panel-position'),'hand');
  await eventOn(container.querySelector('.divider-bottom'),'keydown',{key:'ArrowUp'});
  assert.equal(money().value,'20');assert.equal(saved.length,0);
- await click(container.querySelector('[aria-label="Inspect Player 2"]'));
+ await click(container.querySelector('.players-strip .player-summary:nth-child(2)'));
  assert.equal(card('Space Mirrors').querySelector('.card-action-state').textContent,'Not used this generation');
  assert.doesNotMatch(container.querySelector('.table-detail').textContent,/Cannot pay 7 M€/);
  assert.ok(!localStorage.getItem(LAYOUT_KEY).includes('Physics Complex'));
@@ -859,14 +859,14 @@ test('alternative payment and protected-target explanations preserve drafts and 
  ];
  const saved=[];const {container,render}=await mounted(t,gameElement(current,(...args)=>saved.push(args)));
  const money=()=>[...container.querySelectorAll('.prompt-counter')].find(l=>l.textContent.startsWith('M€')).querySelector('input');
- await input(money(),20);await click(container.querySelector('[aria-label="Inspect Player 1, you"]'));
+ await input(money(),20);await click(container.querySelector('.players-strip .player-summary:first-child'));
  assert.match(tableauCard(container,'Electro Catapult').textContent,/either 1 plant \(0 available\) or 1 steel \(0 available\)/);
  const predator=tableauCard(container,'Predators');assert.match(predator.textContent,/No eligible card can supply 1 animal.*Protected resources are excluded/);assert.equal(predator.querySelector('.card-select'),null);
  const rules=predator.querySelector('.card-explain');assert.equal(rules.getAttribute('aria-describedby'),predator.querySelector('.card-action-state').id);rules.focus();await click(rules);await click(button(container,'Close'));assert.ok(document.activeElement===rules);
  await select(container.querySelector('[data-panel="board"] .panel-position'),'hand');await eventOn(container.querySelector('.divider-bottom'),'keydown',{key:'ArrowUp'});assert.equal(money().value,'20');assert.equal(saved.length,0);
- await click(container.querySelector('[aria-label="Inspect Player 2"]'));assert.equal(container.querySelectorAll('.public-tableau .card-select').length,0);assert.doesNotMatch(container.querySelector('.public-tableau').textContent,/No option can be paid|No eligible card/);
+ await click(container.querySelector('.players-strip .player-summary:nth-child(2)'));assert.equal(container.querySelectorAll('.public-tableau .card-select').length,0);assert.doesNotMatch(container.querySelector('.public-tableau').textContent,/No option can be paid|No eligible card/);
  assert.ok([...container.querySelectorAll('.public-tableau .card-action-state')].every(status=>status.textContent==='Not used this generation'));
- await click(container.querySelector('[aria-label="Inspect Player 1, you"]'));
+ await click(container.querySelector('.players-strip .player-summary:first-child'));
  current=structuredClone(current);current.table.decision.options[2].cards.push({name:'Electro Catapult'});current.revision++;await render(gameElement(current,(...args)=>saved.push(args)));
  assert.equal(tableauCard(container,'Electro Catapult').querySelector('.card-action-state').textContent,'Action available');
  await click(tableauCard(container,'Electro Catapult').querySelector('.card-select'));assert.equal(saved.length,0);await click(container.querySelector('.confirm'));
@@ -877,7 +877,7 @@ test('actual offered/used card-action states take precedence over old failure me
  let current=actionRoom();
  current.table.actionContext.unavailableCardActions=[{name:'Space Mirrors',reason:{code:'payment',cost:7,reserve:{}}}];
  const saved=[],{container,render}=await mounted(t,gameElement(current,(...args)=>saved.push(args)));
- await click(container.querySelector('[aria-label="Inspect Player 1, you"]'));
+ await click(container.querySelector('.players-strip .player-summary:first-child'));
  const card=()=>[...container.querySelectorAll('.table-detail .game-card')].find(c=>c.querySelector('.card-name').textContent==='Space Mirrors');
  assert.match(card().querySelector('.card-action-state').textContent,/Cannot pay/);
  current=structuredClone(current);current.table.decision.options[2].cards.push({name:'Space Mirrors'});current.revision++;
@@ -917,7 +917,7 @@ test('tag and related-rule navigation preserve card choices and restore the orig
  assert.equal(container.querySelectorAll('.card-choice-label button').length,0,'help controls are outside selectable card labels');
  const origin=container.querySelector('.prompt-card .card-explain');origin.focus();await click(origin);
  const panel=()=>container.querySelector('.reference-panel');
- const science=panel().querySelector('[aria-label="Explain science tag; 2 shown"]');
+ const science=panel().querySelector('[aria-label="Explain science ×2 tag"]');
  assert.equal(science.textContent,'science ×2');await click(science);
  assert.equal(panel().querySelector('article h3').textContent,'Science tag');
  assert.equal(document.activeElement,panel().querySelector('article'),'the new detail receives focus when its navigation control disappears');
@@ -961,14 +961,14 @@ test('public tag counts explain events and repeated tags without changing the in
  current.table.players[1].tags={science:2,event:3,wild:1};
  const saved=[];const {container}=await mounted(t,gameElement(current,(...args)=>saved.push(args)));
  await click(container.querySelector('.prompt-card input'));
- await click(container.querySelector(`[aria-label="Inspect ${current.table.players[1].name}"]`));
- const control=container.querySelector('.table-detail [aria-label="Explain event tag; 3 shown"]');control.focus();await click(control);
+ await click(container.querySelector('.players-strip .player-summary:nth-child(2)'));
+ const control=container.querySelector('.table-detail [aria-label="Explain event ×3 tag"]');control.focus();await click(control);
  assert.match(container.querySelector('.reference-body article').textContent,/public event total counts played events/);
  await click(button(container.querySelector('.reference-panel'),'Close'));
  assert.equal(document.activeElement,control);
  assert.equal(container.querySelector('.table-detail select').value,current.table.players[1].color);
  assert.equal(container.querySelector('.prompt-card input').checked,true);
- assert.equal(container.querySelector('.table-detail [aria-label="Explain science tag; 2 shown"]').textContent,'science ×2');
+ assert.equal(container.querySelector('.table-detail [aria-label="Explain science ×2 tag"]').textContent,'science ×2');
  assert.equal(saved.length,0);
 });
 

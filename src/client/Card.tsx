@@ -11,7 +11,7 @@ export function TagList({tags = [], explain=false}: {tags?: string[];explain?:bo
   for(const tag of tags) counts.set(tag,(counts.get(tag)??0)+1);
   return <span className="tags">{[...counts].map(([tag,count])=>{
     const label=`${tag}${count>1?` ×${count}`:''}`;
-    return explain&&TAG_TOPICS[tag]?<button type="button" className="tag tag-help" key={tag} aria-label={`Explain ${tag} tag${count>1?`; ${count} shown`:''}`} onClick={()=>help.topic(TAG_TOPICS[tag])}>{label}</button>:<span className="tag" key={tag}>{label}</span>;
+    return explain&&TAG_TOPICS[tag]?<button type="button" className="tag tag-help" key={tag} aria-label={`Explain ${label} tag`} onClick={()=>help.topic(TAG_TOPICS[tag])}>{label}</button>:<span className="tag" key={tag}>{label}</span>;
   })}</span>;
 }
 
@@ -45,7 +45,7 @@ export function CardContent({card, catalog, compact = false, owner, explain=fals
 
 export function CardInspect({card, describedBy}: {card:any;describedBy?:string}) {
   const reference=useReference();
-  return <button type="button" className="card-explain" onClick={()=>reference.card(card)} aria-describedby={describedBy} aria-label={`Read ${card.name.replace(/:SP$/,'')} rules`}>Details & rules</button>;
+  return <button type="button" className="card-explain" onClick={()=>reference.card(card)} aria-describedby={describedBy} aria-label={`Details & rules: ${card.name.replace(/:SP$/,'')}`}>Details & rules</button>;
 }
 
 export default function Card({card, catalog, compact=false, select, selected=false, disabled=false, selectLabel='Choose to play', actionState}: {card:any;catalog:Catalog;compact?:boolean;select?:()=>void;selected?:boolean;disabled?:boolean;selectLabel?:string;actionState?:CardActionState}) {
@@ -53,6 +53,6 @@ export default function Card({card, catalog, compact=false, select, selected=fal
   return <article className={`game-card type-${catalog[card.name]?.type??''} ${selected?'selected':''}`}>
     <CardContent card={card} catalog={catalog} compact={compact}/>
     {actionState&&<p id={stateId} className="card-action-state" data-state={actionState.status}>{actionState.label}</p>}
-    <div className="card-controls"><CardInspect card={card} describedBy={describedBy}/>{select&&<button type="button" disabled={disabled} className="card-select" aria-describedby={describedBy} onClick={select} aria-label={`${selectLabel}: ${card.name}`}>{selected?'Selected':selectLabel}</button>}</div>
+    <div className="card-controls"><CardInspect card={card} describedBy={describedBy}/>{select&&<button type="button" disabled={disabled} className="card-select" aria-describedby={describedBy} onClick={select} aria-label={`${selected?'Selected':selectLabel}: ${card.name}`}>{selected?'Selected':selectLabel}</button>}</div>
   </article>;
 }
