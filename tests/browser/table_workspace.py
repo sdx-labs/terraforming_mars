@@ -415,7 +415,7 @@ class WorkspaceBrowserTests(unittest.TestCase):
                 expect(self.page.get_by_role('main')).to_have_attribute('id','main-content')
                 expect(self.page.get_by_role('banner')).to_have_count(1)
         try:
-            names=[name for name in self.fixtures['rooms'] if name.startswith('keyboard-')]+['waiting','late','solo','drafting','placement-unavailable']
+            names=[name for name in self.fixtures['rooms'] if name.startswith('keyboard-')]+['waiting','late','solo','drafting','placement-unavailable','city-unavailable']
             for width,height in [(1366,768),(390,844)]:
                 for name in names:
                     page=self.open_fixture(name,width=width,height=height)
@@ -481,12 +481,25 @@ class WorkspaceBrowserTests(unittest.TestCase):
             'Urbanized Area':'space next to at least two cities',
             'Artificial Lake':'unreserved land space for this ocean',
         }
+        self.verify_project_condition_update('placement-unavailable','placement-restored',phrases,'special-placement')
+
+    def test_city_energy_and_reserved_spaces_keep_edits_and_follow_updated_legality(self):
+        phrases={
+            'Noctis City':'Cannot reduce energy production by 1: your current production is 0',
+            'Urbanized Area':'current production is 0, and no legal city space provides the needed energy production',
+            'Phobos Space Haven':'The reserved Phobos Space Haven space is already occupied.',
+            'Ganymede Colony':'The reserved Ganymede Colony space is already occupied.',
+        }
+        self.verify_project_condition_update('city-unavailable','city-restored',phrases,'city-conditions')
+
+    def verify_project_condition_update(self,unavailable,restored,phrases,screenshot_prefix):
         for width,height in [(1366,768),(390,844)]:
             with self.subTest(viewport=(width,height)):
-                page=self.open_fixture('placement-unavailable',width=width,height=height)
+                page=self.open_fixture(unavailable,width=width,height=height)
+                hand_tab=f'Hand ({len(self.current["table"]["hand"])})'
                 hand=lambda name:page.locator('.hand-cards .game-card').filter(has=page.get_by_role('heading',name=name,exact=True))
                 index=next(i for i,p in enumerate(self.current['table']['decision']['options']) if p['type']=='projectCard' and any(c['name']=='Tardigrades' for c in p['cards']))
-                if width==390:page.locator('.mobile-table-nav').get_by_role('button',name='Hand (6)',exact=True).click()
+                if width==390:page.locator('.mobile-table-nav').get_by_role('button',name=hand_tab,exact=True).click()
                 for name,phrase in phrases.items():
                     card=hand(name);expect(card.locator('.card-action-state')).to_contain_text(phrase)
                     expect(card.locator('.card-select')).to_have_count(0)
@@ -497,8 +510,8 @@ class WorkspaceBrowserTests(unittest.TestCase):
                     row=page.locator('.project-option').filter(has=page.get_by_text(name,exact=True))
                     expect(row.locator(':scope > button[aria-pressed]')).to_be_disabled()
                     expect(row.locator('.project-unavailable')).to_contain_text(phrase)
-                row=page.locator('.project-option').filter(has=page.get_by_text('Mining Area',exact=True))
-                rules=row.get_by_role('button',name='Details & rules: Mining Area',exact=True)
+                first_card=next(iter(phrases));row=page.locator('.project-option').filter(has=page.get_by_text(first_card,exact=True))
+                rules=row.get_by_role('button',name=f'Details & rules: {first_card}',exact=True)
                 rules.click();expect(page.get_by_role('dialog',name='Rules & reference')).to_be_visible()
                 page.keyboard.press('Escape');expect(rules).to_be_focused()
                 if width==1366:
@@ -508,9 +521,9 @@ class WorkspaceBrowserTests(unittest.TestCase):
                     page.locator('.mobile-table-nav').get_by_role('button',name='Players',exact=True).click()
                     page.locator('.mobile-table-nav').get_by_role('button',name='Decision',exact=True).click()
                 expect(money).to_have_value('5');self.assertEqual(self.commands,[])
-                self.screenshot(f'special-placement-{width}x{height}')
-                self.current=copy.deepcopy(self.fixtures['rooms']['placement-restored'])
-                if width==390:page.locator('.mobile-table-nav').get_by_role('button',name='Hand (6)',exact=True).click()
+                self.screenshot(f'{screenshot_prefix}-{width}x{height}')
+                self.current=copy.deepcopy(self.fixtures['rooms'][restored])
+                if width==390:page.locator('.mobile-table-nav').get_by_role('button',name=hand_tab,exact=True).click()
                 for name in phrases:expect(hand(name).locator('.card-action-state')).to_have_text('Available to play')
                 if width==390:page.locator('.mobile-table-nav').get_by_role('button',name='Decision',exact=True).click()
                 for name in phrases:

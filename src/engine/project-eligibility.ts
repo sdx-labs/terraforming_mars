@@ -18,7 +18,9 @@ import {MiningArea} from '../../vendor/terraforming-mars/src/server/cards/base/M
 import {IndustrialCenter} from '../../vendor/terraforming-mars/src/server/cards/base/IndustrialCenter';
 import {UrbanizedArea} from '../../vendor/terraforming-mars/src/server/cards/base/UrbanizedArea';
 import {ArtificialLake} from '../../vendor/terraforming-mars/src/server/cards/base/ArtificialLake';
+import {NoctisCity} from '../../vendor/terraforming-mars/src/server/cards/base/NoctisCity';
 import {CardName} from '../../vendor/terraforming-mars/src/common/cards/CardName';
+import {SpaceName} from '../../vendor/terraforming-mars/src/common/boards/SpaceName';
 import type {Space} from '../../vendor/terraforming-mars/src/server/boards/Space';
 import {Production} from '../../vendor/terraforming-mars/src/server/player/Production';
 import {PRODUCTION_MINIMUMS} from '../../vendor/terraforming-mars/src/common/constants';
@@ -36,6 +38,7 @@ let production: {candidate: Candidate; pending: boolean} | undefined;
 let placement: {candidate: Candidate; behavior: Behavior; options?: CanAffordOptions} | undefined;
 let standardCandidate: StandardCandidate | undefined;
 let customPlacement: Candidate | undefined;
+let cityEnergy: Candidate | undefined;
 let requirements: RequirementTrace | undefined;
 let installed = false;
 
@@ -161,6 +164,44 @@ export function installEligibilityObservers() {
     return result;
   };
 
+  // These two bespoke city checks may cover their energy decrease through a
+  // legal placement bonus. Observe the original coverage check, not a new scan.
+  type CityCheck = {bespokeCanPlay(this: IProjectCard, player: IPlayer, options?: CanAffordOptions): boolean};
+  for (const cardPrototype of [NoctisCity.prototype, UrbanizedArea.prototype]) {
+    const prototype = cardPrototype as unknown as CityCheck, check = prototype.bespokeCanPlay;
+    prototype.bespokeCanPlay = function(player, options) {
+      const previous = cityEnergy;
+      const trace = candidate?.player === player && candidate.card === this ? candidate : undefined;
+      cityEnergy = trace;
+      try {
+        const result = check.apply(this, arguments as unknown as Parameters<typeof check>);
+        // On the supported reserved-space board, Noctis City's only false
+        // branch is its direct >= 1 energy-production test, with no space bonus.
+        if (result === false && trace && candidate === trace && this.name === CardName.NOCTIS_CITY && player.game.board.noctisCitySpaceId !== undefined) {
+          trace.reason = {code: 'production', resource: 'energy', reduction: 1, current: player.production.energy, minimum: 0};
+        }
+        return result;
+      } finally { cityEnergy = previous; }
+    };
+  }
+  const hasEnergyCoverage = MarsBoard.hasEnergyCoverage;
+  MarsBoard.hasEnergyCoverage = function(player, spaces) {
+    const result = hasEnergyCoverage.apply(this, arguments as unknown as Parameters<typeof hasEnergyCoverage>);
+    if (result === false && cityEnergy && cityEnergy === candidate && cityEnergy.player === player) {
+      cityEnergy.reason = {code: 'city-energy', required: 1, current: player.production.energy};
+    }
+    return result;
+  };
+  const availableCitySpaces = MarsBoard.prototype.getAvailableSpacesForCity;
+  MarsBoard.prototype.getAvailableSpacesForCity = function(player, options) {
+    const result = availableCitySpaces.apply(this, arguments as unknown as Parameters<typeof availableCitySpaces>);
+    if (result.length === 0 && cityEnergy && cityEnergy === candidate && cityEnergy.player === player &&
+        cityEnergy.card.name === CardName.NOCTIS_CITY && player.game.board === this && this.noctisCitySpaceId === undefined) {
+      cityEnergy.reason = {code: 'placement'};
+    }
+    return result;
+  };
+
   // Only mandatory gates of this card's root play behavior.
   // Nested alternatives and unrelated/bespoke checks must not supply its reason.
   const executor = getBehaviorExecutor(), canExecute = executor.canExecute;
@@ -203,6 +244,20 @@ export function installEligibilityObservers() {
       // Preserve the engine's exact empty result, including affordability and
       // reserved-space restrictions. Never imply that the whole board is full.
       if (mandatory) trace.candidate.reason = {code: 'placement'};
+    }
+    return result;
+  };
+
+  const fixedSpaces = new Map<string, PlacementConstraint>([
+    [SpaceName.PHOBOS_SPACE_HAVEN, 'phobos-space-haven'], [SpaceName.GANYMEDE_COLONY, 'ganymede-colony'],
+  ]);
+  const getSpace = MarsBoard.prototype.getSpaceOrThrow;
+  MarsBoard.prototype.getSpaceOrThrow = function(id) {
+    const result = getSpace.apply(this, arguments as unknown as Parameters<typeof getSpace>), trace = placement;
+    const constraint = fixedSpaces.get(id);
+    if (constraint && trace && trace.candidate === candidate && trace.candidate.player.game.board === this &&
+        trace.behavior.city?.space === id && result.tile !== undefined) {
+      trace.candidate.reason = {code: 'placement', constraint};
     }
     return result;
   };

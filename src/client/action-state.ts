@@ -31,7 +31,11 @@ export function projectFailureText(reason: ProjectFailure, subject = 'card'): st
     return detail ? `Requirement not met: ${detail}. Your requirement modifiers are included.` : 'The card requirements cannot all be met, including your requirement modifiers and wild tags.';
   }
   if (reason.code === 'production') return `Cannot reduce ${reason.resource === 'megacredits' ? 'M€' : reason.resource} production by ${reason.reduction}: your current production is ${reason.current} (minimum ${reason.minimum}).`;
+  if (reason.code === 'city-energy') return `Cannot cover the ${reason.required}-step energy-production decrease: your current production is ${reason.current}, and no legal city space provides the needed energy production.`;
   if (reason.code === 'placement') {
+    if (reason.constraint === 'phobos-space-haven' || reason.constraint === 'ganymede-colony') {
+      return `The reserved ${reason.constraint === 'phobos-space-haven' ? 'Phobos Space Haven' : 'Ganymede Colony'} space is already occupied.`;
+    }
     const spaces = {
       'metal-bonus': 'space with a steel or titanium bonus',
       'owned-adjacent-metal-bonus': 'space with a steel or titanium bonus next to one of your non-ocean tiles',

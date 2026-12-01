@@ -414,7 +414,7 @@ test('special placement observations preserve earlier payment and requirement ga
   Reflect.set(s.game,'temperature',0);
   const projected=s.view().game.spaces;
   for(const a9 of ['B3','C2']){const space=board.getSpaceOrThrow(projected.find(space=>space.a9===a9).id);space.tile={tileType:2};space.player=s.player;}
-  s.player.production.energy=0;assert.deepEqual(failure(s.view(),'Urbanized Area'),{code:'condition'},'a nonempty filtered list does not explain the later energy-coverage failure');
+  s.player.production.energy=0;assert.deepEqual(failure(s.view(),'Urbanized Area'),{code:'city-energy',required:1,current:0},'the original energy-coverage failure follows the nonempty placement list');
   s.player.production.energy=1;assert.equal(failure(s.view(),'Urbanized Area'),undefined);
   const outside=s.card('Mining Area');outside.getAvailableSpaces(s.player);
   assert.equal(failure(s.view(),'Mining Area'),undefined,'an unrelated call cannot leave a stale placement reason');
@@ -433,6 +433,117 @@ test('special placement errors unwind tracing and projections never scan a board
   const next=await scenario(['Mining Rights']);next.player.megaCredits=100;assert.equal(failure(next.view(),'Mining Rights'),undefined);
 });
 
+function energyBoardClass(board) {
+  let type=board.constructor;
+  while(type&&!Object.hasOwn(type,'hasEnergyCoverage'))type=Object.getPrototypeOf(type);
+  assert.ok(type,'fixture board inherits the original energy-coverage check');return type;
+}
+
+test('city energy explanations preserve original coverage, legal bonuses and reserved-board behavior',async()=>{
+  const production={code:'production',resource:'energy',reduction:1,current:0,minimum:0},energy={code:'city-energy',required:1,current:0};
+  const noUrban={code:'placement',constraint:'two-cities-adjacent'};
+  const cases={
+    'no-cities':[production,noUrban], 'two-cities':[production,energy], funded:[undefined,undefined],
+    'urban-bonus':[production,undefined], 'unrelated-bonus':[production,energy],
+    alternate:[energy,energy], 'alternate-funded':[undefined,undefined], 'alternate-bonus':[undefined,undefined],
+    'alternate-full':[{code:'placement'},noUrban], 'reserved-occupied':[undefined,undefined],
+  };
+  for(const [state,expected] of Object.entries(cases)){
+    const records=[];
+    for(const engine of [{replayGame,projectGame},baseline]){
+      const names=['Noctis City','Urbanized Area'],s=await scenario(names,engine),board=s.game.board;
+      s.player.megaCredits=100;s.player.production.energy=['funded','alternate-funded','reserved-occupied'].includes(state)?1:0;
+      const spaces=s.view().game.spaces;
+      if(state!=='no-cities')for(const coordinate of ['B3','C2']){const space=board.getSpaceOrThrow(spaces.find(s=>s.a9===coordinate).id);space.tile={tileType:2};space.player=s.game.players[1];}
+      if(state.startsWith('alternate'))Reflect.set(board,'noctisCitySpaceId',undefined);
+      if(['urban-bonus','alternate-bonus','unrelated-bonus'].includes(state)){
+        const available=s.card('Urbanized Area').getAvailableSpaces(s.player);assert.ok(available.length);
+        const target=state==='unrelated-bonus'?board.spaces.find(space=>space.spaceType==='land'&&!available.includes(space)):available[0];
+        target.bonus=[...target.bonus,12]; // Pinned SpaceBonus.ENERGY_PRODUCTION.
+        if(state==='alternate-bonus'){const target=board.getAvailableSpacesForCity(s.player)[0];assert.ok(target);target.bonus=[...target.bonus,12];}
+      }
+      if(state==='alternate-full')for(const space of board.spaces)if(space.spaceType==='land')space.tile={tileType:0};
+      if(state==='reserved-occupied')board.getSpaceOrThrow(board.noctisCitySpaceId).tile={tileType:2};
+      const calls={};
+      for(const method of ['getSpaceOrThrow','getAvailableSpacesForCity','getAvailableSpacesOnLand','getAdjacentSpaces']){
+        const check=board[method];board[method]=function(...args){calls[method]=(calls[method]??0)+1;return check.apply(this,args);};
+      }
+      for(const card of s.player.cardsInHand)for(const method of ['canPlay','bespokeCanPlay','getAvailableSpaces'])if(typeof card[method]==='function'){
+        const check=card[method];card[method]=function(...args){const key=this.name+':'+method;calls[key]=(calls[key]??0)+1;return check.apply(this,args);};
+      }
+      const type=energyBoardClass(board),coverage=type.hasEnergyCoverage;
+      type.hasEnergyCoverage=function(...args){calls.hasEnergyCoverage=(calls.hasEnergyCoverage??0)+1;return coverage.apply(this,args);};
+      try{
+        const view=s.view();
+        for(const [i,name] of names.entries()){
+          assert.equal(!!selectProject(view.decision,null,name,view,catalog),expected[i]===undefined,state+': '+name);
+          if(engine!==baseline){
+            assert.deepEqual(failure(view,name),expected[i],state+': '+name);
+            if(expected[i]?.code==='city-energy')assert.match(projectUnavailableReason(view,name),/current production is 0, and no legal city space provides the needed energy production/);
+          }
+        }
+        delete view.actionContext.unavailableProjects;delete view.actionContext.unavailableStandardProjects;delete view.actionContext.unavailableCardActions;
+        records.push({view,calls,rng:s.game.rng.serialize(),warnings:names.map(name=>[name,[...s.card(name).warnings]])});
+      }finally{type.hasEnergyCoverage=coverage;}
+    }
+    assert.deepEqual(records[0],records[1],state+': unchanged original checks, menus, warnings and RNG');
+  }
+});
+
+test('fixed city occupancy observes only the existing mandatory root lookup and retains earlier gates',async()=>{
+  const names=['Phobos Space Haven','Ganymede Colony'],constraints=['phobos-space-haven','ganymede-colony'];
+  for(const occupied of [[],[0],[1],[0,1]]){
+    const records=[];
+    for(const engine of [{replayGame,projectGame},baseline]){
+      const s=await scenario(names,engine),board=s.game.board;s.player.megaCredits=100;
+      for(const i of occupied)board.getSpaceOrThrow(s.card(names[i]).behavior.city.space).tile={tileType:2};
+      const calls={};for(const method of ['getSpaceOrThrow','getAvailableSpacesForType']){const check=board[method];board[method]=function(...args){calls[method]=(calls[method]??0)+1;return check.apply(this,args);};}
+      const view=s.view();
+      for(const [i,name] of names.entries()){
+        assert.equal(!!selectProject(view.decision,null,name,view,catalog),!occupied.includes(i));
+        if(engine!==baseline){
+          assert.deepEqual(failure(view,name),occupied.includes(i)?{code:'placement',constraint:constraints[i]}:undefined);
+          if(occupied.includes(i))assert.equal(projectUnavailableReason(view,name),`The reserved ${name} space is already occupied.`);
+        }
+      }
+      delete view.actionContext.unavailableProjects;delete view.actionContext.unavailableStandardProjects;delete view.actionContext.unavailableCardActions;
+      records.push({view,calls,rng:s.game.rng.serialize(),warnings:names.map(name=>[name,[...s.card(name).warnings]])});
+    }
+    assert.deepEqual(records[0],records[1],'fixed lookups preserve original board calls and outcomes');
+  }
+  const s=await scenario([...names,'Noctis City','Urbanized Area','Tardigrades']),board=s.game.board;
+  const phobos={city:{space:s.card(names[0]).behavior.city.space}},ganymede={city:{space:s.card(names[1]).behavior.city.space}};
+  for(const city of [phobos,ganymede])board.getSpaceOrThrow(city.city.space).tile={tileType:2};
+  s.player.megaCredits=0;for(const name of [...names,'Noctis City','Urbanized Area'])assert.equal(failure(s.view(),name).code,'payment');
+  s.player.megaCredits=100;
+  const card=s.card('Tardigrades'),properties=card.properties,bespoke=card.bespokeCanPlay;
+  try{
+    card.properties={...properties,behavior:{or:{behaviors:[phobos,ganymede]}}};assert.deepEqual(failure(s.view(),card.name),{code:'condition'});
+    card.properties={...properties,behavior:{or:{behaviors:[phobos,{}]}}};assert.equal(failure(s.view(),card.name),undefined);
+    card.properties={...properties,behavior:{...phobos,or:{behaviors:[ganymede,{}]}}};assert.deepEqual(failure(s.view(),card.name),{code:'placement',constraint:constraints[0]});
+    card.properties={...properties,behavior:{...phobos,production:{energy:-1}}};assert.equal(failure(s.view(),card.name).code,'production');
+    card.properties={...properties,behavior:{}};card.bespokeCanPlay=()=>{board.getSpaceOrThrow(phobos.city.space);return false;};assert.deepEqual(failure(s.view(),card.name),{code:'condition'});
+  }finally{card.properties=properties;card.bespokeCanPlay=bespoke;}
+});
+
+test('city tracing unwinds original errors and never rescans or reveals another seat’s failures',async()=>{
+  const s=await scenario(['Noctis City','Urbanized Area','Phobos Space Haven','Ganymede Colony']),board=s.game.board;s.player.megaCredits=100;
+  const spaces=s.view().game.spaces;
+  for(const a9 of ['B3','C2']){const space=board.getSpaceOrThrow(spaces.find(space=>space.a9===a9).id);space.tile={tileType:2};}
+  const type=energyBoardClass(board),coverage=type.hasEnergyCoverage,error=new Error('original city-coverage failure');
+  try{type.hasEnergyCoverage=()=>{throw error;};assert.throws(()=>s.player.getActions(),caught=>caught===error);}finally{type.hasEnergyCoverage=coverage;}
+  const phobos=s.card('Phobos Space Haven').behavior.city.space,space=board.getSpaceOrThrow(phobos);space.tile={tileType:2};
+  board.map.delete(phobos);assert.throws(()=>s.player.getActions(),/Can't find space with id/);board.map.set(phobos,space);
+  const view=s.view(),before=JSON.stringify(s.game.serialize()),waiting=s.player.getWaitingFor();
+  assert.equal(failure(view,'Noctis City').code,'production');assert.equal(failure(view,'Urbanized Area').code,'city-energy');assert.equal(failure(view,'Phobos Space Haven').constraint,'phobos-space-haven');
+  board.getAvailableSpacesForCity=()=>{throw new Error('projection rescanned city spaces');};
+  board.getAvailableSpacesOnLand=()=>{throw new Error('projection rescanned land spaces');};
+  for(const player of s.game.players){const next=projectGame(s.game,player.id,0);if(player===s.player)assert.deepEqual(next,view);else assert.equal(next.actionContext,undefined);assert.ok(next.players.every(p=>p.unavailableProjects===undefined));}
+  assert.equal(JSON.stringify(s.game.serialize()),before);assert.equal(s.player.getWaitingFor(),waiting);
+  const fresh=await scenario(['Noctis City','Phobos Space Haven']);fresh.player.megaCredits=100;fresh.player.production.energy=1;
+  assert.deepEqual(fresh.view().actionContext.unavailableProjects,[],'failed lookups leave no trace in another game');
+});
+
 test('placement reasons retain earlier failures, ignore unsupported checks, and preserve completed-ocean play',async()=>{
   const s=await scenario(['Natural Preserve','Cupola City','Tardigrades','Mining Rights','Artificial Lake','Phobos Space Haven']);
   const board=s.game.board,open=board.getAvailableSpacesOnLand(s.player)[0];
@@ -445,7 +556,7 @@ test('placement reasons retain earlier failures, ignore unsupported checks, and 
   Reflect.set(s.game,'temperature',0);board.spaces.filter(space=>space.spaceType==='ocean').forEach((space,index)=>{space.tile={tileType:index<9?1:0};});
   assert.equal(failure(s.view(),'Artificial Lake'),undefined,'a completed ocean track permits this card even without land');
   board.getSpaceOrThrow(s.card('Phobos Space Haven').behavior.city.space).tile={tileType:2};
-  assert.deepEqual(failure(s.view(),'Phobos Space Haven'),{code:'condition'},'fixed off-Mars locations are not a captured space-list failure');
+  assert.deepEqual(failure(s.view(),'Phobos Space Haven'),{code:'placement',constraint:'phobos-space-haven'},'the original mandatory fixed-space lookup supplies occupancy');
 
   const card=s.card('Tardigrades'),properties=card.properties,bespoke=card.bespokeCanPlay,land={tile:{type:13,on:'land'}},ocean={tile:{type:10,on:'ocean'}};
   try{

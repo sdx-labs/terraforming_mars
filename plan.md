@@ -14,6 +14,8 @@ Additional verification after publication passes **18/18 interface journeys**, i
 
 ## UI/UX improvement program
 
+- [x] Explain Noctis/Urbanized energy-production failures and Phobos/Ganymede reserved-space occupancy from original checks; preserve legal energy bonuses, earlier gates, private projections and edited choices. All 377 application checks, 969 selected inherited rules, 21 interface journeys and six real-service browser tests pass. Private publication is pending; broader effect/alternative reasons and human/device acceptance remain open.
+
 - [x] Explain the original placement failures for Mining Area, Mining Rights, Industrial Center, Urbanized Area and Artificial Lake without extra rule checks; verify retained payment through rules, panel resize/relocation or phone tabs, and compatible availability updates. All 374 application checks, 969 selected inherited rules, 20 interface journeys and six real-service browser tests pass. Exact-source version 36 is privately published; remaining bespoke/fixed-location explanations and human/device acceptance stay open.
 
 - [x] Repair table landmarks and visible/accessible control-name mismatches; verify all 13 prompt types plus representative views in a 54-state semantic audit and native Chromium accessibility tree. All 371 application checks, 19 interface journeys and six real-service browser tests pass; exact-source version 35 is privately published. Assistive-technology and whole-app accessibility acceptance remain open.
