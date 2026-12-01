@@ -9,4 +9,5 @@ outputs/
 .sites-runtime/
 *.tsbuildinfo
 coverage/
+tests/browser/__pycache__/
 vendor/terraforming-mars/build/

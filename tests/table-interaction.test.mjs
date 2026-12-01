@@ -1040,6 +1040,7 @@ test('text placement review keeps missing board data explicit and retains the or
  const field=()=>container.querySelector('[data-validation-field="spaceId"]');await select(field(),'future-space');
  const review=container.querySelector('.placement-review');assert.match(review.textContent,/Selected future-space.*Board details are unavailable/s);
  assert.doesNotMatch(review.textContent,/Phobos|Adjacent oceans: 0|No printed bonus/);
+ assert.equal(button(container,'Show selected space'),undefined,'unmapped choices do not promise a map destination');
  current={...current,status:'paused'};await render(element());assert.equal(container.querySelector('.confirm').disabled,true);assert.equal(field().value,'future-space');
  current={...current,status:'playing'};await render(element());assert.equal(saved.length,0);await click(container.querySelector('.confirm'));
  assert.deepEqual(saved[0][1].response,{type:'space',spaceId:'future-space'});

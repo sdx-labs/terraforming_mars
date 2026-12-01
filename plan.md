@@ -48,6 +48,8 @@ Version 27 publishes the locally verified text placement-review increment after 
 
 Version 28 publishes the responsive-workspace increment after 286 application checks and five headless Chromium journeys against the real built client. It fixes observed phone economy overflow and squeezed table names, and verifies native resize/drag, short/narrow panel scrolling, rules focus, retained payments, original confirmation and saved layout. Native publication confirms the exact source and unchanged owner-only audience. Rendered evidence covers named synthetic fixtures; real-device, screen-reader, hosted and six-human acceptance remain open. The short desktop map needs a readability pass next.
 
+The next map-readability increment passes 286 application checks and eight rendered Chromium journeys. The map keeps readable detail targets with bounded zoom, an explicit fitted overview, selected-space reveal and grouped map tools. Native keyboard/scroll/fit checks cover off-Mars, short/narrow panels and phones; original selections and payments are retained. Publication is pending; broader device, assistive-technology and human acceptance remain open.
+
 - [x] Audit current layout, cards/reference, turn flow, recovery, and accessibility from source; distinguish visual verification limits.
 - [x] Define desktop/tablet/phone layouts, card and object-help coverage, implementation dependencies, and measurable acceptance.
 - [ ] A: Validate representative fixtures, wireframes, and design tokens.

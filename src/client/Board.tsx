@@ -18,6 +18,7 @@ const colors: Record<string, string> = {
   red: '#fc786b', green: '#74d894', yellow: '#f7d469', blue: '#78b9ff', black: '#d4d8df', purple: '#d09aff', neutral: '#f2e9da',
 };
 const marks: Record<string, string> = {red: 'R', green: 'G', yellow: 'Y', blue: 'Bu', black: 'Bk', purple: 'P', neutral: 'N'};
+const zoomSteps = [.8, 1, 1.25, 1.5, 2];
 function tileClass(space: BoardSpace) {
   if (space.tileType === 0) return 'greenery';
   if (space.tileType === 1) return 'ocean';
@@ -41,10 +42,41 @@ export default function Board({spaces, allowed = [], selected, onSelect, players
   const [inspected,setInspected]=useState('');
   const [navigation,setNavigation]=useState('legal');
   const svg=useRef<SVGSVGElement>(null);
+  const pan=useRef<HTMLDivElement>(null);
+  const [zoom,setZoom]=useState<number|'fit'>(1);
+  const [viewport,setViewport]=useState({width:600,height:625});
+  useEffect(()=>{
+    const measure=()=>{
+      const node=pan.current;if(!node?.clientWidth||!node.clientHeight)return;
+      const next={width:node.clientWidth,height:node.clientHeight};
+      setViewport(previous=>previous.width===next.width&&previous.height===next.height?previous:next);
+    };
+    measure();window.addEventListener('resize',measure);
+    const observer=typeof ResizeObserver==='undefined'?null:new ResizeObserver(measure);
+    if(pan.current)observer?.observe(pan.current);
+    return()=>{window.removeEventListener('resize',measure);observer?.disconnect();};
+  },[]);
+  const mapWidth=zoom==='fit'?Math.max(1,Math.min(viewport.width,viewport.height*600/625)):zoom*600;
+  const smaller=[...zoomSteps].reverse().find(step=>step<mapWidth/600-.001);
+  const larger=zoomSteps.find(step=>step>mapWidth/600+.001);
   const placement=Boolean(onSelect&&allowed.length);
   const choices=spaces.filter(s=>location(s)&&(!placement||navigation==='all'||legal.has(s.id)));
   const active=choices.some(s=>s.id===inspected)?inspected:choices.some(s=>s.id===selected)?selected:choices[0]?.id;
   const navigationKey=JSON.stringify(choices.map(s=>s.id));
+  const mapNode=(spaceId:string|undefined)=>Array.from(svg.current?.querySelectorAll<SVGGElement>('[data-space-id]')??[]).find(node=>node.dataset.spaceId===spaceId);
+  const reveal=(node:SVGGElement|undefined)=>{
+    const scroller=pan.current;if(!node||!scroller?.clientWidth||!scroller.clientHeight)return;
+    const frame=scroller.getBoundingClientRect(),tile=(node.querySelector('.board-hex')??node).getBoundingClientRect();
+    // Adjust only the map while another panel owns focus. Explicit map navigation
+    // may also reveal its containing panel, without selecting or submitting a tile.
+    scroller.scrollLeft+=tile.x+tile.width/2-frame.x-scroller.clientWidth/2;
+    scroller.scrollTop+=tile.y+tile.height/2-frame.y-scroller.clientHeight/2;
+    if(scroller.closest('.mars-board')?.contains(document.activeElement))(zoom==='fit'?svg.current:node)?.scrollIntoView?.({block:'nearest',inline:'nearest',behavior:'instant'});
+  };
+  useEffect(()=>{
+    const focused=svg.current?.ownerDocument.activeElement as SVGGElement|null;
+    reveal(mapNode(focused?.ownerSVGElement===svg.current?focused?.dataset.spaceId:selected||active));
+  },[mapWidth,viewport.width,viewport.height,selected,active]);
   useEffect(()=>{
     const focused=svg.current?.ownerDocument.activeElement as SVGGElement|null;
     // A new legal-target set may invalidate the focused space. Never take focus from another control.
@@ -53,18 +85,28 @@ export default function Board({spaces, allowed = [], selected, onSelect, players
     }
   },[navigationKey]);
   const selection = spaces.find(space => space.id === inspected)??spaces.find(space=>space.id===selected);
+  const selectedOnMap=spaces.some(space=>space.id===selected&&location(space));
   const selectionTopic=selection?spaceTopic(selection):'board';
   const describe=(space:BoardSpace)=>describeSpace(space,players,legal.has(space.id));
-  return <section className="mars-board" aria-label="Tharsis board">
+  return <section className="mars-board" data-map-size={zoom==='fit'?'fit':'detail'} aria-label="Tharsis board">
     <div className="board-header"><div><span className="board-eyebrow">THARSIS PLANITIA</span><h3>The surface of Mars</h3></div><span className="board-map-label">61 surface spaces</span></div>
     {allowed.length > 0 && <p className="board-instruction" aria-live="polite">{selected ? `Selected ${spaceName(spaces.find(s=>s.id===selected)??{id:selected})}. Confirm your decision to place the tile.` : `Choose one of ${allowed.length} highlighted spaces. Selection is confirmed in your decision panel.`}</p>}
     <div className="board-navigation">
-      <button type="button" onClick={()=>help.topic('board')}>Placement rules</button>
-      {placement&&<label>Navigate map<select value={navigation} onChange={event=>setNavigation(event.target.value)}><option value="legal">Legal placements</option><option value="all">All spaces</option></select></label>}
-      <details><summary>Keyboard help</summary><p id={`${id}-keys`}>Arrow keys move across the map. Home / End reach the first / last space. {placement?'Enter or Space selects a highlighted target.':''}</p></details>
+      <div className="board-zoom" role="group" aria-label="Map size">
+        <button type="button" aria-label="Zoom out map" disabled={smaller===undefined} onClick={()=>smaller!==undefined&&setZoom(smaller)}>−</button>
+        <span className="board-zoom-value">{zoom==='fit'?'Fit':`${Math.round(zoom*100)}%`}</span>
+        <button type="button" aria-label="Zoom in map" disabled={larger===undefined} onClick={()=>larger!==undefined&&setZoom(larger)}>+</button>
+        <button type="button" aria-pressed={zoom==='fit'} onClick={()=>setZoom('fit')}>Fit map</button>
+      </div>
+      {selectedOnMap&&<button type="button" onClick={()=>{const node=mapNode(selected);node?.focus();reveal(node);}}>Show selected space</button>}
+      <details className="board-tools"><summary>Map tools</summary><div>
+        <button type="button" onClick={()=>help.topic('board')}>Placement rules</button>
+        {placement&&<label>Navigate map<select value={navigation} onChange={event=>setNavigation(event.target.value)}><option value="legal">Legal placements</option><option value="all">All spaces</option></select></label>}
+        <p id={`${id}-keys`}>Scroll to move around the map. Arrow keys move between spaces; Home / End reach the first / last space. {placement?'Enter or Space selects a highlighted target.':''} Fit map shows the whole board; zoom in for larger tiles.</p>
+      </div></details>
     </div>
-    <div className="board-pan" tabIndex={0} aria-label="Scrollable Mars map. Use arrow keys to pan on small screens.">
-      <svg ref={svg} className="board-svg" viewBox="0 0 600 625" role="group" aria-labelledby={`${id}-title`} aria-describedby={`${id}-description ${id}-keys`}>
+    <div ref={pan} className="board-pan" tabIndex={0} aria-label="Scrollable Mars map. Use arrow keys to pan.">
+      <svg ref={svg} style={{width:mapWidth,height:mapWidth*625/600}} className="board-svg" viewBox="0 0 600 625" role="group" aria-labelledby={`${id}-title`} aria-describedby={`${id}-description ${id}-keys`}>
         <title id={`${id}-title`}>Tharsis, original Mars map</title>
         <desc id={`${id}-description`}>Ocean reserves are blue. Placement bonuses are printed on unoccupied spaces. Player initials identify tile ownership. {placement ? `Navigating ${navigation==='legal'?'legal placements':'all spaces'}. Only highlighted spaces can be selected.` : 'Tile placement is available only when requested by the game.'}</desc>
         <defs>

@@ -7,3 +7,13 @@
 .board-navigation summary{cursor:pointer;min-height:36px;align-content:center}
 .board-navigation p{max-width:440px;margin:4px 0;line-height:1.4}
 .board-space:focus-visible .board-hex{stroke:#fff;stroke-width:4;stroke-dasharray:5 2}
+
+.board-zoom{display:flex;align-items:center;gap:4px;flex-wrap:wrap}
+.board-zoom button{min-height:44px;min-width:44px;padding:4px 8px;font-size:.875rem}
+.board-zoom-value{min-width:42px;text-align:center;color:var(--board-ink)}
+.board-tools>summary{min-height:44px;padding:8px;border:1px solid #626a78;border-radius:5px;color:var(--board-ink)}
+.board-tools[open]{flex-basis:100%}
+.board-tools>div{display:flex;flex-wrap:wrap;align-items:center;gap:8px 16px;padding:8px 0}
+.board-tools p{flex-basis:100%;max-width:none}
+.board-tools button,.board-tools select{min-height:44px;font-size:.875rem}
+.board-pan .board-svg{min-width:0;max-width:none;max-height:none;flex:none;margin:0 auto}

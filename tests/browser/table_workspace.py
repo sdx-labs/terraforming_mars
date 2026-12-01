@@ -240,6 +240,126 @@ class WorkspaceBrowserTests(unittest.TestCase):
                 self.assert_clean()
                 self.context.close()
 
+    def assert_tile_visible(self, tile):
+        self.assertTrue(tile.evaluate("""e=>{
+            const r=e.getBoundingClientRect(),pan=e.closest('.board-pan'),p=pan.getBoundingClientRect();
+            const hit=document.elementFromPoint(r.x+r.width/2,r.y+r.height/2);
+            return r.left>=p.left-1&&r.top>=p.top-1&&r.right<=p.left+pan.clientWidth+1&&r.bottom<=p.top+pan.clientHeight+1&&
+                !!hit&&e.closest('[data-space-id]').contains(hit);
+        }"""), 'The whole tile must be inside the map viewport and its center unobscured')
+
+    def assert_map_fits(self):
+        # Fit depends on ResizeObserver after the panel's layout has settled.
+        self.page.wait_for_function("""()=>{
+            const e=document.querySelector('.board-svg');if(!e)return false;
+            const r=e.getBoundingClientRect();
+            if(r.left< -1||r.top< -1||r.right>innerWidth+1||r.bottom>innerHeight+1)return false;
+            for(let parent=e.parentElement;parent;parent=parent.parentElement){
+                const s=getComputedStyle(parent),p=parent.getBoundingClientRect();
+                if(/auto|scroll|hidden|clip/.test(s.overflowX)&&(r.left<p.left+parent.clientLeft-1||r.right>p.left+parent.clientLeft+parent.clientWidth+1))return false;
+                if(/auto|scroll|hidden|clip/.test(s.overflowY)&&(r.top<p.top+parent.clientTop-1||r.bottom>p.top+parent.clientTop+parent.clientHeight+1))return false;
+            }
+            return true;
+        }""")
+
+    def test_map_zoom_keeps_targets_readable_and_choice(self):
+        page = self.open_fixture()
+        self.edit_payment()
+        tile = page.locator(f'[data-space-id="{self.fixtures["spaceId"]}"] .board-hex')
+        self.screenshot('map-default-1366x768')
+        default_width = tile.evaluate('e=>e.getBoundingClientRect().width')
+        self.assertGreaterEqual(default_width, 44)
+        self.assertEqual(page.locator('.board-svg').count(), 1)
+        page.get_by_role('button', name='Show selected space', exact=True).click()
+        self.assert_tile_visible(tile)
+        page.get_by_role('button', name='Zoom in map', exact=True).click()
+        expect(page.get_by_role('button', name='Zoom in map', exact=True)).to_be_focused()
+        self.assertGreaterEqual(tile.evaluate('e=>e.getBoundingClientRect().width'), 69)
+        self.assert_tile_visible(tile)
+        page.get_by_role('button', name='Zoom out map', exact=True).click()
+        page.get_by_role('button', name='Zoom out map', exact=True).click()
+        self.assertGreaterEqual(tile.evaluate('e=>e.getBoundingClientRect().width'), 44)
+        print(f"Map hex width: {default_width:.2f}px default; {tile.evaluate('e=>e.getBoundingClientRect().width'):.2f}px minimum detail zoom", flush=True)
+        expect(page.get_by_role('button', name='Zoom out map', exact=True)).to_be_disabled()
+        self.assert_payment()
+        page.get_by_role('button', name='Fit map', exact=True).click()
+        expect(page.get_by_role('button', name='Fit map', exact=True)).to_have_attribute('aria-pressed', 'true')
+        expect(page.get_by_role('button', name='Fit map', exact=True)).to_be_focused()
+        self.assert_map_fits()
+        self.screenshot('map-fit-1366x768')
+        page.get_by_role('button', name='Zoom in map', exact=True).click()
+        self.assertGreaterEqual(tile.evaluate('e=>e.getBoundingClientRect().width'), 44)
+        self.assert_payment()
+        tile.click()
+        self.assert_payment()
+        self.assert_page_fits()
+        self.assert_clean()
+
+    def test_map_keyboard_pans_to_off_mars_and_retains_choices(self):
+        page = self.open_fixture()
+        self.edit_payment()
+        page.locator('.board-tools summary').click()
+        rules = page.get_by_role('button', name='Placement rules', exact=True)
+        rules.click()
+        page.get_by_role('button', name='Close rules reference', exact=True).click()
+        expect(rules).to_be_focused()
+        self.assert_payment()
+        page.locator('.board-navigation').get_by_role('combobox', name='Navigate map').select_option('all')
+        page.locator('.board-tools summary').click()
+        page.get_by_role('button', name='Show selected space', exact=True).click()
+        node = page.locator(f'[data-space-id="{self.fixtures["spaceId"]}"]')
+        expect(node).to_be_focused()
+        page.keyboard.press('End')
+        colony = page.locator('[data-space-id="c02"]')
+        expect(colony).to_be_focused()
+        self.assert_tile_visible(colony.locator('.board-hex'))
+        self.assertGreater(page.locator('.board-pan').evaluate('e=>e.scrollTop'), 0)
+        page.keyboard.press('Enter')
+        self.assert_payment()
+        page.keyboard.press('Home')
+        first_id = next(space['id'] for space in self.current['table']['game']['spaces'] if space.get('a9') == 'A1')
+        first = page.locator(f'[data-space-id="{first_id}"]')
+        expect(first).to_be_focused()
+        self.assert_tile_visible(first.locator('.board-hex'))
+        page.keyboard.press('Enter')
+        expect(page.locator('[data-validation-field="spaceId"]')).to_have_value(first.get_attribute('data-space-id'))
+        self.assertEqual(self.commands, [])
+        page.keyboard.press('Tab')
+        self.assertFalse(page.evaluate("!!document.activeElement.closest('svg')"), 'Tab must leave the roving map without visiting all spaces')
+        self.assertEqual(page.locator('[data-space-id][tabindex="0"]').count(), 1)
+        self.assert_clean()
+
+    def test_phone_and_moved_map_can_reveal_selection(self):
+        page = self.open_fixture()
+        self.edit_payment()
+        tile = page.locator(f'[data-space-id="{self.fixtures["spaceId"]}"] .board-hex')
+        page.locator('[data-panel="board"] .panel-position').select_option('hand')
+        page.get_by_role('button', name='Show selected space', exact=True).click()
+        self.assert_tile_visible(tile)
+        self.assertGreaterEqual(tile.evaluate('e=>e.getBoundingClientRect().width'), 44)
+        self.assert_payment()
+        page.get_by_role('button', name='Fit map', exact=True).click()
+        self.assert_map_fits()
+        page.get_by_role('button', name='Zoom in map', exact=True).click()
+        page.locator('[data-panel="board"] .panel-position').select_option('players')
+        page.get_by_role('button', name='Show selected space', exact=True).click()
+        self.assert_tile_visible(tile)
+        self.assert_payment()
+        for width, height in [(320, 720), (390, 844)]:
+            page.set_viewport_size({'width': width, 'height': height})
+            page.locator('.mobile-table-nav').get_by_role('button', name='Mars', exact=True).click()
+            page.get_by_role('button', name='Show selected space', exact=True).click()
+            self.assert_tile_visible(tile)
+            self.assertGreaterEqual(tile.evaluate('e=>e.getBoundingClientRect().width'), 44)
+            self.assert_page_fits()
+            self.screenshot(f'map-readable-{width}x{height}')
+            page.get_by_role('button', name='Fit map', exact=True).click()
+            self.assert_map_fits()
+            page.get_by_role('button', name='Zoom in map', exact=True).click()
+            self.assert_payment()
+        self.assertEqual(sorted(page.evaluate("JSON.parse(localStorage.getItem('mars-table-layout:v1'))")), ['bottom', 'left', 'order', 'right'])
+        self.assert_clean()
+
 
 if __name__ == '__main__':
     unittest.main(verbosity=2)
