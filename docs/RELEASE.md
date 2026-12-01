@@ -1,6 +1,26 @@
 # Private Site release record
 
-**Current release: version 9**, deployed successfully on December 1, 2026, at 01:14:25 UTC (November 30, 8:14:25 p.m. EST). It adds direct panel shortcuts, destination focus and directional map navigation. Earlier release provenance and hosted evidence are retained below.
+**Current release: version 10**, deployed successfully on December 1, 2026, at 01:25:54 UTC (November 30, 8:25:54 p.m. EST). It adds public milestone/award comparisons, explicit production-estimate labels and solo/completed-game objective paths. Earlier release provenance and hosted evidence are retained below.
+
+## Version 10: public objective comparison and award timing
+
+| Item | Verified value |
+| --- | --- |
+| Source commit | `e873a669be46f0f9e1030357edbe06cb9fa1ec28` |
+| Saved version | `appgprj_6b0d9e90cdfc819189d70e26ce2587ce~appgver_8056d0c04c34819186001238da0a366b` |
+| Deployment | `appgdep_6b0e221c67388191830d291142d65578` |
+| Result | `succeeded` |
+| Local archive | `/workspace/terraforming-mars-ui-release-v10.tar` |
+| Archive SHA-256 | `fc3e922862f107273efb03197d05c20e9bca10d571546a21ce7053d9cf3edd14` |
+| Game rules adapter / catalog / schema | `2` / `2` / unchanged |
+
+All five milestones and five awards have public comparison tables with six-seat rows, named criteria, own-seat marks, inspectable players and explicit ties. Milestone condition flags remain distinct from affordable/currently offered claims. Claimed criteria and closed slot states stay visible. Award funding ownership is separate from standings, with regular funding order, Vitor's free first action, unfunded/no-VP status and the two-player scoring exception explained. Solo uses its selected goal/deadline. Finished games can browse Objectives, public tableaux and Activity, then return to Results; polls preserve the chosen view.
+
+The additive authorized-view field `game.awards[].scoreBasis` labels the existing server values as current, after-production estimates or final. Until final production, Thermalist includes current heat + energy + heat production and Miner includes steel/titanium stocks + production. Their arithmetic is unchanged; the interface explains the assumption of no further spending or changes. Missing timing metadata receives a neutral label. The client ranks public counts and calculates no new VP result. There are no additional command endpoints or stored fields, and no rules, accepted-input, prompt-order, vendor, adapter, catalog or schema changes.
+
+The focused gate passed **60 checks**, followed by **187/187** full application checks after the final scroll-region/ownership adjustments. Three new real-engine tests cover all-six-seat equality, privacy, unchanged state/prompts, independently calculated production estimates, final timing and condition-versus-affordability/closed slots. Four DOM journeys cover comparison/player/reference navigation with preserved payments, ties and funding labels, missing metadata, completed-game browsing and solo goals/deadlines. Existing independent scoring/tie tests, replay journeys, Worker/D1, panels and privacy checks pass. The earlier 969 selected inherited-rule result was not rerun.
+
+The separate clean deployment checkout built, pushed without force and read back the exact source above. Native publication succeeded; `get_site_version` confirms version 10, its source and nine normalized archive files. `get_site` confirms active status, one owner, no groups and zero external visitors. No browser was opened and no production game was mutated. UX-17 is locally verified; rendered/device, assistive-technology, independent source/edition and six-human acceptance remain open. The broader UI/UX goal remains active.
 
 ## Version 9: direct panel focus and directional map navigation
 
