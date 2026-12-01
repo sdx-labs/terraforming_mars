@@ -1,6 +1,26 @@
 # Private Site release record
 
-**Current release: version 35**, deployed successfully on December 1, 2026, at 09:54:08 UTC (4:54:08 a.m. EST). It corrects table landmarks and accessible control names while preserving adjustable panels, saved choices and existing game behavior. Earlier release provenance and hosted evidence are retained below.
+**Current release: version 36**, deployed successfully on December 1, 2026, at 10:25:07 UTC (5:25:07 a.m. EST). It explains five special project-placement failures and accurately reports when edited selections survive a table update. Earlier release provenance and hosted evidence are retained below.
+
+## Version 36: special placement explanations
+
+| Item | Verified value |
+| --- | --- |
+| Source commit | `46898f441f662d93fa0f0efe356b4f7abbcb21fa` |
+| Saved version | `appgprj_6b0d9e90cdfc819189d70e26ce2587ce~appgver_d63c3289ad0c8191a607d50556459737` |
+| Deployment | `appgdep_6b0ea07bf7248191b9ffb31b7d3f985b` |
+| Result | `succeeded` |
+| Site | https://mars-private-table.deep-boar-8280.chatgpt.site |
+| Local archive | `/workspace/terraforming-mars-ui-release-v36.tar` |
+| Local archive SHA-256 | `e88dd2dcf484075a623c9e21581d52b6800e5a090f14e21a2de1447ff4389baf` |
+| Normalized archive SHA-256 | `35c6bcbcf895046a30b7ed8e12ffe3696f7d024132ac2fba91d36336eef16220` |
+| Rules adapter / catalog / schema | `2` / `2` / unchanged |
+
+Mining Area, Mining Rights, Industrial Center, Urbanized Area and Artificial Lake now explain their observed bonus/adjacency/land restrictions. Original checks run once; the optional viewer-only `constraint` diagnostic does not change rules, accepted responses or saved state. Earlier failures retain their precedence, and unsupported conditions remain generic. A compatible update that leaves an edited response unchanged explicitly says its selections were kept.
+
+The release passes **374/374 application checks** in 96.128 seconds, **969 selected inherited rules**, **20/20 interface journeys** in 174.713 seconds and **6/6 real client/Worker/D1 browser tests** in 490.214 seconds. The new desktop/phone journey preserves a five-M€ payment through rules, panel resize/relocation or tabs and a compatible availability change, then sends one explicit original response. An eight-state differential retains original engine checks, menus, warnings and random state. The expanded 56-state semantic audit reports zero violations and retains 48 incomplete zoom-symbol samples; the separate 20-state text audit retains 878 incomplete samples. Existing native keyboard, contrast, focus, audio and workspace checks pass. Real-service tests preserve all solo win/loss presets, both draft directions, unfinished lifecycle controls, six-seat private recovery and complete six-player scoring/restart/rematch. Every integration evidence group reports zero external requests. [Detailed evidence and boundaries](UI_UX_IMPLEMENTATION_EVIDENCE.md#special-placement-explanations-and-retained-choice-notices) distinguish deliberately edited placement fixtures from accepted game journals and automated checks from human acceptance.
+
+The clean exact-source checkout produced a nine-file, 1,884,160-byte archive. Its Worker SHA-256 is `24dea5ac85e8860afd734d8d39f3bd61d9ad3a3277a8662c9e572af74dc027ab`; normalizing only the deployment checkout's dependency-path prefix produces the tested Worker (`1784b306158911d8ea5c7bb1a3e9de80f9d3367f9acb7d91ef837d4bc3b5394b`) byte for byte. The source was pushed and read back before the combined private save/deploy operation. Native version metadata confirms the exact commit, archive hash, size and file count. The Site remains active with one owner, no groups and no external visitors. No production game was changed. Remaining bespoke/fixed-location explanations, edition review, hosted capacity/recovery, physical devices, other browsers, assistive technology and six-human acceptance stay open; the broader goal remains active.
 
 ## Version 35: table landmarks and control names
 
