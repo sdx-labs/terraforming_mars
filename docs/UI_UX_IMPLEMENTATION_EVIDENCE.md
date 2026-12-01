@@ -1,8 +1,8 @@
 # UI/UX implementation evidence
 
-November 30, 2026 (America/New_York). This record follows the [UI/UX plan](UI_UX_IMPROVEMENT_PLAN.md). Versions 2–15 established the table/reference, management, adjustable-panel, action/recovery, eligibility and connected-rule increments recorded below. **Version 16** adds private-hand filters and stable sorting from source `d8b022105f6b4dc8d41a7ba99de10a01eee79da9`. Native deployment and exact source provenance are confirmed in [RELEASE.md](RELEASE.md), with owner-only access preserved. The complete program remains in progress.
+November 30, 2026 (America/New_York). This record follows the [UI/UX plan](UI_UX_IMPROVEMENT_PLAN.md). Versions 2–16 established the table/reference, management, adjustable-panel, action/recovery, eligibility, connected-rule and private-hand increments recorded below. **Version 17** adds card-choice filters and purchase summaries from source `5e5fa5bafe0eff76c4a3b0bd697671198042089c`. Native deployment and exact source provenance are confirmed in [RELEASE.md](RELEASE.md), with owner-only access preserved. The complete program remains in progress.
 
-## Version 17: card-choice comparison controls (locally verified; publication pending)
+## Version 17: card-choice comparison controls
 
 Card-choice lists, including starting corporations/Preludes/projects, research and drafting, gain static-text search, tag/type filters and stable name/displayed-cost sorting. Original server indices remain the row identity; manual selection order and complete-offer Select all order are unchanged. Disabled cards retain their status. Hidden selected names remain visible in a reminder and count toward the existing min/max and setup budget. Bulk commands explicitly apply to the whole offer, including filtered-out cards. Filters never submit a choice.
 
@@ -12,7 +12,7 @@ View state is in memory per decision/original branch path; same-title branches d
 
 The final full application gate passes **234/234**. Five new DOM journeys verify PhoboLog's seven-card purchase boundary with eight selected cards hidden/shown and exact whole-offer selection order; correct purchase versus play costs with a disabled research offer, retained help/panel state and original submitted order; a hidden single draft pick followed by saved-waiting and a fresh unfiltered choice; compatible/stale updates, lost focus and error review through an empty filtered grid; and filter isolation between identically titled original branches without discarding their saved selections. The existing 54-test DOM gate passed before the new tests, and four focused journeys passed before the final branch guard. Shared hand sorting/filter logic, actual full-game/six-seat replay, Worker/D1, privacy/access-loss, eligibility and retry/restart gates pass. The earlier selected inherited-rule result was not rerun.
 
-No vendor, rules, API, command, accepted input, adapter 2, catalog 2 or schema change. No browser was opened or production game mutated. Public-tableau filtering, pinned setup/comparison layout, full content/edition review, rendered/device/assistive-technology and six-human acceptance remain open. Native publication is pending; version 16 remains live. UX-18 and the broader UI/UX goal remain active.
+No vendor, rules, API, command, accepted input, adapter 2, catalog 2 or schema change. No browser was opened or production game mutated. Public-tableau filtering, pinned setup/comparison layout, full content/edition review, rendered/device/assistive-technology and six-human acceptance remain open. Native publication confirms version 17, the exact source and unchanged owner-only access; see `RELEASE.md`. UX-18 and the broader UI/UX goal remain active.
 
 ## Version 16: private-hand filtering and sorting
 

@@ -1,6 +1,24 @@
 # Private Site release record
 
-**Current release: version 16**, deployed successfully on December 1, 2026, at 02:48:46 UTC (November 30, 9:48:46 p.m. EST). It adds private-hand search/filter combinations and stable sorting while preserving pending selections and payments. Earlier release provenance and hosted evidence are retained below.
+**Current release: version 17**, deployed successfully on December 1, 2026, at 03:00:23 UTC (November 30, 10:00:23 p.m. EST). It adds card-choice filters/sorting, explicit hidden-selection review and full purchase totals without changing selected input order. Earlier release provenance and hosted evidence are retained below.
+
+## Version 17: card-choice comparison controls
+
+| Item | Verified value |
+| --- | --- |
+| Source commit | `5e5fa5bafe0eff76c4a3b0bd697671198042089c` |
+| Saved version | `appgprj_6b0d9e90cdfc819189d70e26ce2587ce~appgver_d0a5ba14ff408191895b097e2bd95487` |
+| Deployment | `appgdep_6b0e383f8eb08191bd8f5ca5e4d54ac0` |
+| Result | `succeeded` |
+| Local archive | `/workspace/terraforming-mars-ui-release-v17.tar` |
+| Archive SHA-256 | `2c965df8b99718905eafe701e3c0623fc83eecfdec24ded16eaa1ec0fbde214e` |
+| Game rules adapter / catalog / schema | `2` / `2` / unchanged |
+
+Card-choice lists, including setup, research and drafting, support static-text search, tag/type filters and stable sorting by name or displayed cost. Hidden selected names stay explicit and count toward min/max and budgets. Select all applies to the original whole offer, excluding disabled entries, and keeps its original order; manual selection order is also unchanged. Purchase totals include hidden selections and distinguish buying from play costs. Starting projects use the selected corporation's card price; later buy choices use the viewer's card price. Filters are in memory per decision and original branch path. Sorting preserves row identity, and empty-grid error review can reach the clear-view control.
+
+The final full application gate passed **234/234**. Five new DOM journeys cover PhoboLog's seven-card affordability boundary, hidden selections and complete-offer order; research purchase versus play cost, disabled cards and preserved help/panel state; draft selection versus saved waiting and a fresh choice; compatible/stale updates, focus recovery and empty-filter error review; and same-title branch isolation while preserving each branch's draft. The existing 54-test DOM gate and four focused new journeys passed before the final branch guard. Shared sorting/filter logic, full-game/six-seat replay, Worker/D1, privacy/access-loss, eligibility and retry/restart gates pass. The earlier selected inherited-rule result was not rerun. No vendor, rules, API, command, accepted input, adapter, catalog or schema change.
+
+The separate clean deployment checkout built and pushed the exact source above without force, and read it back. Native publication succeeded; `get_site_version` confirms version 17, its source and nine normalized archive files. `get_site` confirms active status, one owner, no groups and zero external visitors. No browser was opened or production game mutated. Public-tableau filtering, pinned setup/comparison layout, complete content/edition review, rendered/device/assistive-technology and six-human acceptance remain open. UX-18 and the broader UI/UX goal remain active.
 
 ## Version 16: private-hand filtering and sorting
 
