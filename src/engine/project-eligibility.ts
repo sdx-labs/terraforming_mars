@@ -11,6 +11,8 @@ import {CardRequirement} from '../../vendor/terraforming-mars/src/server/cards/r
 import {InequalityRequirement} from '../../vendor/terraforming-mars/src/server/cards/requirements/InequalityRequirement';
 import {GlobalParameterRequirement} from '../../vendor/terraforming-mars/src/server/cards/requirements/GlobalParameterRequirement';
 import {getBehaviorExecutor} from '../../vendor/terraforming-mars/src/server/behavior/BehaviorExecutor';
+import type {Behavior} from '../../vendor/terraforming-mars/src/server/behavior/Behavior';
+import {MarsBoard} from '../../vendor/terraforming-mars/src/server/boards/MarsBoard';
 import {Production} from '../../vendor/terraforming-mars/src/server/player/Production';
 import {PRODUCTION_MINIMUMS} from '../../vendor/terraforming-mars/src/common/constants';
 import type {ProjectFailure, RequirementFailure, StandardProjectFailure, UnavailableProject, UnavailableStandardProject} from '../shared/project-eligibility';
@@ -24,6 +26,7 @@ const menuStandardFailures = new WeakMap<OrOptions, UnavailableStandardProject[]
 let turn: TurnTrace | undefined;
 let candidate: Candidate | undefined;
 let production: {candidate: Candidate; pending: boolean} | undefined;
+let placement: {candidate: Candidate; behavior: Behavior; options?: CanAffordOptions} | undefined;
 let standardCandidate: StandardCandidate | undefined;
 let requirements: RequirementTrace | undefined;
 let installed = false;
@@ -112,16 +115,16 @@ export function installEligibilityObservers() {
     } finally { candidate = previous; }
   };
 
-  // Only the mandatory production gate of this card's root play behavior.
+  // Only mandatory gates of this card's root play behavior.
   // Nested alternatives and unrelated/bespoke checks must not supply its reason.
   const executor = getBehaviorExecutor(), canExecute = executor.canExecute;
   executor.canExecute = function(behavior, player, card, options) {
-    const previous = production;
-    production = candidate?.player === player && candidate.card === card &&
-      behavior === candidate.card.behavior && behavior.production !== undefined
-      ? {candidate, pending: true} : undefined;
+    const previous = production, previousPlacement = placement;
+    const root = candidate?.player === player && candidate.card === card && behavior === candidate.card.behavior;
+    production = root && behavior.production !== undefined ? {candidate: candidate!, pending: true} : undefined;
+    placement = root && (behavior.city || behavior.greenery || behavior.tile) ? {candidate: candidate!, behavior, options} : undefined;
     try { return canExecute.apply(this, arguments as unknown as Parameters<typeof canExecute>); }
-    finally { production = previous; }
+    finally { production = previous; placement = previousPlacement; }
   };
   const canAdjust = Production.prototype.canAdjust;
   Production.prototype.canAdjust = function(units) {
@@ -138,6 +141,22 @@ export function installEligibilityObservers() {
           break;
         }
       }
+    }
+    return result;
+  };
+
+  const availableSpaces = MarsBoard.prototype.getAvailableSpacesForType;
+  MarsBoard.prototype.getAvailableSpacesForType = function(player, type, options) {
+    const trace = placement;
+    const result = availableSpaces.apply(this, arguments as unknown as Parameters<typeof availableSpaces>);
+    if (result.length === 0 && trace && trace.candidate === candidate && trace.candidate.player === player &&
+        player.game.board === this && trace.options === options) {
+      const behavior = trace.behavior;
+      const mandatory = (behavior.city && behavior.city.space === undefined && type === (behavior.city.on ?? 'city')) ||
+        (behavior.greenery && type === (behavior.greenery.on ?? 'greenery')) || (behavior.tile && type === behavior.tile.on);
+      // Preserve the engine's exact empty result, including affordability and
+      // reserved-space restrictions. Never imply that the whole board is full.
+      if (mandatory) trace.candidate.reason = {code: 'placement'};
     }
     return result;
   };

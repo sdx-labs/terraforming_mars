@@ -27,8 +27,8 @@ const standardFailure=(view,name)=>view.actionContext?.unavailableStandardProjec
 const standardOptions=view=>view.decision?.options?.find(p=>p.type==='projectCard'&&titleText(p.title)==='Standard projects');
 const actionFailure=(view,name)=>view.actionContext?.unavailableCardActions?.find(card=>card.name===name)?.reason;
 
-async function scenario(names) {
-  const game=await replayGame(fixture({prelude:false,beginner:true}),[]),player=game.players[0];
+async function scenario(names,engine={replayGame,projectGame}) {
+  const game=await engine.replayGame(fixture({prelude:false,beginner:true}),[]),player=game.players[0];
   const pool=[...game.projectDeck.drawPile,...game.players.flatMap(p=>p.cardsInHand)];
   const card=name=>{const found=pool.find(c=>c.name===name);assert.ok(found,`Missing fixture card ${name}`);return found;};
   player.cardsInHand=names.map(card);
@@ -36,7 +36,7 @@ async function scenario(names) {
     const menu=player.getActions();
     // Synthetic fixture only: replace the pending menu after deliberate state edits.
     player.waitingFor=undefined;player.setWaitingFor(menu);
-    return projectGame(game,player.id,0);
+    return engine.projectGame(game,player.id,0);
   };
   return {game,player,card,view};
 }
@@ -341,6 +341,75 @@ test('production observers preserve thrown errors, read purity and exact viewer/
   assert.equal(failure(next.view(),'Hackers'),undefined,'failed-menu traces do not survive into another game');
 });
 
+test('project placement explanations preserve original land, ocean, city, greenery, isolated and volcanic restrictions',async()=>{
+  const names=['Cupola City','Plantation','Restricted Area','Research Outpost','Natural Preserve','Mohole Area','Lava Flows','Protected Valley'];
+  for(const state of ['open','land-full','ocean-full','isolated-unavailable','claimed-land']){
+    const records=[];
+    for(const engine of [{replayGame,projectGame},baseline]){
+      const s=await scenario(names,engine),board=s.game.board;s.player.megaCredits=100;s.player.production.energy=2;
+      s.player.playedCards.push(s.card('Adaptation Technology'),s.card('Research'));
+      const volcanic=new Set(board.getAvailableSpacesForType(s.player,'volcanic').map(space=>space.id));
+      const open=board.getAvailableSpacesOnLand(s.player).find(space=>!volcanic.has(space.id));assert.ok(open);
+      if(['land-full','isolated-unavailable'].includes(state))for(const space of board.spaces)if(space.spaceType==='land')space.tile={tileType:0};
+      if(state==='isolated-unavailable')delete open.tile;
+      if(state==='ocean-full')board.spaces.filter(space=>space.spaceType==='ocean').forEach((space,index)=>{space.tile={tileType:index<9?1:0};});
+      if(state==='claimed-land')for(const space of board.spaces)if(space.spaceType==='land')space.player=s.game.players[1];
+      const calls={};
+      for(const method of ['getAvailableSpacesForType','getAvailableSpacesOnLand','getAvailableSpacesForCity','getAvailableSpacesForGreenery','getAvailableSpacesForOcean','getAvailableIsolatedSpaces','getAvailableVolcanicSpaces']){
+        const check=board[method];board[method]=function(...args){calls[method]=(calls[method]??0)+1;return check.apply(this,args);};
+      }
+      const view=s.view();
+      for(const name of names){
+        const ocean=['Mohole Area','Protected Valley'].includes(name);
+        const blocked=state==='ocean-full'?ocean:['land-full','claimed-land'].includes(state)?!ocean:state==='isolated-unavailable'?['Research Outpost','Natural Preserve','Lava Flows'].includes(name):false;
+        assert.equal(!!selectProject(view.decision,null,name,view,catalog),!blocked,`${state}: ${name}`);
+        if(engine!==baseline)assert.deepEqual(failure(view,name),blocked?{code:'placement'}:undefined,`${state}: ${name}`);
+      }
+      delete view.actionContext.unavailableProjects;delete view.actionContext.unavailableStandardProjects;delete view.actionContext.unavailableCardActions;
+      records.push({view,calls,rng:s.game.rng.serialize(),warnings:names.map(name=>[name,[...s.card(name).warnings]])});
+    }
+    assert.deepEqual(records[0],records[1],`${state}: same menus, warnings, RNG and placement-query counts`);
+  }
+});
+
+test('placement reasons retain earlier failures, ignore optional and bespoke checks, and preserve completed-ocean play',async()=>{
+  const s=await scenario(['Natural Preserve','Cupola City','Tardigrades','Mining Rights','Artificial Lake','Phobos Space Haven']);
+  const board=s.game.board,open=board.getAvailableSpacesOnLand(s.player)[0];
+  for(const space of board.spaces)if(space.spaceType==='land')space.tile={tileType:0};
+  s.player.megaCredits=0;assert.equal(failure(s.view(),'Natural Preserve').code,'payment');
+  s.player.megaCredits=100;Reflect.set(s.game,'oxygenLevel',10);assert.equal(failure(s.view(),'Natural Preserve').code,'requirements');
+  Reflect.set(s.game,'oxygenLevel',0);s.player.production.energy=0;assert.equal(failure(s.view(),'Cupola City').code,'production');
+  s.player.production.energy=1;assert.deepEqual(failure(s.view(),'Cupola City'),{code:'placement'});
+  assert.deepEqual(failure(s.view(),'Mining Rights'),{code:'condition'},'bespoke placement checks remain outside this observer');
+  Reflect.set(s.game,'temperature',0);board.spaces.filter(space=>space.spaceType==='ocean').forEach((space,index)=>{space.tile={tileType:index<9?1:0};});
+  assert.equal(failure(s.view(),'Artificial Lake'),undefined,'a completed ocean track permits this card even without land');
+  board.getSpaceOrThrow(s.card('Phobos Space Haven').behavior.city.space).tile={tileType:2};
+  assert.deepEqual(failure(s.view(),'Phobos Space Haven'),{code:'condition'},'fixed off-Mars locations are not a captured space-list failure');
+
+  const card=s.card('Tardigrades'),properties=card.properties,bespoke=card.bespokeCanPlay,land={tile:{type:13,on:'land'}},ocean={tile:{type:10,on:'ocean'}};
+  try{
+    for(const behavior of [{or:{behaviors:[land,ocean]}},{or:{behaviors:[land,{or:{behaviors:[land,ocean]}}]}}]){
+      card.properties={...properties,behavior};assert.deepEqual(failure(s.view(),'Tardigrades'),{code:'condition'});
+    }
+    card.properties={...properties,behavior:{or:{behaviors:[land,{}]}}};assert.equal(failure(s.view(),'Tardigrades'),undefined,'one failed alternative never disables a free route');
+    card.properties={...properties,behavior:{...land,or:{behaviors:[land,{}]}}};assert.deepEqual(failure(s.view(),'Tardigrades'),{code:'placement'},'mandatory placement still applies after an available alternative');
+    delete open.tile;card.properties={...properties,behavior:land};card.bespokeCanPlay=player=>{player.game.board.getAvailableSpacesForType(player,'ocean');return false;};
+    assert.deepEqual(failure(s.view(),'Tardigrades'),{code:'condition'},'an unrelated later scan cannot supply the root play reason');
+  }finally{card.properties=properties;card.bespokeCanPlay=bespoke;}
+});
+
+test('placement observers propagate original errors and expose only exact-menu own-hand failures without projection scans',async()=>{
+  const s=await scenario(['Restricted Area']),board=s.game.board,error=new Error('fixture placement failure');s.player.megaCredits=100;
+  const getSpaces=board.getAvailableSpacesForType;board.getAvailableSpacesForType=()=>{throw error;};assert.throws(()=>s.player.getActions(),e=>e===error);board.getAvailableSpacesForType=getSpaces;
+  for(const space of board.spaces)if(space.spaceType==='land')space.tile={tileType:0};
+  const view=s.view(),waiting=s.player.getWaitingFor(),before=JSON.stringify(s.game.serialize());assert.deepEqual(failure(view,'Restricted Area'),{code:'placement'});
+  board.getAvailableSpacesForType=()=>{throw new Error('projection scanned placements');};
+  for(const player of s.game.players){const next=projectGame(s.game,player.id,0);if(player===s.player)assert.deepEqual(next,view);else assert.equal(next.actionContext,undefined);assert.ok(next.players.every(p=>p.unavailableProjects===undefined));}
+  assert.equal(s.player.getWaitingFor(),waiting);assert.equal(JSON.stringify(s.game.serialize()),before);
+  s.player.waitingFor=undefined;assert.equal(projectGame(s.game,s.player.id,1).actionContext,undefined);
+  const next=await scenario(['Restricted Area']);next.player.megaCredits=100;assert.equal(failure(next.view(),'Restricted Area'),undefined);
+});
+
 test('all-unplayable hands still explain failures; stale or different menus never reuse explanations',async()=>{
   const s=await scenario(['Insects']);s.player.megaCredits=100;
   const view=s.view();assert.equal(projectOptions(view),undefined);
@@ -473,9 +542,10 @@ test('observers preserve six-seat decisions, accepted outcomes, replay and gener
   for(const seat of manifest.seats)assert.deepEqual(projectGame(restored,seat.id,journal.length),projectGame(game,seat.id,journal.length));
 });
 
-test('observed and unobserved menus evaluate the full base/Corporate Era project pool equally at scarce and developed states',async()=>{
+test('observed and unobserved menus evaluate the full base/Corporate Era project pool equally at scarce, developed and occupied states',async()=>{
   const manifest=fixture({prelude:false,beginner:true});
-  for(const developed of [false,true]){
+  for(const state of ['scarce','developed','occupied']){
+    const developed=state!=='scarce';
     const records=[];
     for(const engine of [{replayGame,projectGame},baseline]){
       const game=await engine.replayGame(manifest,[]),player=game.players[0];
@@ -490,18 +560,22 @@ test('observed and unobserved menus evaluate the full base/Corporate Era project
         player.production.energy=3;player.production.plants=2;player.production.steel=1;player.production.titanium=1;
         Reflect.set(game,'oxygenLevel',10);Reflect.set(game,'temperature',0);
       }
+      if(state==='occupied')for(const space of game.board.spaces)if(space.spaceType==='land')space.tile={tileType:0};
       const calls={},afford=player.canAffordInternal;
       let paymentChecks=0,productionChecks=0;
       player.canAffordInternal=function(...args){paymentChecks++;return afford.apply(this,args);};
       const canAdjust=player.production.canAdjust;
       player.production.canAdjust=function(...args){productionChecks++;return canAdjust.apply(this,args);};
+      for(const method of ['getAvailableSpacesForType','getAvailableSpacesOnLand','getAvailableSpacesForCity','getAvailableSpacesForGreenery','getAvailableSpacesForOcean','getAvailableIsolatedSpaces','getAvailableVolcanicSpaces']){
+        const check=game.board[method];game.board[method]=function(...args){calls[method]=(calls[method]??0)+1;return check.apply(this,args);};
+      }
       for(const card of pool){const check=card.canPlay;card.canPlay=function(...args){calls[this.name]=(calls[this.name]??0)+1;return check.apply(this,args);};}
       const menu=player.getActions();player.waitingFor=undefined;player.setWaitingFor(menu);
       const view=engine.projectGame(game,player.id,0);
       if(view.actionContext){delete view.actionContext.unavailableProjects;delete view.actionContext.unavailableStandardProjects;delete view.actionContext.unavailableCardActions;}
       records.push({view,calls,paymentChecks,productionChecks,rng:game.rng.serialize(),cards:pool.map(c=>({name:c.name,warnings:[...c.warnings],additionalProjectCosts:c.additionalProjectCosts}))});
     }
-    assert.deepEqual(records[0],records[1],'same callbacks, payment/production checks, warnings, costs, RNG and prompt indices');
+    assert.deepEqual(records[0],records[1],'same callbacks, payment/production/placement checks, warnings, costs, RNG and prompt indices');
   }
 });
 

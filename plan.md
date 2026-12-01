@@ -38,6 +38,8 @@ Version 22 publishes the locally verified display-preference increment after 256
 
 Version 23 publishes the locally verified optional turn-sound increment after 263 passing application checks. Off-by-default sound uses only the viewer's waiting-to-choice transition, requires per-tab activation, and cancels pending playback on disabling/reset, identity changes or leaving. Actual browser/device audio and rendered acceptance remain open; UX-25 is in progress.
 
+The next project-placement explanation increment is locally verified after 267 passing application checks. It observes mandatory root placement failures without additional scans or a claim that the board is full. Eight cards/five board states and all 208 projects at scarce/developed/occupied states match the original engine; draft-preserving rules/panel navigation passes. Publication is pending; bespoke/fixed-location reasons and rendered/human acceptance remain open. UX-16 stays in progress.
+
 - [x] Audit current layout, cards/reference, turn flow, recovery, and accessibility from source; distinguish visual verification limits.
 - [x] Define desktop/tablet/phone layouts, card and object-help coverage, implementation dependencies, and measurable acceptance.
 - [ ] A: Validate representative fixtures, wireframes, and design tokens.

@@ -726,6 +726,32 @@ test('production explanations describe disabled hand and project choices while p
  await render(gameElement(current));assert.equal(container.querySelector('.hand-cards .card-action-state'),null);
 });
 
+test('placement explanations distinguish an isolated-space restriction and preserve payment through panel and rules navigation',async t=>{
+ const game=await replayGame(fixture({prelude:false,beginner:true}),[]),player=game.players[0],board=game.board;
+ const pool=[...game.projectDeck.drawPile,...game.players.flatMap(p=>p.cardsInHand)];
+ player.cardsInHand=['Research Outpost','Restricted Area','Tardigrades'].map(name=>pool.find(card=>card.name===name));player.megaCredits=100;
+ const open=board.getAvailableSpacesOnLand(player)[0];for(const space of board.spaces)if(space.spaceType==='land')space.tile={tileType:0};delete open.tile;
+ const view=()=>{const menu=player.getActions();player.waitingFor=undefined;player.setWaitingFor(menu);const table=projectGame(game,player.id,0);table.decisionSequence=0;return table;};
+ let current=room(null,{table:view()});const saved=[],{container,render}=await mounted(t,gameElement(current,(...args)=>saved.push(args)));
+ const handCard=name=>[...container.querySelectorAll('.hand-cards .game-card')].find(card=>card.querySelector('.card-name').textContent===name);
+ assert.match(handCard('Research Outpost').textContent,/No legal placement.*current resources.*placement rules/);
+ assert.equal(handCard('Restricted Area').querySelector('.card-action-state').textContent,'Available to play','an ordinary land placement remains possible');
+ assert.equal(handCard('Research Outpost').querySelector('.card-select'),null);
+ await click(button(container,'Play project card'));
+ const row=()=>[...container.querySelectorAll('.project-option')].find(option=>option.querySelector('strong').textContent==='Research Outpost');
+ const reason=row().querySelector('.project-unavailable'),rules=row().querySelector('.card-explain');
+ assert.equal(row().querySelector('button').disabled,true);assert.equal(rules.getAttribute('aria-describedby'),reason.id);assert.equal(reason.textContent,handCard('Research Outpost').querySelector('.card-action-state').textContent);
+ await click(handCard('Tardigrades').querySelector('.card-select'));
+ const money=()=>[...container.querySelectorAll('.prompt-counter')].find(label=>label.textContent.startsWith('M€')).querySelector('input');
+ await input(money(),3);const edited=money();rules.focus();await click(rules);assert.match(container.querySelector('.reference-card').textContent,/Research Outpost/);
+ await click(button(container,'Close'));assert.ok(document.activeElement===rules);
+ await select(container.querySelector('[data-panel="action"] .panel-position'),'board');await eventOn(container.querySelector('.divider-bottom'),'keydown',{key:'ArrowUp'});
+ assert.ok(money()===edited);assert.equal(money().value,'3');assert.equal(saved.length,0);assert.doesNotMatch(localStorage.getItem(LAYOUT_KEY),/Research Outpost|placement/);
+ for(const space of board.spaces)if(space.spaceType==='land')delete space.tile;
+ current={...current,revision:2,table:view()};await render(gameElement(current,(...args)=>saved.push(args)));
+ assert.equal(handCard('Research Outpost').querySelector('.card-action-state').textContent,'Available to play');assert.equal(row().querySelector('.project-unavailable'),null);assert.equal(row().querySelector('button').disabled,false);assert.equal(money().value,'3');assert.equal(saved.length,0);
+});
+
 test('hand availability follows the actual decision and clears explanations after a turn or phase change',async t=>{
  let current=room({type:'or',title:'Take your first action',options:[{type:'option',title:'Pass for this generation'}]});
  current.table.hand=[{name:'Insects',calculatedCost:9}];
