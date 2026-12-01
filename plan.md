@@ -112,7 +112,8 @@ Version 29 publishes the map-readability increment after 286 application checks 
 - [x] Independently verify base/Prelude final-production and final-greenery boundaries, including failed objectives, TR63 winners, and Ecoline’s conversion threshold.
 - [x] Complete legitimate losing solo games through the actual local browser/Worker/D1 in all four base/Prelude × terraform/TR presets, checking every generation, final score display, fresh result recovery and independent rematch startup.
 - [x] Verify local browser pause/resume retains the selected action, pending prompt, private hand and saved-game fingerprint; rematch preserves the completed record unchanged.
-- [ ] Complete winning base and Prelude solo games and final greenery through the browser; finish hosted/device acceptance for both objectives.
+- [x] Play full base and Prelude 63 TR wins through the actual local browser/Worker/D1 from deterministic initial deals with empty journals; verify final greenery, independent score categories, adjustable-panel draft retention, real throttle retry and fresh final-result recovery.
+- [ ] Complete winning games for the full terraforming solo objective through the browser; finish hosted/device acceptance for both objectives.
 - [ ] Complete phone/tablet turns and accessibility checks.
 - [ ] Complete hosted/device acceptance of pause, archive and rematch. Local real-browser pause, unfinished archive/restore/delete and rematch-history preservation now pass.
 - [ ] Verify supported presets and all multiplayer seat counts through six.

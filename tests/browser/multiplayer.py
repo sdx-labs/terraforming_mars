@@ -149,6 +149,48 @@ class MultiplayerBrowserTests(unittest.TestCase):
             self.fill_choice(page,choices[simple],path+(simple,))
         elif kind!='option':self.fail('Choose a deliberate UI response for '+kind)
 
+    def fill_recorded_choice(self,page,prompt,response,table,path=()):
+        """Enter a legal transcript with native controls, including original grouped option indices."""
+        group=page.locator('[data-prompt-path="'+('.'.join(map(str,path)) if path else 'root')+'"]')
+        kind=prompt['type'];self.assertEqual(response['type'],kind)
+        if kind in ['initialCards','and']:
+            for index,(child,value) in enumerate(zip(prompt['options'],response['responses'],strict=True)):
+                self.fill_recorded_choice(page,child,value,table,path+(index,))
+        elif kind=='or':
+            index=response['index'];child=prompt['options'][index];title=child.get('title','')
+            if not isinstance(title,str):
+                data=title.get('data',[])
+                def substitution(match):
+                    item=data[int(match[1])]
+                    return next((p['name'] for p in table['players'] if p['color']==item['value']),str(item['value'])) if item['type']==2 else str(item['value'])
+                title=re.sub(r'\$\{(\d+)\}',substitution,title.get('message',''))
+            options=group.locator(':scope > .action-options, :scope > .turn-action-groups')
+            options.get_by_role('button',name=title or child.get('buttonLabel') or f'Choice {index+1}',exact=True).click()
+            self.fill_recorded_choice(page,child,response['response'],table,path+(index,))
+        elif kind=='card':
+            for index,card in enumerate(prompt['cards']):
+                field=group.locator('.prompt-card-grid > .prompt-card').nth(index).locator('input')
+                if field.get_attribute('type')=='checkbox' and field.is_checked():field.uncheck()
+            # Selection order is part of the accepted response (notably Prelude setup).
+            for name in response['cards']:
+                index=next(i for i,c in enumerate(prompt['cards']) if c['name']==name)
+                group.locator('.prompt-card-grid > .prompt-card').nth(index).locator('input').check()
+        elif kind in ['payment','projectCard']:
+            if kind=='projectCard':
+                index=next(i for i,c in enumerate(prompt['cards']) if c['name']==response['card'])
+                group.locator('.project-options > .project-option').nth(index).locator('button').first.click()
+            group.get_by_label('Use M€ for the remainder',exact=True).uncheck()
+            for field in group.locator('[data-validation-field^="payment."]').all():
+                key=field.get_attribute('data-validation-field').split('.')[1]
+                field.fill(str(response['payment'][key]))
+        elif kind in ['space','player','resource']:
+            field={'space':'spaceId','player':'player','resource':'resource'}[kind]
+            group.locator(f'[data-validation-field="{field}"]').select_option(response[field])
+        elif kind=='amount':group.locator('[data-validation-field="amount"]').fill(str(response['amount']))
+        elif kind in ['resources','productionToLose']:
+            for key,amount in response['units'].items():group.locator(f'[data-validation-field="units.{key}"]').fill(str(amount))
+        elif kind!='option':self.fail('Unsupported recorded UI response: '+kind)
+
     def test_six_seats_save_retry_restart_archive_restore_and_delete(self):
         title='Six-session integration table'
         host=self.session(0)
@@ -361,5 +403,88 @@ class MultiplayerBrowserTests(unittest.TestCase):
                 page.context.close()
         self.assertEqual(len(evidence),4);self.assertEqual(self.errors,[]);self.assertEqual(self.unexpected,[])
         (OUTPUT/'solo-evidence.json').write_text(json.dumps({'browser':self.browser.version,'presets':evidence,'externalRequests':len(self.unexpected)},indent=2))
+
+    def test_winning_solo_games_play_every_decision_and_final_greenery(self):
+        evidence=[]
+        for actor,preset in [(0,'base'),(5,'prelude')]:
+            with self.subTest(preset=preset):
+                fixture=json.loads((ROOT/'tests/fixtures/solo-winners'/f'{preset}.json').read_text())
+                room_id=self.control('seedSoloWinner',preset=preset,actor=actor)['roomId']
+                self.assertEqual(self.control('summary',roomId=room_id)['decisions'],0)
+                page=self.session(actor,'/#/table/'+room_id)
+                expect(page.get_by_role('heading',name='Choose your starting cards',exact=True)).to_be_visible()
+                room=self.read(actor,room_id);finals=0;throttles=0
+                for index,choice in enumerate(fixture['inputs']):
+                    table=room['table'];game=table['game']
+                    self.assertEqual(table['decisionSequence'],index)
+                    expect(page.locator('.decision-fields')).to_be_enabled()
+                    self.fill_recorded_choice(page,table['decision'],choice,table)
+                    saved=self.control('summary',roomId=room_id)
+                    final=game['phase']=='production'
+                    if final:
+                        finals+=1
+                        self.assertEqual(table['players'][0]['terraformRating'],63)
+                        self.assertEqual(game['oxygen'],3)
+                        self.assertNotIn('soloWin',game)
+                        expect(page.locator('.results')).to_have_count(0)
+                        expect(page.locator('.generation-track')).to_contain_text('Final greenery')
+                        expect(page.locator('.final-greenery-note')).to_contain_text('does not raise oxygen or TR')
+                        # Preserve this real final choice through the user's adjustable workspace.
+                        before=len(self.commands)
+                        page.locator('[data-panel="action"] .panel-position').select_option('hand')
+                        divider=page.locator('.divider-bottom');divider.focus();divider.press('ArrowUp')
+                        page.locator('[data-panel="action"] .panel-position').select_option('action')
+                        page.get_by_role('button',name='Solo rules',exact=True).click()
+                        expect(page.locator('.reference-panel')).to_be_visible()
+                        page.get_by_role('button',name='Close rules reference',exact=True).click()
+                        expect(page.locator('[data-validation-field="spaceId"]')).to_have_value(choice['response']['spaceId'])
+                        self.assertEqual(len(self.commands),before)
+                        page.screenshot(path=str(OUTPUT/f'winning-{preset}-final-greenery.png'),full_page=True)
+                    def matches(response):
+                        request=response.request
+                        return request.method=='POST' and '/api/rooms/'+room_id in request.url and request.post_data_json.get('type')=='decision'
+                    with page.expect_response(matches) as pending:page.locator('.confirm').click()
+                    response=pending.value;sent=response.request.post_data_json
+                    self.assertEqual(sent['response'],choice)
+                    if response.status==429:
+                        throttles+=1
+                        self.assertEqual(self.control('summary',roomId=room_id),saved)
+                        delay=int(response.headers['retry-after'])
+                        self.assertGreaterEqual(delay,1);self.assertLessEqual(delay,60)
+                        print(f'{preset}: honoring the real {delay}s replay-budget wait before exact UI retry.',flush=True)
+                        retry=page.get_by_role('button',name='Retry last request',exact=True)
+                        expect(retry).to_be_enabled(timeout=65000)
+                        result=self.post(page,retry,'decision')
+                        self.assertEqual(self.commands[-1]['body'],sent)
+                    else:
+                        self.assertEqual(response.status,200,response.text());result=response.json()
+                    self.assertFalse(result['duplicate']);room=result['room']
+                    self.assertEqual(room['table']['decisionSequence'],index+1)
+                    if final:
+                        self.assertEqual(room['table']['game']['oxygen'],game['oxygen'])
+                        self.assertEqual(room['table']['players'][0]['terraformRating'],63)
+                        self.assertEqual(room['table']['players'][0]['score']['greenery'],table['players'][0]['score']['greenery']+1)
+                self.assertEqual(finals,1);self.assertEqual(room['status'],'finished')
+                self.assertIs(room['table']['game']['soloWin'],True)
+                self.assertEqual(room['table']['game']['generation'],12 if preset=='prelude' else 14)
+                score=room['table']['players'][0]['score']
+                self.assertEqual([score[k] for k in ['terraformRating','greenery','victoryPoints','city','milestones','awards','total']],[63,4,-2,0,0,0,65])
+                expect(page.locator('.results h2')).to_have_text('Solo objective achieved')
+                expect(page.locator('.results [data-goal="tr"]')).to_contain_text('63 / 63 TR')
+                page.screenshot(path=str(OUTPUT/f'winning-{preset}-results.png'),full_page=True)
+                summary=self.control('summary',roomId=room_id)
+                self.assertEqual(summary['decisions'],len(fixture['inputs']));self.assertTrue(summary['finished'])
+                page.context.close();page=self.session(actor,'/#/table/'+room_id)
+                expect(page.locator('.results h2')).to_have_text('Solo objective achieved')
+                self.assertEqual(self.read(actor,room_id)['table'],room['table'])
+                self.assertEqual(self.control('summary',roomId=room_id),summary)
+                evidence.append({'preset':preset,'objective':'63 TR','acceptedDecisions':len(fixture['inputs']),
+                    'finalGreeneryPlacements':finals,'finalOxygen':3,'finalTR':63,'score':65,
+                    'finalChoiceSurvivedPanelChanges':True,'freshBrowserResult':True,'budgetRetries':throttles})
+                print(f'{preset}: {len(fixture["inputs"])} UI decisions, final greenery, 63 TR win and 65 VP verified.',flush=True)
+                page.context.close()
+        self.assertEqual(len(evidence),2);self.assertEqual(self.errors,[]);self.assertEqual(self.unexpected,[])
+        (OUTPUT/'winning-solo-evidence.json').write_text(json.dumps({'browser':self.browser.version,'presets':evidence,
+            'initialDeals':'deterministic synthetic fixtures with empty journals','externalRequests':len(self.unexpected)},indent=2))
 
 if __name__=='__main__':unittest.main(verbosity=2)

@@ -1,7 +1,7 @@
 // Test-only loopback gateway. The built Worker, rules and D1 writes are unchanged.
 // Synthetic identities stand in for Sites dispatch; this is not a sign-in test.
 import {createServer} from 'node:http';
-import {mkdtemp, rm} from 'node:fs/promises';
+import {mkdtemp, readFile, rm} from 'node:fs/promises';
 import {tmpdir} from 'node:os';
 import path from 'node:path';
 import {createHash} from 'node:crypto';
@@ -54,6 +54,18 @@ controls.on('line',async line=>{
       runtime=new Miniflare(options);database=await runtime.getD1Database('DB');
       await migrate(drizzle(database),{migrationsFolder:path.resolve('dist/.openai/drizzle')});
       data={restarts:++restarts};
+    }else if(message.action==='seedSoloWinner'){
+      // Reproducible initial deal only: all 84/87 decisions must still come from the browser.
+      // This stdin-only fixture cannot be invoked through the production Worker or HTTP.
+      if(!['base','prelude'].includes(message.preset)||![0,5].includes(message.actor))throw Error('Invalid solo fixture');
+      const {manifest}=JSON.parse(await readFile(new URL(`../fixtures/solo-winners/${message.preset}.json`,import.meta.url),'utf8'));
+      const actor=`browser-actor-${message.actor}`,email=`browser-player${message.actor}@example.com`;
+      const record={version:1,title:`Winning solo ${message.preset}`,hostId:actor,createdAt:manifest.createdAt,
+        creationHash:'0'.repeat(64),settings:manifest.settings,
+        seats:manifest.seats.map(seat=>({...seat,userId:actor,email})),manifest,journal:[],receipts:[],paused:false,archived:false};
+      await database.prepare('INSERT INTO rooms (id,revision,document,audience,updated_at) VALUES (?,0,?,?,?)')
+        .bind(manifest.gameId,JSON.stringify(record),JSON.stringify([`user:${actor}`]),manifest.createdAt).run();
+      data={roomId:manifest.gameId};
     }else if(message.action==='summary'){
       const row=await database.prepare('SELECT revision,document FROM rooms WHERE id = ?').bind(message.roomId).first();
       if(!row)throw Error('Missing test room');
