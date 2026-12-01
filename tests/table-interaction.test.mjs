@@ -13,10 +13,12 @@ const dom=new JSDOM('<!doctype html><html><body></body></html>',{url:'https://ma
 for(const key of ['window','document','HTMLElement','HTMLInputElement','HTMLSelectElement','Element','Node','Event','MouseEvent','KeyboardEvent','navigator','sessionStorage','localStorage','location','history']) Object.defineProperty(globalThis,key,{configurable:true,value:dom.window[key],writable:true});
 globalThis.IS_REACT_ACT_ENVIRONMENT=true;
 const {createRoot}=await import('react-dom/client');
-await build({entryPoints:['src/client/GameTable.tsx','src/client/Reference.tsx','src/client/App.tsx'],outdir:'dist/test-interaction',bundle:true,splitting:true,format:'esm',platform:'node',packages:'external',jsx:'automatic',loader:{'.css':'empty'}});
+await build({entryPoints:['src/client/GameTable.tsx','src/client/Reference.tsx','src/client/App.tsx','src/client/TableList.tsx','src/client/CopyTableLink.tsx'],outdir:'dist/test-interaction',bundle:true,splitting:true,format:'esm',platform:'node',packages:'external',jsx:'automatic',loader:{'.css':'empty'}});
 const {default:GameTable}=await import('../dist/test-interaction/GameTable.js');
 const {default:Reference}=await import('../dist/test-interaction/Reference.js');
 const {default:App}=await import('../dist/test-interaction/App.js');
+const {default:TableList}=await import('../dist/test-interaction/TableList.js');
+const {default:CopyTableLink}=await import('../dist/test-interaction/CopyTableLink.js');
 const rawCatalog=JSON.parse(await readFile('dist/catalog.json','utf8'));
 const catalog=catalogueLookup(rawCatalog);
 const original=projectGame(await replayGame(fixture(),[]),'p-0',0);
@@ -41,6 +43,83 @@ function gameElement(current,command=()=>{},extra={}){return React.createElement
 const spaces=original.game.spaces.filter(s=>s.spaceType==='ocean').slice(0,3).map(s=>s.id);
 after(()=>dom.window.close());
 beforeEach(()=>localStorage.clear());
+
+test('saved tables prioritize your action and invitations while showing honest progress, dates and paused states',async t=>{
+ const base={playerCount:6,joinedCount:6,joined:true,isHost:false,status:'playing',updatedAt:'2026-12-01T00:01:00Z'};
+ const progress={generation:4,phase:'action',needsAction:false,waitingFor:[{name:'Ada',color:'red'},{name:'Bo <script>',color:'green'}]};
+ let rooms=[
+  {...base,id:'finished',title:'Complete',status:'finished',updatedAt:'2026-12-01T00:10:00Z',progress:{...progress,phase:'end',waitingFor:[]}},
+  {...base,id:'paused',title:'Paused',status:'paused',progress:{...progress,needsAction:true}},
+  {...base,id:'waiting',title:'Waiting',progress},
+  {...base,id:'action',title:'Choose next',updatedAt:'2026-11-01T00:01:00Z',progress:{...progress,needsAction:true}},
+  {...base,id:'invite',title:'Invitation',joined:false,joinedCount:3,status:'lobby'},
+  {...base,id:'older',title:'Older save',updatedAt:'2026-12-01T00:02:00Z',progress:null},
+ ];
+ const opened=[];
+ const element=()=>React.createElement(TableList,{rooms,loaded:true,archived:false,busy:false,open:id=>opened.push(id)});
+ const {container,render}=await mounted(t,element());
+ assert.deepEqual([...container.querySelectorAll('h2')].map(h=>h.textContent),['Choose next','Invitation','Older save','Waiting','Paused','Complete']);
+ assert.equal(container.querySelectorAll('[data-needs-action=true]').length,1);
+ assert.match(container.querySelector('[data-needs-action=true]').textContent,/Your action.*Generation 4/);
+ const card=title=>[...container.querySelectorAll('.room-card')].find(b=>b.querySelector('h2').textContent===title);
+ assert.match(card('Older save').textContent,/Open to view the current turn/);
+ assert.match(card('Waiting').textContent,/Choosing: Ada, Bo <script>/);assert.equal(container.querySelector('script'),null);
+ assert.match(card('Paused').textContent,/Paused by host/);assert.ok(!card('Paused').textContent.includes('Your action'));
+ assert.equal(card('Complete').querySelector('time').dateTime,'2026-12-01T00:10:00Z');
+ const focused=card('Choose next');focused.focus();
+ rooms=rooms.map(r=>r.id==='action'?{...r,progress:{...progress,generation:1,phase:'research'}}:r);
+ await render(element());
+ assert.equal(document.activeElement,focused,'a keyed card keeps focus when a poll changes its priority');
+ assert.match(focused.textContent,/Generation 1 · Starting cards/);
+ await click(focused);assert.deepEqual(opened,['action']);
+});
+
+for(const failure of ['denied','unavailable'])test(`the actual lobby provides a selected manual link when clipboard access is ${failure}`,async t=>{
+ const oldFetch=globalThis.fetch,descriptor=Object.getOwnPropertyDescriptor(navigator,'clipboard');
+ t.after(()=>{globalThis.fetch=oldFetch;if(descriptor)Object.defineProperty(navigator,'clipboard',descriptor);else delete navigator.clipboard;history.replaceState(null,'','/');});
+ const current=room(null,{table:null,status:'lobby',playerCount:6,joinedCount:1,joined:true,
+  seats:original.players.map((p,i)=>({id:`p-${i}`,name:p.name,color:p.color,yours:i===0,joined:i===0,beginner:false,email:`player${i}@example.com`})),
+  settings:{prelude:true,corporateEra:true,drafting:false,soloTR:false}});
+ history.replaceState(null,'',`/?temporary=ignored#/table/${current.id}`);
+ Object.defineProperty(navigator,'clipboard',{configurable:true,value:failure==='unavailable'?undefined:{writeText:async()=>{throw new Error('Clipboard denied');}}});
+ const writes=[];
+ globalThis.fetch=async(url,options)=>{
+  if(options?.method==='POST')writes.push(url);
+  if(url==='/api/me')return Response.json({id:'owner',email:'owner@example.com'});
+  if(url==='/api/catalog')return Response.json(rawCatalog);
+  if(String(url).startsWith(`/api/rooms/${current.id}`))return Response.json({room:current});
+  throw new Error('Unexpected request');
+ };
+ const {container}=await mounted(t,React.createElement(App));
+ await act(async()=>{await new Promise(resolve=>setTimeout(resolve,20));});
+ await click(button(container,'Copy table link'));
+ const field=container.querySelector('.copy-table-link input');
+ const expected=`https://mars.example/#/table/${current.id}`;
+ assert.equal(field.value,expected);assert.equal(field.readOnly,true);assert.equal(document.activeElement,field);
+ assert.equal(field.selectionStart,0);assert.equal(field.selectionEnd,expected.length);
+ assert.match(container.querySelector('.copy-table-link [role=status]').textContent,/Automatic copy did not work/);
+ const copied=[];Object.defineProperty(navigator,'clipboard',{configurable:true,value:{writeText:async text=>copied.push(text)}});
+ await click(button(container,'Try copying again'));
+ assert.deepEqual(copied,[expected]);assert.equal(container.querySelector('.copy-table-link input'),null);
+ assert.equal(container.querySelector('.copy-table-link [role=status]').textContent,'Link copied.');
+ assert.deepEqual(writes,[]);assert.match(container.textContent,/does not change Site access/);
+});
+
+test('a late clipboard result cannot confirm a link after the displayed table changes',async t=>{
+ const descriptor=Object.getOwnPropertyDescriptor(navigator,'clipboard');
+ t.after(()=>{if(descriptor)Object.defineProperty(navigator,'clipboard',descriptor);else delete navigator.clipboard;});
+ let finish;const copied=[];
+ Object.defineProperty(navigator,'clipboard',{configurable:true,value:{writeText:text=>{copied.push(text);return new Promise(resolve=>{finish=resolve;});}}});
+ const {container,render}=await mounted(t,React.createElement(CopyTableLink,{roomId:'g-first-table-123456'}));
+ await click(button(container,'Copy table link'));assert.equal(button(container,'Copying link…').disabled,true);
+ await render(React.createElement(CopyTableLink,{roomId:'g-second-table-12345'}));
+ await act(async()=>finish());
+ assert.equal(container.querySelector('[role=status]').textContent,'');
+ Object.defineProperty(navigator,'clipboard',{configurable:true,value:{writeText:async text=>copied.push(text)}});
+ await click(button(container,'Copy table link'));
+ assert.deepEqual(copied,['https://mars.example/#/table/g-first-table-123456','https://mars.example/#/table/g-second-table-12345']);
+ assert.equal(container.querySelector('[role=status]').textContent,'Link copied.');
+});
 
 test('one main map supplies both nested placement choices without submitting until confirmation',async t=>{
  const prompt={type:'and',title:'Place two oceans',options:[{type:'space',title:'First ocean',spaces},{type:'space',title:'Second ocean',spaces}]};

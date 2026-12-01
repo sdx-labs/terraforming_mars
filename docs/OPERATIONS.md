@@ -1,6 +1,6 @@
 # Persistence, upgrades, and recovery
 
-Current status: owner-private Site version 3 is live with D1 binding `DB`, `rooms`, and `replay_budgets`. Native production evidence confirms accepted gameplay saved at revision 12 and, afterward, a fresh saved-game read through the table link followed by client polls at the same revision. The initial create/action/resume flow is verified. Local persistence/migration/restart checks pass. Visual choice comparison, hosted cold-start recovery, backup/export commands, retention, and restoration/rollback behavior remain unverified; see `RELEASE.md`. Do not promise recoverability from a production backup until the drill below passes.
+Current status: the owner-private Site is live with D1 binding `DB`, `rooms`, and `replay_budgets`; the current version is recorded in `RELEASE.md`. Version 1's native production evidence confirms accepted gameplay saved at revision 12 and, afterward, a fresh saved-game read through the table link followed by client polls at the same revision. The initial create/action/resume flow is verified. Local persistence/migration/restart checks pass. Visual choice comparison, hosted cold-start recovery, backup/export commands, retention, and restoration/rollback behavior remain unverified. Do not promise recoverability from a production backup until the drill below passes.
 
 ## Recovery record
 
@@ -9,6 +9,14 @@ The `rooms` table stores `id`, `revision`, `document`, `audience`, and `updated_
 The manifest identifies the pinned engine revision and local adapter version. A full replay reconstructs unfinished choices. Do not replace the journal with an upstream snapshot: that snapshot does not preserve deferred callbacks. Do not edit a saved input, seat ID, generator state, or adapter version to make a failed replay appear compatible.
 
 Every accepted command commits its new document, audience, receipt, and revision in one conditional SQL update. Failed validation or a lost race leaves the previous row intact. A lost HTTP response can follow a successful commit; retry the exact command ID and payload, then use the returned receipt and latest view. Generating a different ID is a new command.
+
+## Optional table-list progress cache
+
+The version 7 implementation adds an optional `progress` object inside a surviving version-1 room document. Accepted starts/decisions populate `{version:1, decisionCount, generation, phase, requiredColors}` from the same authoritative game, before the same conditional save. This is a derived coordination cache, never a substitute for the manifest or accepted journal. No schema migration or adapter bump is needed. Host pause/archive/restore flags override its action indicator, and deletion removes it with the rest of the game.
+
+The list accepts a cache only when its version, journal length, engine/adapter, phase, colors and completion state agree. Older/missing or incompatible caches fall back to basic status and an open-to-view hint. An individual read replays normally for its current view without backfilling the row or changing `updated_at`; the next accepted gameplay input fills the cache. An older compatible server may ignore or preserve the field; if it appends decisions without refreshing it, the journal-length check prevents a stale turn indicator. Do not rewrite or fabricate accepted inputs to populate a summary.
+
+List requests select only metadata inside D1, with the existing authorization/archive filtering and 100-row limit. They do not load full journals/receipts/RNG into the Worker, invoke replay or consume replay budget. The public response maps pending colors to public names and a viewer-specific action flag. The list's last-saved timestamp is the row's `updated_at`, including lifecycle mutations; it is not a presence or last-seen signal.
 
 ## Archive, restore and deletion
 

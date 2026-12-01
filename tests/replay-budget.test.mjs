@@ -56,6 +56,25 @@ test('D1 replay budgets enforce the last token atomically across concurrent requ
   assert.deepEqual(later, {window_start: start + 60_000, request_count: 3});
 });
 
+test('the D1 list path returns bounded metadata without bringing recovery payloads into the Worker',async t=>{
+  const h=await harness(t),store=new RoomStore(h.db);
+  const privateValue='PRIVATE_RECOVERY_SENTINEL_'.repeat(10_000);
+  const document=JSON.stringify({version:1,title:'Large saved game',hostId:actor.id,
+    seats:[{id:'p-0',name:'Host',userId:actor.id,email:actor.email,color:'red'}],
+    manifest:{engineVersion:'test-engine',adapterVersion:2,randomState:privateValue},
+    journal:[{input:privateValue},{input:privateValue}],receipts:[{hash:privateValue}],paused:false,archived:false,
+    progress:{version:1,decisionCount:2,generation:9,phase:'action',requiredColors:['red']}});
+  await store.create('g-large-summary-fixture',document,JSON.stringify([`user:${actor.id}`]),new Date().toISOString());
+  const rows=await store.list(actor.id,actor.email);
+  assert.equal(rows.length,1);assert.ok(JSON.stringify(rows).length<1500);
+  assert.ok(!JSON.stringify(rows).includes('PRIVATE_RECOVERY_SENTINEL'));
+  const metadata=JSON.parse(rows[0].metadata);
+  assert.equal(metadata.decisionCount,2);assert.equal(metadata.progress.generation,9);assert.equal(metadata.started,1);
+  for(const key of ['manifest','journal','receipts','randomState'])assert.ok(!(key in metadata));
+  assert.equal((await store.get('g-large-summary-fixture')).document,document);
+  assert.deepEqual(await store.list('outsider','outsider@example.com'),[]);
+});
+
 test('Worker throttling preserves saved decisions, exact retry identity, and unchanged-revision polling', async t => {
   const h = await harness(t);
   const created = await h.request(actor, '/api/rooms', {commandId: crypto.randomUUID(), title: 'Budget check', name: 'Host',

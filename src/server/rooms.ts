@@ -1,5 +1,7 @@
 import {applyInput, createManifest, ENGINE_VERSION, ADAPTER_VERSION, projectGame, replayGame, SEAT_COLORS, type AcceptedInput, type Manifest, type Settings} from '../engine/index';
 import {RoomStore, type StoredRoom} from './store';
+import {gameProgress} from '../engine/progress';
+import {PHASE_LABELS, type SavedProgress, type TableProgress} from '../shared/table-progress';
 
 export type Actor = {id: string; email: string};
 type RoomSeat = {id: string; name: string; email: string; userId: string | null; color: typeof SEAT_COLORS[number]; beginner: boolean};
@@ -20,6 +22,10 @@ type Room = {
   paused: boolean;
   archived: boolean;
   finished?: boolean;
+  progress?: SavedProgress;
+};
+type RoomMetadata = Pick<Room,'version'|'title'|'hostId'|'seats'|'archived'|'paused'|'finished'|'progress'> & {
+  started:boolean; engineVersion?:string; adapterVersion?:number; decisionCount:number;
 };
 
 export class ApiError extends Error {
@@ -70,7 +76,7 @@ function decode(row: StoredRoom): Room {
   if (room.version !== 1) fail(503, 'version_unavailable', 'This table needs a newer server version.');
   return room;
 }
-function member(room: Room, actor: Actor) {
+function member(room: Pick<Room,'seats'>, actor: Actor) {
   const seat = room.seats.find(s => s.userId === actor.id) ?? room.seats.find(s => s.userId === null && s.email === actor.email);
   if (!seat) fail(403, 'not_invited', 'This account is not invited to this table.');
   return seat;
@@ -88,23 +94,47 @@ async function replayBudget(store: RoomStore, actor: Actor) {
   const retryAfterSeconds = await store.consumeReplayBudget(actor.id);
   if (retryAfterSeconds) throw new ApiError(429, 'replay_rate_limited', `Too many table requests. Wait ${retryAfterSeconds} seconds, then retry the same request. Your saved game is unchanged.`, retryAfterSeconds);
 }
-function summary(row: StoredRoom, room: Room, actor: Actor) {
+function metadata(room:Room):RoomMetadata {
+  return {version:room.version,title:room.title,hostId:room.hostId,seats:room.seats,
+    archived:room.archived,paused:room.paused,finished:room.finished,started:!!room.manifest,
+    engineVersion:room.manifest?.engineVersion,adapterVersion:room.manifest?.adapterVersion,
+    decisionCount:room.journal.length,progress:room.progress};
+}
+function progressView(room:RoomMetadata, seat:RoomSeat, status:string):TableProgress|null {
+  const saved=room.progress;
+  // Older servers may preserve this optional field while appending decisions.
+  // A cache with a mismatched journal length or version must not claim a turn.
+  if (!room.started || room.engineVersion!==ENGINE_VERSION || room.adapterVersion!==ADAPTER_VERSION ||
+      !saved || saved.version!==1 || saved.decisionCount!==room.decisionCount ||
+      !Number.isSafeInteger(saved.generation) || saved.generation<1 || typeof saved.phase!=='string' || !Object.hasOwn(PHASE_LABELS,saved.phase) ||
+      !Array.isArray(saved.requiredColors) || new Set(saved.requiredColors).size!==saved.requiredColors.length ||
+      saved.requiredColors.some(color=>!room.seats.some(s=>s.color===color)) ||
+      !!room.finished!==(saved.phase==='end')) return null;
+  return {generation:saved.generation,phase:saved.phase,
+    needsAction:status==='playing' && seat.userId!==null && saved.requiredColors.includes(seat.color),
+    waitingFor:room.seats.filter(s=>saved.requiredColors.includes(s.color)).map(s=>({name:s.name,color:s.color}))};
+}
+function summary(row: Pick<StoredRoom,'id'|'revision'|'updated_at'>, room:RoomMetadata, actor: Actor) {
   const seat = member(room, actor);
+  const status=room.archived ? 'archived' : room.finished ? 'finished' : room.paused ? 'paused' : room.started ? 'playing' : 'lobby';
   return {
     id: row.id, title: room.title, revision: row.revision, updatedAt: row.updated_at,
     isHost: room.hostId === actor.id, joined: seat.userId === actor.id,
-    status: room.archived ? 'archived' : room.finished ? 'finished' : room.paused ? 'paused' : room.manifest ? 'playing' : 'lobby',
+    status, progress:progressView(room,seat,status),
     playerCount: room.seats.length, joinedCount: room.seats.filter(s => s.userId !== null).length,
   };
 }
 async function view(row: StoredRoom, room: Room, actor: Actor, game?: Awaited<ReturnType<typeof replayGame>>) {
   const seat = member(room, actor);
   ensureEngine(room);
+  const activeGame=room.manifest && seat.userId===actor.id ? game??await replayGame(room.manifest,room.journal) : undefined;
+  const info=metadata(room);
+  if(activeGame)info.progress=gameProgress(activeGame,room.journal.length);
   return {
-    ...summary(row, room, actor), settings: room.settings, engineVersion: ENGINE_VERSION, adapterVersion: ADAPTER_VERSION,
+    ...summary(row, info, actor), settings: room.settings, engineVersion: ENGINE_VERSION, adapterVersion: ADAPTER_VERSION,
     seats: room.seats.map(s => ({id: s.id, name: s.name, color: s.color, beginner: s.beginner, joined: s.userId !== null, yours: s.userId === actor.id, email: room.hostId === actor.id ? s.email : undefined})),
-    table: room.manifest && seat.userId === actor.id ? {
-      ...projectGame(game ?? await replayGame(room.manifest, room.journal), seat.id, row.revision),
+    table: activeGame ? {
+      ...projectGame(activeGame, seat.id, row.revision),
       // Own accepted-input sequence distinguishes a new choice from another
       // player's public update without exposing anyone else's private inputs.
       decisionSequence: room.journal.filter(input => input.seatId === seat.id).length,
@@ -114,7 +144,11 @@ async function view(row: StoredRoom, room: Room, actor: Actor, game?: Awaited<Re
 
 export async function listRooms(store: RoomStore, actor: Actor, archived = false) {
   const rows = await store.list(actor.id, actor.email, archived);
-  return rows.map(row => summary(row, decode(row), actor));
+  return rows.map(row => {
+    const room=JSON.parse(row.metadata) as RoomMetadata;
+    if(room.version!==1)fail(503,'version_unavailable','This table needs a newer server version.');
+    return summary(row,room,actor);
+  });
 }
 
 export async function readRoom(store: RoomStore, actor: Actor, id: string, knownRevision?: string | null) {
@@ -309,6 +343,7 @@ export async function commandRoom(store: RoomStore, actor: Actor, id: string, ra
     default: fail(400, 'invalid_command', 'Unknown table command.');
   }
   const revision = row.revision + 1;
+  if(game)room.progress=gameProgress(game,room.journal.length);
   room.receipts.push({actor: actor.id, id: input.commandId, hash, revision});
   const encoded = encode(room);
   const updatedAt = new Date().toISOString();

@@ -12,6 +12,7 @@ import {Phase} from '../../vendor/terraforming-mars/src/common/Phase';
 import {installRulePatches} from './rule-patches';
 import {actionContext} from './action-context';
 import {prepareResolution, acceptResolution, resolutionContext} from './resolution-context';
+import {requiredDecisionColors} from './progress';
 
 markAsLiveServer();
 globalInitialize();
@@ -97,10 +98,7 @@ export function projectGame(game: Game, seatId: string, revision: number) {
   const draftPickSaved = game.phase === Phase.DRAFTING && player.getWaitingFor()?.optional === true;
   // Readiness is public coordination information. Expose only a boolean,
   // never the other seat's prompt, choices, or selected cards.
-  const requiredDecisions = new Set(game.players.filter(p => {
-    const input = p.getWaitingFor();
-    return input !== undefined && input.optional !== true;
-  }).map(p => p.color));
+  const requiredDecisions = new Set(requiredDecisionColors(game));
   const publicPlayers = model.players.map(p => ({
     name: p.name, color: p.color, isActive: p.isActive, cardsInHand: p.cardsInHandNbr,
     hasRequiredDecision: requiredDecisions.has(p.color),

@@ -6,6 +6,7 @@ export interface Statement {
 }
 export interface DatabaseBinding {prepare(sql: string): Statement}
 export type StoredRoom = {id: string; revision: number; document: string; updated_at: string};
+export type StoredRoomSummary = Omit<StoredRoom,'document'> & {metadata:string};
 export const REPLAY_REQUESTS_PER_MINUTE = 60;
 
 /** A revision and its whole recovery record are committed in one SQL statement. */
@@ -30,11 +31,26 @@ export class RoomStore {
   }
 
   async list(userId: string, email: string, archived = false) {
-    const result = await this.db.prepare(`SELECT id, revision, document, updated_at FROM rooms
+    // Bound the returned data to list metadata. Journals, offers, receipts and RNG
+    // state never leave D1 on this path, even for a long saved game.
+    const result = await this.db.prepare(`SELECT id, revision, updated_at, json_object(
+        'version', json_extract(document, '$.version'),
+        'title', json_extract(document, '$.title'),
+        'hostId', json_extract(document, '$.hostId'),
+        'seats', json_extract(document, '$.seats'),
+        'archived', json_extract(document, '$.archived'),
+        'paused', json_extract(document, '$.paused'),
+        'finished', json_extract(document, '$.finished'),
+        'started', json_extract(document, '$.manifest') IS NOT NULL,
+        'engineVersion', json_extract(document, '$.manifest.engineVersion'),
+        'adapterVersion', json_extract(document, '$.manifest.adapterVersion'),
+        'decisionCount', json_array_length(document, '$.journal'),
+        'progress', json_extract(document, '$.progress')
+      ) AS metadata FROM rooms
       WHERE EXISTS (SELECT 1 FROM json_each(rooms.audience) WHERE value = ? OR value = ?)
       AND COALESCE(json_extract(document, '$.deleted'), 0) = 0
       AND COALESCE(json_extract(document, '$.archived'), 0) = ?
-      ORDER BY updated_at DESC LIMIT 100`).bind(`user:${userId}`, `email:${email}`, archived ? 1 : 0).all<StoredRoom>();
+      ORDER BY updated_at DESC LIMIT 100`).bind(`user:${userId}`, `email:${email}`, archived ? 1 : 0).all<StoredRoomSummary>();
     return result.results;
   }
 

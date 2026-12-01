@@ -82,6 +82,81 @@ test('Worker + D1: six accounts join, start, and receive only their own offers',
   assert.equal((await h.request(actors[1], `/api/rooms/${room.id}?revision=${room.revision}`)).status, 204);
 });
 
+test('table-list summaries track accepted choices, concurrent saves, restart and host lifecycle controls',async t=>{
+  const h=await harness(t,true);
+  let room=await sixPlayerRoom(h),path=`/api/rooms/${room.id}`;
+  for(const actor of actors) {
+    const listed=(await h.request(actor,'/api/rooms')).data.rooms[0];
+    assert.equal(listed.progress.generation,1);assert.equal(listed.progress.phase,'research');
+    assert.equal(listed.progress.needsAction,true);assert.equal(listed.progress.waitingFor.length,6);
+  }
+  const first=decision(room),accepted=await h.request(actors[0],path,first);
+  assert.equal(accepted.status,200);room=accepted.data.room;
+  assert.equal(room.progress.needsAction,false);assert.equal(room.progress.waitingFor.length,5);
+  assert.deepEqual((await h.request(actors[0],path,first)).data.room.progress,room.progress);
+  const contenders=await Promise.all(actors.slice(1,3).map(async actor=>({actor,room:(await h.request(actor,path)).data.room})));
+  const results=await Promise.all(contenders.map(({actor,room})=>h.request(actor,path,decision(room))));
+  assert.deepEqual(results.map(r=>r.status).sort(),[200,409]);
+  const winning=results.find(result=>result.status===200).data.room;
+  const before=await h.db.prepare('SELECT revision, document FROM rooms WHERE id = ?').bind(room.id).first();
+  const record=JSON.parse(before.document);
+  assert.equal(record.progress.decisionCount,2);assert.equal(record.journal.length,2);
+  assert.equal(record.progress.requiredColors.length,4);
+  const budget=await h.db.prepare('SELECT * FROM replay_budgets WHERE actor_id = ?').bind(actors[0].id).first();
+  const listed=(await h.request(actors[0],'/api/rooms')).data.rooms[0];
+  assert.equal(listed.revision,winning.revision);assert.equal(listed.progress.needsAction,false);
+  assert.equal(listed.progress.waitingFor.length,4);
+  assert.deepEqual(await h.db.prepare('SELECT * FROM replay_budgets WHERE actor_id = ?').bind(actors[0].id).first(),budget,'listing consumes no replay budget');
+  const encoded=JSON.stringify(listed);
+  for(const key of ['manifest','journal','receipts','randomState','hostId','userId','email','requiredColors','decisionCount'])assert.ok(!encoded.includes(`"${key}"`));
+  const third=(await h.request(actors[3],path)).data.room;
+  assert.equal((await h.request(actors[3],path,decision(third,{type:'option'}))).status,422);
+  assert.deepEqual(await h.db.prepare('SELECT revision, document FROM rooms WHERE id = ?').bind(room.id).first(),before);
+  await h.restart();
+  assert.deepEqual((await h.request(actors[0],'/api/rooms')).data.rooms[0],listed);
+  room=(await h.request(actors[0],path)).data.room;
+  const control=async(type,extra={})=>{const result=await h.request(actors[0],path,{commandId:uuid(),expectedRevision:room.revision,type,...extra});assert.equal(result.status,200);room=result.data.room;};
+  await control('pause',{paused:true});
+  let other=(await h.request(actors[3],'/api/rooms')).data.rooms[0];
+  assert.equal(other.status,'paused');assert.equal(other.progress.needsAction,false);
+  await control('archive');
+  assert.deepEqual((await h.request(actors[3],'/api/rooms')).data.rooms,[]);
+  other=(await h.request(actors[3],'/api/rooms?archived=true')).data.rooms[0];
+  assert.equal(other.status,'archived');assert.equal(other.progress.needsAction,false);
+  await control('restore');await control('pause',{paused:false});
+  other=(await h.request(actors[3],'/api/rooms')).data.rooms[0];
+  assert.equal(other.progress.needsAction,true);assert.equal(other.progress.waitingFor.length,4);
+});
+
+test('older saves and incompatible progress caches remain listable without replay, rewriting or guessed turns',async t=>{
+  const h=await harness(t),room=await sixPlayerRoom(h),path=`/api/rooms/${room.id}`;
+  const row=await h.db.prepare('SELECT document FROM rooms WHERE id = ?').bind(room.id).first();
+  const original=JSON.parse(row.document),legacy=structuredClone(original);delete legacy.progress;
+  await h.db.prepare('UPDATE rooms SET document = ? WHERE id = ?').bind(JSON.stringify(legacy),room.id).run();
+  assert.equal((await h.request(actors[0],'/api/rooms')).data.rooms[0].progress,null);
+  const opened=(await h.request(actors[0],path)).data.room;
+  assert.equal(opened.progress.needsAction,true,'an individual open can use its already-required replay');
+  assert.deepEqual(JSON.parse((await h.db.prepare('SELECT document FROM rooms WHERE id = ?').bind(room.id).first()).document),legacy,'read does not backfill or change last saved activity');
+  const accepted=await h.request(actors[0],path,decision(opened));
+  assert.equal(accepted.status,200);
+  assert.equal((await h.request(actors[0],'/api/rooms')).data.rooms[0].progress.needsAction,false,'the next accepted input fills the cache');
+  const saved=JSON.parse((await h.db.prepare('SELECT document FROM rooms WHERE id = ?').bind(room.id).first()).document);
+  for(const patch of [{version:2},{decisionCount:0},{generation:0},{phase:['action']},{requiredColors:['private-card-sentinel']}]) {
+    const changed={...saved,progress:{...saved.progress,...patch}};
+    await h.db.prepare('UPDATE rooms SET document = ? WHERE id = ?').bind(JSON.stringify(changed),room.id).run();
+    const result=await h.request(actors[0],'/api/rooms');
+    assert.equal(result.status,200);assert.equal(result.data.rooms[0].progress,null);
+    assert.ok(!JSON.stringify(result.data).includes('private-card-sentinel'));
+  }
+  const incompatible=structuredClone(saved);incompatible.manifest.adapterVersion=999;
+  await h.db.prepare('UPDATE rooms SET document = ? WHERE id = ?').bind(JSON.stringify(incompatible),room.id).run();
+  assert.equal((await h.request(actors[0],path)).status,503);
+  const listed=await h.request(actors[0],'/api/rooms');
+  assert.equal(listed.status,200);assert.equal(listed.data.rooms[0].progress,null);
+  assert.deepEqual(JSON.parse((await h.db.prepare('SELECT document FROM rooms WHERE id = ?').bind(room.id).first()).document),incompatible);
+  assert.deepEqual((await h.request(outsider,'/api/rooms')).data.rooms,[]);
+});
+
 test('Worker + D1: duplicate retries commit once; changed payload and stale tab are rejected', async t => {
   const h = await harness(t);
   const room = await sixPlayerRoom(h);

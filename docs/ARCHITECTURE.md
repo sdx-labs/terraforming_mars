@@ -1,10 +1,12 @@
 # Terraforming Mars application architecture
 
-**Status:** Proposed implementation baseline, November 30, 2026. M0 must validate the Worker adapter, persistence protocol, and Site access capabilities. See [development plan](DEVELOPMENT_PLAN.md).
+**Status:** Original design baseline with implemented-boundary updates, November 30, 2026. The Worker adapter, atomic persistence and private Site are implemented; remaining release acceptance is tracked in [the execution plan](../plan.md).
 
 ## Implemented boundary update
 
-The first verified adapter and persistence implementation is described in [DECISIONS.md](DECISIONS.md) and [IMPLEMENTATION_EVIDENCE.md](IMPLEMENTATION_EVIDENCE.md). Recovery uses a private initial manifest plus accepted-input replay because upstream raw snapshots do not retain pending callbacks. D1 currently commits the full room recovery record and receipts in one revision-conditional statement. The logical records below describe responsibilities; they are not separate transactional writes in this implementation. Sites frontend integration and migration packaging remain pending.
+The first verified adapter and persistence implementation is described in [DECISIONS.md](DECISIONS.md) and [IMPLEMENTATION_EVIDENCE.md](IMPLEMENTATION_EVIDENCE.md). Recovery uses a private initial manifest plus accepted-input replay because upstream raw snapshots do not retain pending callbacks. D1 commits the full room recovery record and receipts in one revision-conditional statement. The logical records below describe responsibilities; they are not separate transactional writes in this implementation. The frontend and generated migration history are packaged into the deployed Sites Worker artifact; [RELEASE.md](RELEASE.md) preserves exact source and hosted evidence.
+
+The version 7 implementation adds an optional, versioned public-progress cache to that same atomic record. Table lists retrieve selected metadata inside D1 without replaying or transferring recovery payloads to the Worker. Journal-length/engine/adapter checks reject stale or incompatible caches; older saves retain a neutral list entry and get a cache on their next accepted move. Full table reads still replay their original journal. [Operations](OPERATIONS.md) describes the compatibility and recovery boundaries.
 
 ## Runtime and component boundaries
 

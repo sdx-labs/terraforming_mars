@@ -1,4 +1,17 @@
 /* The table uses stable regions; long choices scroll without moving confirmation. */
+.room-grid{grid-template-columns:repeat(auto-fit,minmax(min(100%,280px),1fr))}
+.room-card{overflow-wrap:anywhere}
+.room-card[data-needs-action=true]{border-color:#b9d5be;box-shadow:inset 0 3px #b9d5be}
+.room-card .room-status{display:block;margin:.4rem 0;color:#d8e3e9}
+.room-card[data-needs-action=true] .room-status{color:#c5e1cb}
+.room-card .room-progress,.room-card .room-waiting{text-transform:none;font-size:.9375rem;line-height:1.5;margin:.4rem 0}
+.room-saved{display:block;color:var(--table-muted);font-size:.8125rem;font-weight:400;margin-top:12px;line-height:1.5}
+.copy-table-link{max-width:400px;min-width:0;display:flex;flex-direction:column;align-items:flex-start;gap:6px}
+.copy-table-link [role=status]:empty{display:none}
+.copy-table-link [role=status]{font-size:.875rem;line-height:1.4}
+.copy-table-link label{width:100%;font-size:.875rem}
+.copy-table-link input{width:100%;font-size:.875rem}
+@media(max-width:600px){.lobby>.panel-title{align-items:stretch;flex-direction:column}.copy-table-link{max-width:none}}
 .resolution-context{padding:10px;border-left:3px solid #a9c9b0;background:#20312b;margin-bottom:12px}
 .resolution-label{font-size:.875rem;color:#c5dace}
 .resolution-context ol{display:flex;flex-wrap:wrap;gap:4px 6px;list-style:none;padding:0;margin:3px 0}

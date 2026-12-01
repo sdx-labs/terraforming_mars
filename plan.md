@@ -13,7 +13,7 @@ The new [UI/UX plan](docs/UI_UX_IMPROVEMENT_PLAN.md) and [28-work-package backlo
 - [ ] A: Validate representative fixtures, wireframes, and design tokens.
 - [ ] B: Complete the persistent table increment. Shared cards, one placement board, explicit payments, stable drafts, grouped turn choices, recovery states and chained-effect context are implemented. Version 6 context is published and passes local engine/replay, Worker/D1 and DOM checks; visual acceptance remains.
 - [ ] C: Complete reference, detailed eligibility explanations and objective comparison. Structured descriptions cover all 268 cards and seven projects; current own action availability and public used-state labels are implemented, with 161 passing application checks. Independent source/edition review and visual acceptance remain open.
-- [ ] D: Complete setup/drafting, solo/results, lobby/recovery, responsive behavior, accessibility, and safe activity views. User-requested archive/restore/delete at any phase and adjustable desktop panels are published in version 3 and pass local checks; visual acceptance remains open.
+- [ ] D: Complete setup/drafting, solo/results, lobby/recovery, responsive behavior, accessibility, and safe activity views. Archive/restore/delete at any phase and adjustable desktop panels are published. Version 7 adds locally verified saved-table summaries and a copy-link fallback, with 168 passing application checks; publication and visual acceptance remain open.
 - [ ] E: Complete human/device acceptance of the full redesign. The first increments are published privately through version 6; visual/hosted-save comparison and six-person validation remain.
 
 ## M0 Prove engine and hosting

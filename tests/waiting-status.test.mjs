@@ -5,6 +5,7 @@ import React from 'react';
 import {renderToStaticMarkup} from 'react-dom/server';
 import {applyInput, projectGame, replayGame} from '../dist/engine.mjs';
 import {fixture, findChoice, minimalResponse, titleText} from './helpers.mjs';
+import {gameProgress} from '../src/engine/progress.ts';
 
 await build({entryPoints: ['src/client/WaitingDecision.tsx'], outfile: 'dist/waiting-status-component.mjs',
   bundle: true, format: 'esm', platform: 'node', packages: 'external', jsx: 'automatic'});
@@ -12,6 +13,8 @@ const {default: WaitingDecision} = await import('../dist/waiting-status-componen
 const render = table => renderToStaticMarkup(React.createElement(WaitingDecision, {table}));
 
 function assertStatus(game, expected, revision) {
+  assert.deepEqual(gameProgress(game,revision),{version:1,decisionCount:revision,generation:game.generation,phase:game.phase,
+    requiredColors:Object.keys(expected).filter(color=>expected[color])});
   for (const viewer of game.players) {
     const view = projectGame(game, viewer.id, revision);
     assert.deepEqual(Object.fromEntries(view.players.map(player => [player.color, player.hasRequiredDecision])), expected);
