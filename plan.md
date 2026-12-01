@@ -16,6 +16,8 @@ Version 11 publishes locally verified public/own activity, explicit generation g
 
 Version 12 publishes the locally verified project-eligibility increment after 202 passing application checks. It observes existing own-hand payment and requirement failures without rerunning rules or changing prompt order. Detailed standard-project/blue-action and bespoke target reasons remain in progress.
 
+The next standard-project explanation increment is locally verified after 210 passing application checks and awaits publication. It observes payment/placement failures and presents existing warnings before selection without changing eligibility. Blue-action, finer effect/target and special-follow-up explanations remain in progress.
+
 - [x] Audit current layout, cards/reference, turn flow, recovery, and accessibility from source; distinguish visual verification limits.
 - [x] Define desktop/tablet/phone layouts, card and object-help coverage, implementation dependencies, and measurable acceptance.
 - [ ] A: Validate representative fixtures, wireframes, and design tokens.

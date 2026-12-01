@@ -1,7 +1,7 @@
 import {ACTION_GROUP_LABELS, type ActionGroup} from '../shared/action-context';
 import {selectCardAction} from './table-state';
 import type {Catalog} from './reference-data';
-import type {ProjectFailure, RequirementFailure} from '../shared/project-eligibility';
+import type {ProjectFailure, RequirementFailure, StandardProjectFailure} from '../shared/project-eligibility';
 
 export type CardActionState = {status: 'used' | 'offered' | 'unavailable' | 'unused' | 'blocked'; label: string};
 
@@ -20,16 +20,32 @@ function failedRequirementText(requirement: RequirementFailure): string | undefi
   }
 }
 
-export function projectFailureText(reason: ProjectFailure): string {
+export function projectFailureText(reason: ProjectFailure, subject = 'card'): string {
   if (reason.code === 'payment') {
     const reserve = Object.entries(reason.reserve).map(([unit,count]) => `${count} ${unit === 'megacredits' ? 'M€' : unit}`).join(', ');
-    return reserve ? `Cannot cover the ${reason.cost} M€ payment and reserve ${reserve}.` : `Cannot pay ${reason.cost} M€ with the resources allowed for this card.`;
+    return reserve ? `Cannot cover the ${reason.cost} M€ payment and reserve ${reserve}.` : `Cannot pay ${reason.cost} M€ with the resources allowed for this ${subject}.`;
   }
   if (reason.code === 'requirements') {
     const detail = reason.requirement && failedRequirementText(reason.requirement);
     return detail ? `Requirement not met: ${detail}. Your requirement modifiers are included.` : 'The card requirements cannot all be met, including your requirement modifiers and wild tags.';
   }
   return 'Another play condition is not met. Check the required effects, production, and targets in the card rules.';
+}
+
+export function standardProjectFailureText(reason: StandardProjectFailure): string {
+  if (reason.code === 'payment') return projectFailureText(reason, 'standard project');
+  if (reason.code === 'placement') return `No legal ${reason.tile} placement is available for this project with your current resources.`;
+  return 'This standard project is not available in the current decision. Check its requirements and placement rules.';
+}
+
+/** Require a disabled standard project in this exact ordinary-turn prompt. */
+export function standardProjectUnavailableReason(table:any, name:string):string|undefined {
+  if (table?.actionContext?.kind !== 'turnActions' || table.decision?.type !== 'or') return undefined;
+  const offered = table.decision.options.some((option:any)=>option.type==='projectCard' && option.cards.some((card:any)=>
+    card.name===name && card.isDisabled===true && card.standardProjectCanPayWith!==undefined));
+  if (!offered) return undefined;
+  const failure = table.actionContext.unavailableStandardProjects?.find((card:any)=>card.name===name);
+  return failure ? standardProjectFailureText(failure.reason) : undefined;
 }
 
 /** Only failures observed for this viewer's own hand in the actual turn menu. */

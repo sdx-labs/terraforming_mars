@@ -12,3 +12,8 @@ export type ProjectFailure =
   | {code: 'requirements'; requirement?: RequirementFailure}
   | {code: 'condition'};
 export type UnavailableProject = {name: string; reason: ProjectFailure};
+export type StandardProjectFailure =
+  | Extract<ProjectFailure, {code: 'payment'}>
+  | {code: 'placement'; tile: 'city' | 'greenery'}
+  | {code: 'condition'};
+export type UnavailableStandardProject = {name: string; reason: StandardProjectFailure};

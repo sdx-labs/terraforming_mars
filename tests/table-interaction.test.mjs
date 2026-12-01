@@ -444,6 +444,57 @@ test('hand availability follows the actual decision and clears explanations afte
  assert.equal(container.querySelector('.hand-cards .card-select').disabled,true);
 });
 
+test('standard-project payment explanations link to rules and update without losing an edited payment',async t=>{
+ const game=await replayGame(fixture({prelude:false,beginner:true}),[]),player=game.players[0];
+ player.cardsInHand=[];player.megaCredits=12;
+ const view=()=>{const menu=player.getActions();player.waitingFor=undefined;player.setWaitingFor(menu);const table=projectGame(game,player.id,0);table.decisionSequence=0;return table;};
+ let current=room(null,{table:view()}),saved=[];
+ const {container,render}=await mounted(t,gameElement(current,(...args)=>saved.push(args)));
+ await click(button(container,'Standard projects'));
+ const row=name=>[...container.querySelectorAll('.project-option')].find(r=>r.querySelector('strong').textContent===name);
+ const city=row('City'),reason=city.querySelector('.project-unavailable'),rules=city.querySelector('.card-explain');
+ assert.match(reason.textContent,/Cannot pay 25 M€.*standard project/);
+ assert.equal(city.querySelector('button').disabled,true);assert.equal(rules.disabled,false);
+ assert.equal(rules.getAttribute('aria-describedby'),reason.id);
+ const money=()=>[...container.querySelectorAll('.prompt-counter')].find(l=>l.textContent.startsWith('M€')).querySelector('input');
+ await input(money(),10);rules.focus();await click(rules);assert.match(container.querySelector('.reference-card').textContent,/City/);
+ await click(button(container,'Close'));assert.equal(document.activeElement,rules);
+ await select(container.querySelector('[data-panel="action"] .panel-position'),'players');
+ await eventOn(container.querySelector('.divider-left'),'keydown',{key:'ArrowRight'});
+ assert.equal(money().value,'10');assert.equal(saved.length,0);
+ player.megaCredits=25;current={...current,revision:2,table:view()};await render(gameElement(current,(...args)=>saved.push(args)));
+ assert.equal(row('City').querySelector('.project-unavailable'),null);
+ assert.equal(row('City').querySelector('button').disabled,false);assert.equal(money().value,'10');
+ assert.ok(!localStorage.getItem(LAYOUT_KEY).includes('Cannot pay'));
+});
+
+test('completed-track warnings remain readable on legal projects before selection and never submit automatically',async t=>{
+ const game=await replayGame(fixture({prelude:false,beginner:true}),[]),player=game.players[0];
+ player.megaCredits=100;Reflect.set(game,'temperature',8);
+ game.board.spaces.filter(space=>space.spaceType==='ocean').slice(0,9).forEach(space=>{space.tile={tileType:1};});
+ const menu=player.getActions();player.waitingFor=undefined;player.setWaitingFor(menu);
+ const table=projectGame(game,player.id,0);table.decisionSequence=0;
+ const current=room(null,{table}),saved=[];
+ const {container}=await mounted(t,gameElement(current,(...args)=>saved.push(args)));
+ await click(button(container,'Standard projects'));
+ const row=name=>[...container.querySelectorAll('.project-option')].find(r=>r.querySelector('strong').textContent===name);
+ for(const [name,pattern] of [['Asteroid',/Temperature is already complete/],['Aquifer',/All nine oceans are already placed/]]){
+   const option=row(name),control=option.querySelector('button'),warnings=option.querySelector('.project-consequences');
+   assert.equal(control.disabled,false);assert.equal(option.querySelector('.project-unavailable'),null);
+   assert.match(warnings.textContent,pattern);assert.equal(control.getAttribute('aria-describedby'),warnings.id);
+   assert.equal(option.querySelector('.card-explain').getAttribute('aria-describedby'),warnings.id);
+ }
+ await click(row('Asteroid').querySelector('button'));
+ assert.equal(container.querySelector('.prompt-card-facts .prompt-warning'),null,'the selected detail does not duplicate the row warning');
+ const money=()=>[...container.querySelectorAll('.prompt-counter')].find(l=>l.textContent.startsWith('M€')).querySelector('input');
+ await input(money(),15);
+ const rules=row('Aquifer').querySelector('.card-explain');rules.focus();await click(rules);await click(button(container,'Close'));assert.equal(document.activeElement,rules);
+ assert.equal(money().value,'15');assert.equal(saved.length,0);
+ await click(container.querySelector('.confirm'));
+ assert.equal(saved.length,1);assert.equal(saved[0][1].response.response.card,'Asteroid:SP');
+ assert.equal(saved[0][1].response.response.payment.megacredits,15);
+});
+
 test('paused waiting state and unavailable reference are distinct from saving',async t=>{
  const current=room(null,{status:'paused'});const {container,render}=await mounted(t,gameElement(current));
  assert.match(container.textContent,/Table paused by the host/);assert.doesNotMatch(container.textContent,/Your turn is saved/);

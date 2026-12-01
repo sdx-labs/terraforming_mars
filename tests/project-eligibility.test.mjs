@@ -10,16 +10,18 @@ import {catalogueLookup} from '../src/client/state.ts';
 // The comparison bundle runs the pinned engine and existing rule corrections with
 // the presentation observers removed. This verifies original menus and outcomes.
 await build({...engineBuildOptions,entryPoints:['src/engine/index.ts'],outfile:'dist/test-eligibility-baseline.mjs',plugins:[
-  {name:'without-eligibility-observers',setup(build){build.onLoad({filter:/src\/engine\/project-eligibility\.ts$/},()=>({contents:'export function installEligibilityObservers(){}; export function unavailableProjects(){return undefined;}',loader:'ts'}));}},
+  {name:'without-eligibility-observers',setup(build){build.onLoad({filter:/src\/engine\/project-eligibility\.ts$/},()=>({contents:'export function installEligibilityObservers(){}; export function unavailableProjects(){return undefined;}; export function unavailableStandardProjects(){return undefined;}',loader:'ts'}));}},
   ...engineBuildOptions.plugins,
 ]});
 const baseline=await import('../dist/test-eligibility-baseline.mjs');
 await build({entryPoints:['src/client/action-state.ts','src/client/table-state.ts'],outdir:'dist/test-eligibility-client',bundle:true,splitting:true,format:'esm',platform:'node',packages:'external'});
-const {projectFailureText,projectUnavailableReason,handCardPlayState}=await import('../dist/test-eligibility-client/action-state.js');
+const {projectFailureText,projectUnavailableReason,handCardPlayState,standardProjectUnavailableReason}=await import('../dist/test-eligibility-client/action-state.js');
 const {selectProject,selectCardAction}=await import('../dist/test-eligibility-client/table-state.js');
 const catalog=catalogueLookup(JSON.parse(await readFile('dist/catalog.json','utf8')));
 const projectOptions=view=>view.decision?.options?.find(p=>p.type==='projectCard'&&titleText(p.title)==='Play project card');
 const failure=(view,name)=>view.actionContext?.unavailableProjects?.find(card=>card.name===name)?.reason;
+const standardFailure=(view,name)=>view.actionContext?.unavailableStandardProjects?.find(card=>card.name===name)?.reason;
+const standardOptions=view=>view.decision?.options?.find(p=>p.type==='projectCard'&&titleText(p.title)==='Standard projects');
 
 async function scenario(names) {
   const game=await replayGame(fixture({prelude:false,beginner:true}),[]),player=game.players[0];
@@ -42,6 +44,7 @@ test('ordinary-turn failures are viewer-only, projection-only reads never rerun 
   assert.equal(failure(view,'Hackers').code,'condition');
   const waiting=player.getWaitingFor(),before=JSON.stringify(game.serialize()),prompt=structuredClone(view.decision);
   for(const p of game.players){p.getActions=()=>{throw new Error('projection rebuilt actions');};p.canPlay=()=>{throw new Error('projection reevaluated a card');};}
+  for(const card of game.standardProjects)card.canAct=()=>{throw new Error('projection reevaluated a standard project');};
   for(const seat of game.players){
     const projected=projectGame(game,seat.id,0);
     if(seat!==player)assert.equal(projected.actionContext,undefined);
@@ -98,10 +101,110 @@ test('all-unplayable hands still explain failures; stale or different menus neve
   assert.equal(projectUnavailableReason({...view,hand:[]},'Insects'),undefined);
 });
 
+test('standard projects use actual adjusted costs, exclude ordinary metals, and do not spend a future rebate',async()=>{
+  const s=await scenario([]);
+  Object.assign(s.player,{megaCredits:0,steel:99,titanium:99,heat:25,canUseHeatAsMegaCredits:false});
+  let view=s.view();
+  for(const [name,cost] of [['Power Plant:SP',11],['Asteroid:SP',14],['Aquifer',18],['Greenery',23],['City',25]]){
+    assert.deepEqual(standardFailure(view,name),{code:'payment',cost,reserve:{}});
+    assert.match(standardProjectUnavailableReason(view,name),new RegExp(`Cannot pay ${cost} M€.*standard project`));
+  }
+  assert.equal(standardFailure(view,'Sell Patents'),undefined,'only the actual standard-project menu is diagnosed');
+  s.player.canUseHeatAsMegaCredits=true;view=s.view();assert.deepEqual(view.actionContext.unavailableStandardProjects,[]);
+  s.player.canUseHeatAsMegaCredits=false;s.player.heat=0;s.player.megaCredits=21;
+  s.player.playedCards.push(s.card('Standard Technology'));
+  s.player.playedCards.push(s.game.corporationDeck.drawPile.find(c=>c.name==='CrediCor'));
+  view=s.view();assert.equal(standardFailure(view,'City').cost,25,'CrediCor and Standard Technology refunds are received after paying');
+  s.player.playedCards.push(s.game.corporationDeck.drawPile.find(c=>c.name==='ThorGate'));s.player.megaCredits=7;
+  view=s.view();assert.equal(standardFailure(view,'Power Plant:SP').cost,8,'ThorGate actually discounts the project');
+  s.player.megaCredits=8;view=s.view();assert.equal(standardFailure(view,'Power Plant:SP'),undefined);
+  assert.equal(standardOptions(view).cards.find(c=>c.name==='Power Plant:SP').calculatedCost,8);
+});
+
+test('city and greenery failures name the observed placement constraint without adding a scan or exposing another seat',async()=>{
+  const s=await scenario([]);s.player.megaCredits=100;
+  for(const space of s.game.board.spaces)if(space.spaceType==='land')space.tile={tileType:0};
+  const view=s.view(),waiting=s.player.getWaitingFor(),before=JSON.stringify(s.game.serialize());
+  for(const [name,tile] of [['City','city'],['Greenery','greenery']]){
+    assert.deepEqual(standardFailure(view,name),{code:'placement',tile});
+    assert.match(standardProjectUnavailableReason(view,name),new RegExp(`No legal ${tile} placement`));
+  }
+  s.game.board.getAvailableSpacesForCity=()=>{throw new Error('projection scanned city spaces');};
+  s.game.board.getAvailableSpacesForGreenery=()=>{throw new Error('projection scanned greenery spaces');};
+  for(const player of s.game.players){
+    const next=projectGame(s.game,player.id,0);
+    if(player===s.player)assert.deepEqual(next.actionContext.unavailableStandardProjects,view.actionContext.unavailableStandardProjects);
+    else assert.equal(next.actionContext,undefined);
+    assert.ok(next.players.every(p=>p.unavailableStandardProjects===undefined));
+  }
+  assert.equal(s.player.getWaitingFor(),waiting);assert.equal(JSON.stringify(s.game.serialize()),before);
+});
+
+test('completed terraforming tracks keep legal standard projects and their original warnings',async()=>{
+  const s=await scenario([]);s.player.megaCredits=100;
+  Reflect.set(s.game,'temperature',8);Reflect.set(s.game,'oxygenLevel',14);
+  s.game.board.spaces.filter(space=>space.spaceType==='ocean').slice(0,9).forEach(space=>{space.tile={tileType:1};});
+  const view=s.view();
+  for(const [name,warning] of [['Asteroid:SP','maxtemp'],['Aquifer','maxoceans']]){
+    const card=standardOptions(view).cards.find(c=>c.name===name);
+    assert.ok(!card.isDisabled);assert.ok(card.warnings.includes(warning));
+    assert.equal(standardFailure(view,name),undefined);assert.equal(standardProjectUnavailableReason(view,name),undefined);
+    assert.ok(selectProject(view.decision,null,name,view,catalog),'a warning never becomes an invented ban');
+  }
+  assert.ok(!standardOptions(view).cards.find(c=>c.name==='Greenery').isDisabled,'greenery can still score after oxygen completes');
+});
+
+test('Buffer Gas diagnostics follow the actual solo preset and disappear when affordable or the menu changes',async()=>{
+  for(const prelude of [false,true])for(const soloTR of [false,true]){
+    const game=await replayGame(fixture({count:1,prelude,soloTR}),[]),player=game.players[0];
+    // Isolated projection fixture; complete setup/Prelude journeys remain in the main suite.
+    game.phase='action';player.megaCredits=15;
+    const view=()=>{const menu=player.getActions();player.waitingFor=undefined;player.setWaitingFor(menu);return projectGame(game,player.id,0);};
+    let table=view();
+    if(soloTR)assert.deepEqual(standardFailure(table,'Buffer Gas'),{code:'payment',cost:16,reserve:{}});
+    else {assert.equal(standardFailure(table,'Buffer Gas'),undefined);assert.ok(!standardOptions(table).cards.some(c=>c.name==='Buffer Gas'));}
+    player.megaCredits=16;table=view();assert.equal(standardFailure(table,'Buffer Gas'),undefined);
+    assert.equal(standardProjectUnavailableReason({...table,actionContext:undefined},'Buffer Gas'),undefined);
+    player.waitingFor=undefined;player.setWaitingFor(player.getStandardProjectOption());
+    assert.equal(projectGame(game,player.id,1).actionContext,undefined,'special standalone prompts never borrow normal-turn reasons');
+  }
+});
+
+test('standard-project observers match original gate calls and outcomes for scarce, occupied and complete-track tables',async()=>{
+  const manifest=fixture({prelude:false,beginner:true});
+  for(const state of ['scarce','occupied','complete']){
+    const records=[];
+    for(const engine of [{replayGame,projectGame},baseline]){
+      const game=await engine.replayGame(manifest,[]),player=game.players[0];player.megaCredits=state==='scarce'?0:100;
+      if(state==='occupied')for(const space of game.board.spaces)if(space.spaceType==='land')space.tile={tileType:0};
+      if(state==='complete'){
+        Reflect.set(game,'temperature',8);Reflect.set(game,'oxygenLevel',14);
+        game.board.spaces.filter(space=>space.spaceType==='ocean').slice(0,9).forEach(space=>{space.tile={tileType:1};});
+      }
+      const calls={};
+      for(const method of ['canAfford','canAffordInternal']){const original=player[method];player[method]=function(...args){calls[method]=(calls[method]??0)+1;return original.apply(this,args);};}
+      for(const method of ['getAvailableSpacesForCity','getAvailableSpacesForGreenery']){const original=game.board[method];game.board[method]=function(...args){calls[method]=(calls[method]??0)+1;return original.apply(this,args);};}
+      for(const card of game.standardProjects){const original=card.canAct;card.canAct=function(...args){calls[this.name]=(calls[this.name]??0)+1;return original.apply(this,args);};}
+      const menu=player.getActions();player.waitingFor=undefined;player.setWaitingFor(menu);
+      const view=engine.projectGame(game,player.id,0);delete view.actionContext.unavailableProjects;delete view.actionContext.unavailableStandardProjects;
+      records.push({view,calls,rng:game.rng.serialize()});
+    }
+    assert.deepEqual(records[0],records[1]);
+  }
+});
+
+test('a failed standard-project gate propagates its original error and leaves no trace on a later menu',async()=>{
+  const s=await scenario([]),card=s.game.standardProjects.find(c=>c.name==='Power Plant:SP'),original=card.canPayWith;
+  const error=new Error('fixture gate failure');card.canPayWith=()=>{throw error;};
+  assert.throws(()=>s.player.getActions(),e=>e===error);
+  card.canPayWith=original;s.player.megaCredits=100;
+  assert.deepEqual(s.view().actionContext.unavailableStandardProjects,[]);
+});
+
 test('observers preserve six-seat decisions, accepted outcomes, replay and generation transitions against the unobserved engine',async()=>{
   const manifest=fixture({prelude:false,beginner:true}),journal=[];
   const game=await replayGame(manifest,[]),plain=await baseline.replayGame(manifest,[]);
-  const withoutMetadata=view=>{const copy=structuredClone(view);if(copy.actionContext)delete copy.actionContext.unavailableProjects;return copy;};
+  const withoutMetadata=view=>{const copy=structuredClone(view);if(copy.actionContext){delete copy.actionContext.unavailableProjects;delete copy.actionContext.unavailableStandardProjects;}return copy;};
   const compare=()=>{
     assert.deepEqual(game.rng.serialize(),plain.rng.serialize());
     for(const seat of manifest.seats)assert.deepEqual(withoutMetadata(projectGame(game,seat.id,journal.length)),withoutMetadata(baseline.projectGame(plain,seat.id,journal.length)));
@@ -142,7 +245,7 @@ test('observed and unobserved menus evaluate the full base/Corporate Era project
       for(const card of pool){const check=card.canPlay;card.canPlay=function(...args){calls[this.name]=(calls[this.name]??0)+1;return check.apply(this,args);};}
       const menu=player.getActions();player.waitingFor=undefined;player.setWaitingFor(menu);
       const view=engine.projectGame(game,player.id,0);
-      if(view.actionContext)delete view.actionContext.unavailableProjects;
+      if(view.actionContext){delete view.actionContext.unavailableProjects;delete view.actionContext.unavailableStandardProjects;}
       records.push({view,calls,paymentChecks,rng:game.rng.serialize(),cards:pool.map(c=>({name:c.name,warnings:[...c.warnings],additionalProjectCosts:c.additionalProjectCosts}))});
     }
     assert.deepEqual(records[0],records[1],'same callbacks, payment checks, warnings, costs, RNG and prompt indices');

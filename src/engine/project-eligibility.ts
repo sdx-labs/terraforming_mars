@@ -2,18 +2,25 @@ import {Player} from '../../vendor/terraforming-mars/src/server/Player';
 import type {IPlayer, CanAffordOptions} from '../../vendor/terraforming-mars/src/server/IPlayer';
 import type {IProjectCard} from '../../vendor/terraforming-mars/src/server/cards/IProjectCard';
 import type {OrOptions} from '../../vendor/terraforming-mars/src/server/inputs/OrOptions';
+import {SelectStandardProjectToPlay} from '../../vendor/terraforming-mars/src/server/inputs/SelectStandardProjectToPlay';
+import {StandardProjectCard} from '../../vendor/terraforming-mars/src/server/cards/StandardProjectCard';
+import {CityStandardProject} from '../../vendor/terraforming-mars/src/server/cards/base/standardProjects/CityStandardProject';
+import {GreeneryStandardProject} from '../../vendor/terraforming-mars/src/server/cards/base/standardProjects/GreeneryStandardProject';
 import {CardRequirements} from '../../vendor/terraforming-mars/src/server/cards/requirements/CardRequirements';
 import {CardRequirement} from '../../vendor/terraforming-mars/src/server/cards/requirements/CardRequirement';
 import {InequalityRequirement} from '../../vendor/terraforming-mars/src/server/cards/requirements/InequalityRequirement';
 import {GlobalParameterRequirement} from '../../vendor/terraforming-mars/src/server/cards/requirements/GlobalParameterRequirement';
-import type {ProjectFailure, RequirementFailure, UnavailableProject} from '../shared/project-eligibility';
+import type {ProjectFailure, RequirementFailure, StandardProjectFailure, UnavailableProject, UnavailableStandardProject} from '../shared/project-eligibility';
 
 type Candidate = {player: IPlayer; card: IProjectCard; paymentObserved: boolean; reason?: ProjectFailure};
 type RequirementTrace = {player: IPlayer; card: IProjectCard; results: Map<CardRequirement, boolean>};
-type TurnTrace = {player: IPlayer; failures: Map<string, ProjectFailure>};
+type TurnTrace = {player: IPlayer; failures: Map<string, ProjectFailure>; standardFailures: Map<string, StandardProjectFailure>};
+type StandardCandidate = {player: IPlayer; card: StandardProjectCard; checkingPlacement: boolean; reason?: StandardProjectFailure};
 const menuFailures = new WeakMap<OrOptions, UnavailableProject[]>();
+const menuStandardFailures = new WeakMap<OrOptions, UnavailableStandardProject[]>();
 let turn: TurnTrace | undefined;
 let candidate: Candidate | undefined;
+let standardCandidate: StandardCandidate | undefined;
 let requirements: RequirementTrace | undefined;
 let installed = false;
 
@@ -22,6 +29,15 @@ function requirementFailure(requirement: CardRequirement): RequirementFailure {
   return {type: detail.type, count: detail.count, max: detail.max, all: detail.all,
     ...(detail.tag === undefined ? {} : {tag: detail.tag}),
     ...(detail.resource === undefined ? {} : {resource: detail.resource})};
+}
+
+function paymentFailure(options: CanAffordOptions): Extract<ProjectFailure, {code: 'payment'}> {
+  const reserve: Extract<ProjectFailure, {code: 'payment'}>['reserve'] = {};
+  for (const unit of ['megacredits','steel','titanium','plants','energy','heat'] as const) {
+    const count = options.reserveUnits?.[unit] ?? 0;
+    if (count > 0) reserve[unit] = count;
+  }
+  return {code: 'payment', cost: options.cost, reserve};
 }
 
 /** Observe the pinned engine's ORIGINAL synchronous checks. Every delegate is called
@@ -35,14 +51,48 @@ export function installEligibilityObservers() {
   const getActions = Player.prototype.getActions;
   Player.prototype.getActions = function() {
     const previous = turn;
-    const trace: TurnTrace = {player: this, failures: new Map()};
+    const trace: TurnTrace = {player: this, failures: new Map(), standardFailures: new Map()};
     turn = trace;
     try {
       const menu = getActions.call(this);
       menuFailures.set(menu, [...trace.failures].map(([name, reason]) => ({name, reason})));
+      menuStandardFailures.set(menu, [...trace.standardFailures].map(([name, reason]) => ({name, reason})));
       return menu;
     } finally { turn = previous; }
   };
+
+  const canAct = StandardProjectCard.prototype.canAct;
+  StandardProjectCard.prototype.canAct = function(player) {
+    if (turn?.player !== player || !player.game.standardProjects.includes(this)) return canAct.call(this, player);
+    const previous = standardCandidate;
+    const trace: StandardCandidate = {player, card: this, checkingPlacement: false};
+    standardCandidate = trace;
+    try {
+      const result = canAct.call(this, player);
+      if (result) turn.standardFailures.delete(this.name);
+      else turn.standardFailures.set(this.name, trace.reason ?? {code: 'condition'});
+      return result;
+    } finally { standardCandidate = previous; }
+  };
+
+  // These pinned bespoke checks return false only for an empty available-space
+  // list. Placement can include affordability, so never label it just "board full"
+  // or misreport an individual rejected space's cost as the whole project's cost.
+  for (const [cardPrototype, tile] of [[CityStandardProject.prototype, 'city'], [GreeneryStandardProject.prototype, 'greenery']] as const) {
+    const prototype = cardPrototype as unknown as {bespokeCanAct(this: StandardProjectCard, player: IPlayer): boolean};
+    const check = prototype.bespokeCanAct;
+    prototype.bespokeCanAct = function(player) {
+      const trace = standardCandidate;
+      if (trace?.player !== player || trace.card !== this) return check.call(this, player);
+      const previous = trace.checkingPlacement;
+      trace.checkingPlacement = true;
+      try {
+        const result = check.call(this, player);
+        if (!result) trace.reason = {code: 'placement', tile};
+        return result;
+      } finally { trace.checkingPlacement = previous; }
+    };
+  }
 
   const canPlay = Player.prototype.canPlay;
   Player.prototype.canPlay = function(card) {
@@ -68,15 +118,9 @@ export function installEligibilityObservers() {
     const result = canAfford.call(this, options);
     if (candidate?.player === this && !candidate.paymentObserved) {
       candidate.paymentObserved = true;
-      if (!result.canAfford) {
-        const reserve: Extract<ProjectFailure, {code: 'payment'}>['reserve'] = {};
-        for (const unit of ['megacredits','steel','titanium','plants','energy','heat'] as const) {
-          const count = options.reserveUnits?.[unit] ?? 0;
-          if (count > 0) reserve[unit] = count;
-        }
-        candidate.reason = {code: 'payment', cost: options.cost, reserve};
-      }
+      if (!result.canAfford) candidate.reason = paymentFailure(options);
     }
+    if (!result.canAfford && standardCandidate?.player === this && !standardCandidate.checkingPlacement) standardCandidate.reason = paymentFailure(options);
     return result;
   };
 
@@ -116,4 +160,12 @@ export function unavailableProjects(player: IPlayer, menu: OrOptions): Unavailab
   // retain their existing prompt state until explicitly supported here.
   const hand = new Set(player.cardsInHand.map(card => card.name));
   return failures.filter(failure => hand.has(failure.name as IProjectCard['name']));
+}
+
+export function unavailableStandardProjects(menu: OrOptions): UnavailableStandardProject[] | undefined {
+  const failures = menuStandardFailures.get(menu);
+  if (!failures) return undefined;
+  const disabled = new Set(menu.options.flatMap(option => option instanceof SelectStandardProjectToPlay ?
+    option.cards.flatMap((card, index) => option.config?.enabled?.[index] === false ? [card.name] : []) : []));
+  return failures.filter(failure => disabled.has(failure.name as StandardProjectCard['name']));
 }

@@ -5,7 +5,7 @@ import {SelectCard} from '../../vendor/terraforming-mars/src/server/inputs/Selec
 import {SelectProjectCardToPlay} from '../../vendor/terraforming-mars/src/server/inputs/SelectProjectCardToPlay';
 import {SelectStandardProjectToPlay} from '../../vendor/terraforming-mars/src/server/inputs/SelectStandardProjectToPlay';
 import {ACTION_GROUP_LABELS, type ActionContext, type ActionGroup} from '../shared/action-context';
-import {unavailableProjects} from './project-eligibility';
+import {unavailableProjects, unavailableStandardProjects} from './project-eligibility';
 
 const title = (input: PlayerInput) => typeof input.title === 'string' ? input.title : input.title.message;
 
@@ -36,5 +36,5 @@ export function actionContext(player: IPlayer): ActionContext | undefined {
     const indices = input.options.flatMap((option, index) => group(option) === id ? [index] : []);
     if (indices.length) groups.push({id, indices});
   }
-  return {kind: 'turnActions', groups, unavailableProjects: unavailableProjects(player, input)};
+  return {kind: 'turnActions', groups, unavailableProjects: unavailableProjects(player, input), unavailableStandardProjects: unavailableStandardProjects(input)};
 }

@@ -2,7 +2,7 @@ import React, {useEffect, useId, useRef, useState} from 'react';
 import {CardContent, CardInspect} from './Card';
 import {reconcileDraft} from './table-state';
 import Board from './Board';
-import {actionGroups, projectUnavailableReason} from './action-state';
+import {actionGroups, projectUnavailableReason, standardProjectUnavailableReason} from './action-state';
 import {ACTION_GROUP_LABELS} from '../shared/action-context';
 import {promptPath} from './validation';
 import {initialResponse, LABELS, messageText, ownPlayer, paymentFields, paymentTotal, responseIssues, UNIT_KEYS, type Catalog, type PromptModel, type ResponseModel, type ResponseIssue} from './prompt-logic';
@@ -32,9 +32,9 @@ function ConsequenceWarnings({warnings}: {warnings?: string[]}) {
     <li key={warning}>{WARNING_COPY[warning] ?? 'The server flagged an unusual consequence for this choice. Review its effect before confirming.'}</li>)}</ul>;
 }
 
-function CardFacts({card, catalog, table, showOwner = false}: {card: any; catalog: Catalog; table?: any; showOwner?: boolean}) {
+function CardFacts({card, catalog, table, showOwner = false, showWarnings = true}: {card: any; catalog: Catalog; table?: any; showOwner?: boolean; showWarnings?: boolean}) {
   const owner = showOwner ? table?.players?.find((player: any) => player.tableau?.some((played: any) => played.name === card.name)) : null;
-  return <div className="prompt-card-facts"><ConsequenceWarnings warnings={card.warnings}/><CardContent card={card} catalog={catalog} owner={showOwner?(owner?`${owner.name} · ${owner.color}`:'unavailable'):undefined}/></div>;
+  return <div className="prompt-card-facts">{showWarnings&&<ConsequenceWarnings warnings={card.warnings}/>}<CardContent card={card} catalog={catalog} owner={showOwner?(owner?`${owner.name} · ${owner.color}`:'unavailable'):undefined}/></div>;
 }
 
 function Counter({label, value, max, onChange, min = 0, validation}: {label: string; value: number; max: number; min?: number; validation?:FieldAttributes; onChange: (n: number) => void}) {
@@ -128,11 +128,13 @@ export default function Prompt(props: PromptProps): React.ReactElement {
       }
       case 'projectCard': return <>
         <div className="project-options" role="group" aria-label="Choose project" {...attributes('card')}>{prompt.cards.map((card:any,index:number)=>{
-          const reason=card.isDisabled?projectUnavailableReason(table,card.name):undefined;
+          const reason=card.isDisabled?(standardProjectUnavailableReason(table,card.name)??projectUnavailableReason(table,card.name)):undefined;
           const reasonId=reason?`${id}-project-${index}-reason`:undefined;
-          return <div className="project-option" key={card.name}><button type="button" disabled={card.isDisabled} aria-describedby={reasonId} aria-pressed={value.card===card.name} onClick={()=>{if(value.card!==card.name)onChange(initialResponse({...prompt,cards:[card]},table,catalog));}}><strong>{card.name.replace(/:SP$/,'')}</strong><span>{card.calculatedCost??0} M€{card.isDisabled?' · Unavailable':''}</span></button><CardInspect card={card} describedBy={reasonId}/>{reason&&<p className="project-unavailable" id={reasonId}>{reason}</p>}</div>;
+          const warningId=card.warnings?.length?`${id}-project-${index}-warnings`:undefined;
+          const describedBy=[reasonId,warningId].filter(Boolean).join(' ')||undefined;
+          return <div className="project-option" key={card.name}><button type="button" disabled={card.isDisabled} aria-describedby={describedBy} aria-pressed={value.card===card.name} onClick={()=>{if(value.card!==card.name)onChange(initialResponse({...prompt,cards:[card]},table,catalog));}}><strong>{card.name.replace(/:SP$/,'')}</strong><span>{card.calculatedCost??0} M€{card.isDisabled?' · Unavailable':''}</span></button><CardInspect card={card} describedBy={describedBy}/>{reason&&<p className="project-unavailable" id={reasonId}>{reason}</p>}{warningId&&<div className="project-consequences" id={warningId}><ConsequenceWarnings warnings={card.warnings}/></div>}</div>;
         })}</div>
-        {prompt.cards.find((c:any)=>c.name===value.card)&&<CardFacts card={prompt.cards.find((c:any)=>c.name===value.card)} catalog={catalog}/>}
+        {prompt.cards.find((c:any)=>c.name===value.card)&&<CardFacts card={prompt.cards.find((c:any)=>c.name===value.card)} catalog={catalog} showWarnings={false}/>}
         <PaymentEditor key={value.card} {...props} fieldAttributes={attributes}/>
       </>;
       case 'payment': return <PaymentEditor {...props} fieldAttributes={attributes}/>;
